@@ -46,18 +46,24 @@ class BatteryCanvasView @JvmOverloads constructor(
     //可能是0--最大值中的任意一个，它会根据反馈回来的电量数据做判断累计
     private var numOfBars: Int = 5
 
+    // 定义圆角半径,给10px(设计稿)
+    private val bgStrokeCornerRadius = 10f
+
+    //边线的中心宽度，主要用于让边角绘制更加圆滑
+    private val bgStrokeWidth = 3f
+
     //背景方框的画笔（默认抗锯齿ANTI_ALIAS_FLAG）
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // 设置画笔颜色
-        color = Color.LTGRAY // 线条颜色
+        color = Color.GRAY // 线条颜色
         style = Paint.Style.STROKE // 边框线条
-        strokeWidth = 6f
+        strokeWidth = this@BatteryCanvasView.bgStrokeWidth
     }
 
     //背景方框前面的电池盖盖的画笔（默认抗锯齿ANTI_ALIAS_FLAG）
     private val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // 设置画笔颜色
-        color = Color.LTGRAY // 和线条颜色一致
+        color = Color.GRAY // 和线条颜色一致
         style = Paint.Style.FILL // 实心
     }
 
@@ -72,12 +78,15 @@ class BatteryCanvasView @JvmOverloads constructor(
     init {
         // 计算需要绘制的电池格数，5格即可,以最大格数来计算
         maxNumOfBars = maxBatteryCount / 20
-        batteryFrameHeight = batteryFullHeight - (batteryDrawPadding * 2)
+        //减去一个pad即可，如果上下都减去一个pad,那么内边距太大了，不好看，紧贴一些好看些
+        batteryFrameHeight = batteryFullHeight - (bgStrokeWidth * 2) - batteryDrawPadding
+        batteryFrameSpacing = (batteryFullWidth - (bgStrokeWidth * 2)) / maxNumOfBars - batteryDrawPadding
         val bothLeftRightPadding = batteryDrawPadding * 2//固定的内移pad.无论上下还是左右都有
-        val bothLeftRightSpacing = batteryFrameSpacing * 2//左右两边内部的间隙
+        val bothLeftRightSpacing = batteryFrameSpacing * 2//整个电池左右两边内部的间隙
+        val bothLeftRightStrokeWidth = bgStrokeWidth * 2 + 1
         val eachShouldWidth =//每项的应有理论宽度，但还不够，因为有间隙，所以还得去除中间这些项出现的单个间隙宽度
-            ((batteryBody - (bothLeftRightPadding + bothLeftRightSpacing)) / maxNumOfBars)
-        batteryFrameWidth = eachShouldWidth - batteryFrameSpacing//真正的一项的宽度
+            ((batteryBody - (bothLeftRightPadding + bothLeftRightSpacing - bothLeftRightStrokeWidth)) / maxNumOfBars)
+        batteryFrameWidth = eachShouldWidth - batteryFrameSpacing//真正的一项的宽度,减去每个的间隙
     }
 
     /**
@@ -133,9 +142,20 @@ class BatteryCanvasView @JvmOverloads constructor(
      * 绘制电池背景框，圆角的
      */
     private fun onDrawBatteryRoundRet(canvas: Canvas) {
-        //起始坐标给0，0,绘制背景图标，绘制
-        val ret = RectF(0f, 0f, batteryBody, batteryFullHeight)
-        canvas.drawRoundRect(ret, 16f, 16f, bgPaint)//圆心的圆角给16px(设计稿)
+        //起始坐标给0，0,绘制背景图标，绘制,但因为 要顾及变线，所以坐标稍微调整
+        // 定义矩形的位置和大小
+        // 注意：由于设置了描边宽度，我们需要从总宽度和高度中减去这个宽度的一半
+        // 以确保线条不会超出View的边界,从而让边界更加清晰和圆滑
+        val rectWidth = batteryBody - bgStrokeWidth
+        val rectHeight = batteryFullHeight - bgStrokeWidth
+        val strokeWidthCenter = bgStrokeWidth / 2//边线的宽度中心
+        val ret = RectF(
+            strokeWidthCenter,
+            strokeWidthCenter,
+            rectWidth + strokeWidthCenter,
+            rectHeight + strokeWidthCenter
+        )
+        canvas.drawRoundRect(ret, bgStrokeCornerRadius, bgStrokeCornerRadius, bgPaint)
     }
 
     /**
@@ -143,14 +163,14 @@ class BatteryCanvasView @JvmOverloads constructor(
      */
     private fun onDrawCell(canvas: Canvas) {
         //在电池方块的右边10像素处中心点绘制
-        val cellPointCenterX = batteryBody + 10//在宽度的右侧10像素处开始做，不能超过最大宽度，即+20以内
+        val cellPointCenterX = batteryBody + 6//在宽度的右侧6像素处开始做，不能超过最大宽度，即+20以内
         val cellPointCenterY = batteryFullHeight / 2//Y轴圆心
         //宽度是2px,高度是4px
         val cellRet = RectF(
-            cellPointCenterX - 3,
-            cellPointCenterY - 8,
-            cellPointCenterX + 3,
-            cellPointCenterY + 8
+            cellPointCenterX - 2,
+            cellPointCenterY - 6,
+            cellPointCenterX + 2,
+            cellPointCenterY + 6
         )
         val roundRadius = 20f//10以上即可
         // 创建Path并构建形状
@@ -180,13 +200,13 @@ class BatteryCanvasView @JvmOverloads constructor(
      */
     private fun onDrawBattery(canvas: Canvas) {
         for (i in 0 until numOfBars) {//绘制电池格
-            val left = i * (batteryFrameWidth + batteryFrameSpacing)
+            val left = i * (batteryFrameWidth + bgStrokeWidth + batteryFrameSpacing)
             val top = batteryFullHeight / 2 - (batteryFrameHeight / 2)  //以圆心为标准开始
             val bottom = batteryFullHeight / 2 + (batteryFrameHeight / 2)  //以圆心为标准结束
             val rect = RectF(
-                batteryDrawPadding + left,//开始绘制的时候，左边的坐标要在加pad之内
+                batteryFrameSpacing + bgStrokeWidth + left,//开始绘制的时候，左边的坐标要在加pad之内
                 top,
-                batteryDrawPadding + left + batteryFrameWidth,
+                batteryFrameSpacing + bgStrokeWidth + left + batteryFrameWidth,
                 bottom
             )
             val roundRadius = 6f//左右两边的圆角

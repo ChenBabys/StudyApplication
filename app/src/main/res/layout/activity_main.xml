@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.appcompat.widget.LinearLayoutCompat xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/main"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="20dp"
+    tools:context=".MainActivity">
+
+    <com.godox.ble.testapplication.DraggableProgressView
+        android:id="@+id/seekbar_light"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:focusable="true"
+        app:circleColorN="#800000"
+        app:circleRadius="10dp"
+        app:circleShadowColor="#80000000"
+        app:progressCenterBackgroundColor="#800000"
+        app:progressColor="@color/transparent"
+        app:progressEndBackgroundColor="#ffffff"
+        app:progressHeight="18dp"
+        app:progressStartBackgroundColor="#80000000" />
+
+    <com.godox.ble.testapplication.BatteryView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="15dp" />
+
+    <com.godox.ble.testapplication.BatteryCanvasView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" />
+
+</androidx.appcompat.widget.LinearLayoutCompat>

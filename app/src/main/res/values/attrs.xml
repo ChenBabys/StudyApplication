@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- DragProgressView可拖动进度条样式 -->
+    <declare-styleable name="dragProgressView">
+        <attr name="isDrag" format="boolean" />
+        <attr name="circleRadius" format="dimension" />
+        <attr name="progressHeight" format="dimension" />
+        <attr name="progressBackgroundColor" format="color" />
+        <attr name="progressColor" format="color" />
+        <attr name="circleColor" format="color" />
+        <attr name="circleShadowColor" format="color" />
+        <attr name="circleShadowRadius" format="dimension"/>
+        <attr name="progressColorN" format="color" />
+        <attr name="circleColorN" format="color" />
+        <attr name="circleShadowColorN" format="color" />
+        <attr name="progressStartBackgroundColor" format="color"/>
+        <attr name="progressCenterBackgroundColor" format="color"/>
+        <attr name="progressEndBackgroundColor" format="color"/>
+        <attr name="showCircle" format="boolean"/>
+        <attr name="showMark" format="boolean"/>
+    </declare-styleable>
+
+</resources>

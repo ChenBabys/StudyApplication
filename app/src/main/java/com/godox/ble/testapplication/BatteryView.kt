@@ -35,8 +35,8 @@ class BatteryView @JvmOverloads constructor(
     // 每个电池格的高度
     private var batteryFrameHeight = 0f
 
-    // 电池格之间的间距,给3.6f在xhdpi的背景png刚好
-    private var batteryFrameSpacing = 3.6f
+    // 电池格之间的间距,给2f在xhdpi的背景png刚好
+    private var batteryFrameSpacing = 2f
 
     //最大拆分个数
     private var maxNumOfBars: Int = 5//默认是五格

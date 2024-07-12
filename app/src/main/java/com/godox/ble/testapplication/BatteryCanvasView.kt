@@ -24,8 +24,8 @@ class BatteryCanvasView @JvmOverloads constructor(
     private var batteryFullWidth = 120f
     private var batteryFullHeight = 45f
 
-    // 电池身设置为最大宽度-20%，留点空间给电池帽
-    private var batteryBody = batteryFullWidth - (batteryFullWidth * 0.2f)
+    // 电池身设置为最大宽度-12%，留点空间给电池帽
+    private var batteryBody = batteryFullWidth - (batteryFullWidth * 0.12f)
 
     //整体内部边距8px
     private val batteryDrawPadding = 8f

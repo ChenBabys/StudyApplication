@@ -217,8 +217,8 @@ class BatteryCanvasView @JvmOverloads constructor(
      * 绘制电池头盖
      */
     private fun onDrawCell(canvas: Canvas) {
-        //在电池方块的右边10像素处中心点绘制,电池和帽之间的间距是6，固定了，就不拿出来了，想不固定就拿出去
-        val cellPointCenterX = batteryBody + 6//在宽度的右侧6像素处开始做，不能超过最大宽度，即+12%以内
+        //在电池方块的右边10像素处中心点绘制,电池和帽之间的间距是5，固定了，就不拿出来了，想不固定就拿出去
+        val cellPointCenterX = batteryBody + 5f//在宽度的右侧4像素处开始做，不能超过最大宽度，即+12%以内
         val cellPointCenterY = batteryFullHeight / 2//Y轴圆心
         //宽度是4px,高度是12px，电池帽给固定的大小了
         val cellRet = RectF(

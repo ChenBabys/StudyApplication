@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
+import android.util.Log
 import android.view.View
 
 
@@ -24,12 +25,16 @@ class BatteryCanvasView @JvmOverloads constructor(
     private val TAG = "BatteryCanvasView"
     private val maxBatteryLevel = 100//电池最大值
 
-    // 绘制电池总的宽度和总高度，以背景图作为标准去衡量（px）
-    private var batteryFullWidth = 120f
-    private var batteryFullHeight = 45f
+    //默认大小给150*60，但基本都通过测量时拿真实宽高,只有当布局那边设置宽高都是warp是用它
+    private var warpFullWidth = 150f
+    private var warpFullHeight = 60f
+
+    // 绘制电池总的宽度和总高度,
+    private var batteryFullWidth = 0f
+    private var batteryFullHeight = 0f
 
     // 电池身设置为最大宽度-12%，留点空间给电池帽
-    private var batteryBody = batteryFullWidth - (batteryFullWidth * 0.12f)
+    private var batteryBody = 0f
 
     //内部边距一边3px，根据设计图自己调整
     private val batteryDrawPadding = 3f
@@ -91,14 +96,28 @@ class BatteryCanvasView @JvmOverloads constructor(
         Grid, Fill
     }
 
-    init {
+    //onSizeChanged中处理宽高的获取,是最佳，每次变化调用，在onLayout和都onMeasure不太合适，可能会不准确
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        //当布局那边都设置warp的时候，这里的宽高就会变成父布局的宽高了，要是放在根布局，就满屏大小了，所以给它设置一个固定的大小作为warp是的固定项
+        batteryFullWidth = w.toFloat()
+        batteryFullHeight = h.toFloat()
+        //限制它的warp宽高，以及最大宽高
+        if (w > warpFullWidth) {
+            batteryFullWidth = warpFullWidth
+        }
+        if (h > warpFullHeight) {
+            batteryFullHeight = warpFullHeight
+        }
         initFrameWidthHeight(curStyle)//首次时给的默认样式
+        Log.d(TAG, "宽高发生了改变-->w:${w},h:${h},oldw:${oldw},oldh:${oldh}")
     }
 
     /**
      * 初始化一个格子或者是满填充的宽高度，当是Grid样式时就是每个格子的宽度，当是Fill样式时，就是这个一体式填充的宽高度
      */
     private fun initFrameWidthHeight(style: Style) {
+        batteryBody = batteryFullWidth - (batteryFullWidth * 0.12f)
         //单个方向两侧的线条宽度
         val bothDireStrokeWidth = bgStrokeWidth * 2
         //单个方向设计图上的内边距两边+起来，根据设计图调整
@@ -162,15 +181,6 @@ class BatteryCanvasView @JvmOverloads constructor(
         invalidate()//重绘
     }
 
-    /**
-     * 测量好这个图标的正确大小
-     */
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        //设置他俩的绘制大小为固定的外框大小即可，避免过多的占位(过多占位也会让它自己本身的xml的warp失效)，隐藏其他父布局
-        setMeasuredDimension(batteryFullWidth.toInt(), batteryFullHeight.toInt())
-    }
-
     @SuppressLint("DrawAllocation")
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
@@ -207,10 +217,10 @@ class BatteryCanvasView @JvmOverloads constructor(
      * 绘制电池头盖
      */
     private fun onDrawCell(canvas: Canvas) {
-        //在电池方块的右边10像素处中心点绘制
+        //在电池方块的右边10像素处中心点绘制,电池和帽之间的间距是6，固定了，就不拿出来了，想不固定就拿出去
         val cellPointCenterX = batteryBody + 6//在宽度的右侧6像素处开始做，不能超过最大宽度，即+12%以内
         val cellPointCenterY = batteryFullHeight / 2//Y轴圆心
-        //宽度是2px,高度是4px
+        //宽度是4px,高度是12px，电池帽给固定的大小了
         val cellRet = RectF(
             cellPointCenterX - 2,
             cellPointCenterY - 6,

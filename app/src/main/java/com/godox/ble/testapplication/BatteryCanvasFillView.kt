@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
+import android.util.Log
 import android.view.View
 
 
@@ -21,12 +22,16 @@ class BatteryCanvasFillView @JvmOverloads constructor(
     private val maxBatteryLevel = 100//电池最大值
     private var mCurBatteryLevel = 100//电池当前值，TODO，默认改为0
 
-    // 绘制电池总的宽度和总高度，以背景图作为标准去衡量（px）
-    private var batteryFullWidth = 120f
-    private var batteryFullHeight = 45f
+    //默认大小给150*60，但基本都通过测量时拿真实宽高,只有当布局那边设置宽高都是warp是用它
+    private var warpFullWidth = 150f
+    private var warpFullHeight = 60f
+
+    // 绘制电池总的宽度和总高度
+    private var batteryFullWidth = 0f
+    private var batteryFullHeight = 0f
 
     // 电池身设置为最大宽度-12%，留点空间给电池帽
-    private var batteryBody = batteryFullWidth - (batteryFullWidth * 0.12f)
+    private var batteryBody = 0f
 
     //内部边距一边3px，根据设计图自己调整
     private val batteryDrawPadding = 3f
@@ -66,7 +71,28 @@ class BatteryCanvasFillView @JvmOverloads constructor(
     }
 
 
-    init {
+
+    //onSizeChanged中处理宽高的获取,是最佳，每次变化调用，在onLayout和都onMeasure不太合适，可能会不准确
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        //当布局那边都设置warp的时候，这里的宽高就会变成父布局的宽高了，要是放在根布局，就满屏大小了
+        //（但也不适合onMeasure处使用setMeasuredDimension设置固定大小，因为值不确定），所以给它设置一个固定的大小作为warp是的固定项
+        batteryFullWidth = w.toFloat()
+        batteryFullHeight = h.toFloat()
+        //限制它的warp宽高，以及最大宽高
+        if (w > warpFullWidth) {
+            batteryFullWidth = warpFullWidth
+        }
+        if (h > warpFullHeight) {
+            batteryFullHeight = warpFullHeight
+        }
+        initFrameWidthHeight()//首次时给的默认样式
+        Log.d(TAG, "宽高发生了改变-->w:${w},h:${h},oldw:${oldw},oldh:${oldh}")
+    }
+
+    private fun initFrameWidthHeight() {
+        //电池身设置为最大宽度-12%，留点空间给电池帽
+        batteryBody = batteryFullWidth - (batteryFullWidth * 0.12f)
         //单个方向两侧的线条宽度两边+起来
         val bothDireStrokeWidth = bgStrokeWidth * 2
         //单个方向设计图上的内边距两边+起来，根据设计图调整
@@ -82,15 +108,6 @@ class BatteryCanvasFillView @JvmOverloads constructor(
     fun setBatteryLevel(level: Int) {
         mCurBatteryLevel = level
         invalidate()//重绘
-    }
-
-    /**
-     * 测量好这个图标的正确大小
-     */
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        //设置他俩的绘制大小为固定的外框大小即可，避免过多的占位(过多占位也会让它自己本身的xml的warp失效)，隐藏其他父布局
-        setMeasuredDimension(batteryFullWidth.toInt(), batteryFullHeight.toInt())
     }
 
     @SuppressLint("DrawAllocation")

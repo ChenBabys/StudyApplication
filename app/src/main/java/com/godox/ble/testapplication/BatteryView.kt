@@ -112,7 +112,8 @@ class BatteryView @JvmOverloads constructor(
     }
 
     /**
-     * 测量好这个图标的正确大小
+     * 测量好这个图标的正确大小,因为可以知道这个背景图的固定大小了，所以直接测量即可，否则就会使用父布局的初始高度，可能会因为父布局满屏而满屏
+     * 这样布局处就可以直接warp了
      */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)

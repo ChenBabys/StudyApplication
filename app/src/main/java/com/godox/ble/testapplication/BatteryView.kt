@@ -39,7 +39,7 @@ class BatteryView @JvmOverloads constructor(
     private var batteryFrameHeight = 0f
 
     //边线的宽度，但背景图的无法获取到，所以根据设计图那边固定给
-    private val bgStrokeWidth = 2f
+    private val bgStrokeWidth = 3f
 
     //最大拆分个数
     private var maxNumOfBars: Int = 5//默认是五格

@@ -26,8 +26,11 @@ class BatteryView @JvmOverloads constructor(
     private var batteryFullWidth = 0f
     private var batteryFullHeight = 0f
 
-    //整体内部边距8px
-    private val batteryDrawPadding = 8f
+    //电池身设置为最大宽度-10%，留点空间给电池帽去占位
+    private var batteryBody = 0f
+
+    //内部边距一边3px，根据设计图自己调整
+    private val batteryDrawPadding = 3f
 
     // 绘制电池格数的宽度
     private var batteryFrameWidth = 0f
@@ -35,8 +38,8 @@ class BatteryView @JvmOverloads constructor(
     // 每个电池格的高度
     private var batteryFrameHeight = 0f
 
-    // 电池格之间的间距,给3.6f在xhdpi的背景png刚好
-    private var batteryFrameSpacing = 3.6f
+    //边线的宽度，但背景图的无法获取到，所以根据设计图那边固定给
+    private val bgStrokeWidth = 3f
 
     //最大拆分个数
     private var maxNumOfBars: Int = 5//默认是五格
@@ -57,19 +60,23 @@ class BatteryView @JvmOverloads constructor(
     private var batteryBackGroupBitMap: Bitmap? = null
 
     init {
-        //这种方式绘制不了svg,得用另外的方式，所以改回了png
-        batteryBackGroupBitMap =
-            BitmapFactory.decodeResource(resources, R.mipmap.ic_battery)//放在xhdpi刚好（二倍图）
+        //这种方式绘制不了svg,得用另外的方式，所以改回了png,//放在xhdpi刚好（二倍图）
+        batteryBackGroupBitMap = BitmapFactory.decodeResource(resources, R.mipmap.ic_battery)
         // 计算需要绘制的电池格数，5格即可,以最大格数来计算
         maxNumOfBars = maxBatteryCount / 20
         batteryFullWidth = batteryBackGroupBitMap!!.width.toFloat()
         batteryFullHeight = batteryBackGroupBitMap!!.height.toFloat()
-        batteryFrameHeight = batteryFullHeight - (batteryDrawPadding * 2)
-        val bothLeftRightPadding = batteryDrawPadding * 2//固定的内移pad.无论上下还是左右都有
-        val bothLeftRightSpacing = batteryFrameSpacing * 2//左右两边内部的间隙
-        val eachShouldWidth =//每项的应有理论宽度，但还不够，因为有间隙，所以还得去除中间这些项出现的单个间隙宽度
-            ((batteryFullWidth - (bothLeftRightPadding + bothLeftRightSpacing)) / maxNumOfBars)
-        batteryFrameWidth = eachShouldWidth - batteryFrameSpacing//真正的一项的宽度
+        //电池身设置为最大宽度-10%，留点空间给电池帽去占位
+        batteryBody = batteryFullWidth - (batteryFullWidth * 0.1f)
+        //单个方向两侧的线条宽度两边+起来
+        val bothDireStrokeWidth = bgStrokeWidth * 2
+        //单个方向设计图上的内边距两边+起来，根据设计图调整
+        val bothDireDrawPadding = batteryDrawPadding * 2
+        //减去一个pad即可，如果上下都减去一个pad,那么内边距太大了，不好看，紧贴一些好看些
+        batteryFrameHeight = batteryFullHeight - bothDireStrokeWidth - bothDireDrawPadding
+        val eachShouldWidth =//每项的应有理论宽度，但还不够，因为有边框线
+            ((batteryBody - bothDireStrokeWidth - bothDireDrawPadding) / maxNumOfBars)
+        batteryFrameWidth = eachShouldWidth //真正的一项的宽度
     }
 
     /**
@@ -105,7 +112,8 @@ class BatteryView @JvmOverloads constructor(
     }
 
     /**
-     * 测量好这个图标的正确大小
+     * 测量好这个图标的正确大小,因为可以知道这个背景图的固定大小了，所以直接测量即可，否则就会使用父布局的初始高度，可能会因为父布局满屏而满屏
+     * 这样布局处就可以直接warp了
      */
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
@@ -122,16 +130,18 @@ class BatteryView @JvmOverloads constructor(
 
         // 绘制电池格
         for (i in 0 until numOfBars) {
-            val left = i * (batteryFrameWidth + batteryFrameSpacing)
+            //从边线的内中心点出发，除去固定pad,开始绘制
+            val left = (i * batteryFrameWidth) + batteryDrawPadding + (bgStrokeWidth / 2)
             val top = batteryFullHeight / 2 - (batteryFrameHeight / 2)  //以圆心为标准开始
             val bottom = batteryFullHeight / 2 + (batteryFrameHeight / 2)  //以圆心为标准结束
+            val spacingWidth = bgStrokeWidth//以线条宽度作为间隙去绘制,刚好也满足了首帧需要填充bgStrokeWidth的需求
             val rect = RectF(
-                batteryDrawPadding + left,//开始绘制的时候，左边的坐标要在加pad之内
+                left + spacingWidth,//从左边开始，以线条宽度作为间隙去绘制
                 top,
-                batteryDrawPadding + left + batteryFrameWidth,
+                left + batteryFrameWidth,//每一帧都减去了间距，所以直接写就可以了
                 bottom
             )
-            val roundRadius = 6f//左右两边的圆角,6f刚刚好
+            val roundRadius = 4f//左右两边的圆角,4f刚刚好
             if (i == 0 || ((i == numOfBars - 1) && numOfBars == maxNumOfBars)) {
                 // 创建Path并构建形状
                 val path = Path()

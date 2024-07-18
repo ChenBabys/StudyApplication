@@ -25,15 +25,28 @@
         app:progressHeight="18dp"
         app:progressStartBackgroundColor="#80000000" />
 
+    <!--    这个可以直接warp，因为背景固定，一开始就知道了固定高度和宽度-->
     <com.godox.ble.testapplication.BatteryView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="15dp" />
 
-    <com.godox.ble.testapplication.BatteryCanvasView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
+    <!--    这三个canvas的设置warp则不合适，会直接使用父布局的宽高，因为背景不固定，所以宽高都是有测量绘制后确定的，所以warp不合适-->
+    <com.godox.ble.testapplication.BatteryCanvasBlockView
+        android:layout_width="28dp"
+        android:layout_height="12dp"
         android:layout_marginTop="10dp" />
+
+    <com.godox.ble.testapplication.BatteryCanvasFillView
+        android:layout_width="28dp"
+        android:layout_height="12dp"
+        android:layout_marginTop="10dp" />
+
+    <com.godox.ble.testapplication.BatteryCanvasView
+        android:layout_width="28dp"
+        android:layout_height="12dp"
+        android:layout_marginTop="10dp" />
+
 
     <com.godox.ble.testapplication.RoundedRectView
         android:layout_width="wrap_content"

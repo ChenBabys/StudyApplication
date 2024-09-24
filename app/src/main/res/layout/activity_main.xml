@@ -10,11 +10,24 @@
     android:padding="20dp"
     tools:context=".MainActivity">
 
+    <com.godox.ble.testapplication.ArrowUpView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content" />
+
+    <com.godox.ble.testapplication.ArrowView
+        android:layout_width="wrap_content"
+        android:layout_marginTop="10dp"
+        android:layout_height="wrap_content"
+        app:bav_arrow_style="wechat_design"
+        app:bav_color="@color/black"
+        app:bav_stroke_width="1.5dp" />
+
     <com.godox.ble.testapplication.DraggableProgressView
         android:id="@+id/seekbar_light"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
+        android:layout_marginTop="10dp"
         android:focusable="true"
         app:circleColorN="#800000"
         app:circleRadius="10dp"
@@ -62,7 +75,7 @@
     <TextView
         android:id="@+id/tv_strategy"
         android:layout_width="wrap_content"
-        android:layout_marginTop="20dp"
-        android:layout_height="wrap_content"/>
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

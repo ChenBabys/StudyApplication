@@ -1,4 +1,4 @@
-package com.godox.ble.testapplication;
+package com.godox.ble.studyapplication;
 
 import android.annotation.SuppressLint;
 import android.content.Context;

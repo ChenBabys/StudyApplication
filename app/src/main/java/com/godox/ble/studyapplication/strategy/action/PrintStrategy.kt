@@ -1,6 +1,6 @@
-package com.godox.ble.testapplication.strategy.action
+package com.godox.ble.studyapplication.strategy.action
 
-import com.godox.ble.testapplication.strategy.impl.Strategy
+import com.godox.ble.studyapplication.strategy.impl.Strategy
 
 class PrintStrategy : Strategy {
     override fun onAction(): String {

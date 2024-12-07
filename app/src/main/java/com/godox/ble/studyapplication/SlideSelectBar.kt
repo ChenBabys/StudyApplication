@@ -1,4 +1,4 @@
-package com.godox.ble.testapplication
+package com.godox.ble.studyapplication
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -9,7 +9,6 @@ import android.text.TextPaint
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
-import androidx.core.content.ContextCompat
 
 /**
  * 字母滑条

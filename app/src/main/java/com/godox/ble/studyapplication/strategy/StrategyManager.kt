@@ -1,10 +1,10 @@
-package com.godox.ble.testapplication.strategy
+package com.godox.ble.studyapplication.strategy
 
-import com.godox.ble.testapplication.strategy.action.CarStrategy
-import com.godox.ble.testapplication.strategy.action.MusicStrategy
-import com.godox.ble.testapplication.strategy.action.PrintStrategy
-import com.godox.ble.testapplication.strategy.action.WriteStrategy
-import com.godox.ble.testapplication.strategy.impl.Strategy
+import com.godox.ble.studyapplication.strategy.action.CarStrategy
+import com.godox.ble.studyapplication.strategy.action.MusicStrategy
+import com.godox.ble.studyapplication.strategy.action.PrintStrategy
+import com.godox.ble.studyapplication.strategy.action.WriteStrategy
+import com.godox.ble.studyapplication.strategy.impl.Strategy
 
 /**
  * 策略管理器

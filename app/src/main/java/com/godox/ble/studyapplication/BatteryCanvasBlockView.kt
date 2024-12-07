@@ -1,4 +1,4 @@
-package com.godox.ble.testapplication
+package com.godox.ble.studyapplication
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -13,23 +13,19 @@ import android.view.View
 
 
 /**
- * 电池剩余电量view,全部依靠绘制完成，不用图
- * 包含两种样式：
- * 1.一节一节的电池内部
- * 2.内部直接一体式填充
- * 也就是结合了BatteryCanvasFillView和BatteryCanvasBlockView
+ * 电池剩余电量view,全部依靠绘制完成，不用图，一节一节的电池内部
  */
-class BatteryCanvasView @JvmOverloads constructor(
+class BatteryCanvasBlockView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet?, defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
     private val TAG = "BatteryCanvasView"
-    private val maxBatteryLevel = 100//电池最大值
+    private val maxBatteryCount = 100//电池最大值
 
     //默认大小给150*60，但基本都通过测量时拿真实宽高,只有当布局那边设置宽高都是warp是用它
     private var warpFullWidth = 150f
     private var warpFullHeight = 60f
 
-    // 绘制电池总的宽度和总高度,
+    // 绘制电池总的宽度和总高度
     private var batteryFullWidth = 0f
     private var batteryFullHeight = 0f
 
@@ -48,28 +44,22 @@ class BatteryCanvasView @JvmOverloads constructor(
     //最大拆分个数
     private var maxNumOfBars: Int = 5//默认是五格
 
+    //当前拆分的个数，根据电量拆分，默认给0，
+    //可能是0--最大值中的任意一个，它会根据反馈回来的电量数据做判断累计
+    private var numOfBars: Int = 5
+
     // 定义圆角半径,给10px(设计稿)
     private val bgStrokeCornerRadius = 6f
 
     //边线的宽度，主要用于让边角绘制更加圆滑
     private val bgStrokeWidth = 3f
 
-
-    //当前拆分的个数，根据电量拆分，默认给0，
-    //可能是0--最大值中的任意一个，它会根据反馈回来的电量数据做判断累计
-    //电池样式，Style.Grid时使用
-    private var numOfBars: Int = 5 //TODO，默认改为0
-
-    //电池当前值，Style.Fill时使用
-    private var mCurBatteryLevel = 100 //TODO，默认改为0
-
-
     //背景方框的画笔（默认抗锯齿ANTI_ALIAS_FLAG）
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // 设置画笔颜色
         color = Color.GRAY // 线条颜色
         style = Paint.Style.STROKE // 边框线条
-        strokeWidth = this@BatteryCanvasView.bgStrokeWidth
+        strokeWidth = this@BatteryCanvasBlockView.bgStrokeWidth
     }
 
     //背景方框前面的电池盖盖的画笔（默认抗锯齿ANTI_ALIAS_FLAG）
@@ -79,27 +69,20 @@ class BatteryCanvasView @JvmOverloads constructor(
         style = Paint.Style.FILL // 实心
     }
 
-    //填充（方块/一体式填充）的画笔（默认抗锯齿ANTI_ALIAS_FLAG）
+    //填充方块的画笔（默认抗锯齿ANTI_ALIAS_FLAG）
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // 设置画笔颜色
         color = Color.GREEN // 电池格颜色
         style = Paint.Style.FILL // 填充模式
     }
 
-    //默认是填充类型
-    private var curStyle = Style.Fill
 
-    /**
-     * 两种方式，一种是格子（一共五个满格），一种是一体式填充
-     */
-    enum class Style {
-        Grid, Fill
-    }
 
     //onSizeChanged中处理宽高的获取,是最佳，每次变化调用，在onLayout和都onMeasure不太合适，可能会不准确
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
-        //当布局那边都设置warp的时候，这里的宽高就会变成父布局的宽高了，要是放在根布局，就满屏大小了，所以给它设置一个固定的大小作为warp是的固定项
+        //当布局那边都设置warp的时候，这里的宽高就会变成父布局的宽高了，要是放在根布局，就满屏大小了
+        //（但也不适合onMeasure处使用setMeasuredDimension设置固定大小，因为值不确定），所以给它设置一个固定的大小作为warp是的固定项
         batteryFullWidth = w.toFloat()
         batteryFullHeight = h.toFloat()
         //限制它的warp宽高，以及最大宽高
@@ -109,73 +92,53 @@ class BatteryCanvasView @JvmOverloads constructor(
         if (h > warpFullHeight) {
             batteryFullHeight = warpFullHeight
         }
-        initFrameWidthHeight(curStyle)//首次时给的默认样式
+        initFrameWidthHeight()//首次时给的默认样式
         Log.d(TAG, "宽高发生了改变-->w:${w},h:${h},oldw:${oldw},oldh:${oldh}")
     }
 
-    /**
-     * 初始化一个格子或者是满填充的宽高度，当是Grid样式时就是每个格子的宽度，当是Fill样式时，就是这个一体式填充的宽高度
-     */
-    private fun initFrameWidthHeight(style: Style) {
+    private fun initFrameWidthHeight() {
+        // 电池身设置为最大宽度-12%，留点空间给电池帽
         batteryBody = batteryFullWidth - (batteryFullWidth * 0.12f)
+        // 计算需要绘制的电池格数，5格即可,以最大格数来计算
+        maxNumOfBars = maxBatteryCount / 20
         //单个方向两侧的线条宽度
         val bothDireStrokeWidth = bgStrokeWidth * 2
         //单个方向设计图上的内边距两边+起来，根据设计图调整
         val bothDireDrawPadding = batteryDrawPadding * 2
-        //减去一个pad即可，如果上下都减去一个pad,那么内边距太大了，不好看，紧贴一些好看些，高度都是一样的，不用区分样式
+        //减去一个pad即可，如果上下都减去一个pad,那么内边距太大了，不好看，紧贴一些好看些
         batteryFrameHeight = batteryFullHeight - bothDireStrokeWidth - bothDireDrawPadding
-        if (style == Style.Fill) {
-            batteryFrameWidth = batteryBody - bothDireStrokeWidth - bothDireDrawPadding//默认是最大值
-        } else {
-            // 计算需要绘制的电池格数，5格即可,以最大格数来计算
-            maxNumOfBars = maxBatteryLevel / 20
-            val eachShouldWidth =//每项的应有理论宽度，但还不够，因为有边框线
-                ((batteryBody - bothDireStrokeWidth - bothDireDrawPadding) / maxNumOfBars)
-            batteryFrameWidth = eachShouldWidth //真正的一项的宽度
-        }
-    }
-
-
-    /**
-     * 设置样式
-     */
-    fun setStyle(style: Style) {
-        this.curStyle = style
-        //选择样式后的参数改变初始化
-        initFrameWidthHeight(curStyle)
+        val eachShouldWidth =//每项的应有理论宽度，但还不够，因为有边框线
+            ((batteryBody - bothDireStrokeWidth - bothDireDrawPadding) / maxNumOfBars)
+        batteryFrameWidth = eachShouldWidth //真正的一项的宽度
     }
 
     /**
      * 设置电池电量,0--100
      */
     fun setBatteryLevel(level: Int) {
-        if (curStyle == Style.Fill) {
-            mCurBatteryLevel = level
-        } else {
-            when (level) {
-                in 1..20 -> {
-                    numOfBars = 1
-                }
+        when (level) {
+            in 1..20 -> {
+                numOfBars = 1
+            }
 
-                in 21..40 -> {
-                    numOfBars = 2
-                }
+            in 21..40 -> {
+                numOfBars = 2
+            }
 
-                in 41..60 -> {
-                    numOfBars = 3
-                }
+            in 41..60 -> {
+                numOfBars = 3
+            }
 
-                in 61..80 -> {
-                    numOfBars = 4
-                }
+            in 61..80 -> {
+                numOfBars = 4
+            }
 
-                in 81..100 -> {
-                    numOfBars = 5
-                }
+            in 81..100 -> {
+                numOfBars = 5
+            }
 
-                else -> {
-                    numOfBars = 0
-                }
+            else -> {
+                numOfBars = 0
             }
         }
         invalidate()//重绘
@@ -186,11 +149,7 @@ class BatteryCanvasView @JvmOverloads constructor(
         super.onDraw(canvas)
         onDrawBatteryRoundRet(canvas)
         onDrawCell(canvas)
-        if (curStyle == Style.Grid) {
-            onDrawBatteryGrid(canvas)
-        } else {
-            onDrawBatteryFill(canvas)
-        }
+        onDrawBattery(canvas)
     }
 
     /**
@@ -217,10 +176,10 @@ class BatteryCanvasView @JvmOverloads constructor(
      * 绘制电池头盖
      */
     private fun onDrawCell(canvas: Canvas) {
-        //在电池方块的右边10像素处中心点绘制,电池和帽之间的间距是5，固定了，就不拿出来了，想不固定就拿出去
-        val cellPointCenterX = batteryBody + 5f//在宽度的右侧4像素处开始做，不能超过最大宽度，即+12%以内
+        //在电池方块的右边10像素处中心点绘制
+        val cellPointCenterX = batteryBody + 6//在宽度的右侧6像素处开始做，不能超过最大宽度，即+12%以内
         val cellPointCenterY = batteryFullHeight / 2//Y轴圆心
-        //宽度是4px,高度是12px，电池帽给固定的大小了
+        //宽度是2px,高度是4px
         val cellRet = RectF(
             cellPointCenterX - 2,
             cellPointCenterY - 6,
@@ -251,23 +210,9 @@ class BatteryCanvasView @JvmOverloads constructor(
     }
 
     /**
-     * 绘制电池的填充,一体式填充，Style.Fill时使用
+     * 绘制电池的所有格子
      */
-    private fun onDrawBatteryFill(canvas: Canvas) {
-        val left = bgStrokeWidth + batteryDrawPadding//左边开始的位置
-        val top = batteryFullHeight / 2 - (batteryFrameHeight / 2)  //以圆心为标准开始
-        val bottom = batteryFullHeight / 2 + (batteryFrameHeight / 2)  //以圆心为标准结束
-        //右边到达的位置,根据公式比如：76/100 = x/满宽，来计算
-        val right = left + ((batteryFrameWidth * mCurBatteryLevel) / maxBatteryLevel)
-        val rect = RectF(left, top, right, bottom)
-        canvas.drawRoundRect(rect, bgStrokeCornerRadius, bgStrokeCornerRadius, paint)
-    }
-
-
-    /**
-     * 绘制电池的所有格子,Style.Grid时使用
-     */
-    private fun onDrawBatteryGrid(canvas: Canvas) {
+    private fun onDrawBattery(canvas: Canvas) {
         for (i in 0 until numOfBars) {//绘制电池格
             //从边线的内中心点出发，除去固定pad,开始绘制
             val left = (i * batteryFrameWidth) + batteryDrawPadding + (bgStrokeWidth / 2)

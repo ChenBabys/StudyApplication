@@ -1,4 +1,4 @@
-package com.godox.ble.testapplication
+package com.godox.ble.studyapplication
 
 import android.os.Bundle
 import android.util.Log
@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.godox.ble.testapplication.strategy.StrategyManager
+import com.godox.ble.studyapplication.strategy.StrategyManager
 
 class MainActivity : AppCompatActivity() {
     private val stgManager = StrategyManager()

@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace 'com.godox.ble.testapplication'
+    namespace 'com.godox.ble.studyapplication'
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.godox.ble.testapplication"
+        applicationId "com.godox.ble.studyapplication"
         minSdk 24
         targetSdk 34
         versionCode 1

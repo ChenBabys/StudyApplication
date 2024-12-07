@@ -41,7 +41,8 @@ class MainActivity : AppCompatActivity() {
         data.forEachIndexed { index, i ->
             //测试是不是只退出了本次循环进入下一次循环，类似JAVA的continue的功能
             if (i == 5 || i == 15) {
-                return@forEachIndexed
+                Log.d("TAG", "退出值${i}不输出")
+                return@forEachIndexed// 所以功能类型JAVA的continue的功能
             }
             Log.d("TAG", "输出的数值：${i},index:${index}")
         }

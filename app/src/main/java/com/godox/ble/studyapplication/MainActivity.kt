@@ -29,11 +29,23 @@ class MainActivity : AppCompatActivity() {
         val progressView = findViewById<DraggableProgressView>(R.id.seekbar_light)
         val tvStrategy = findViewById<TextView>(R.id.tv_strategy)
         progressView.setOnProgressListener { progress, isFromUser, isTouchEnd ->
-            Log.d("TAG","当前进度：${Math.round(progress)}")//要round一波，否则不够100
+            Log.d("TAG", "当前进度：${Math.round(progress)}")//要round一波，否则不够100
         }
 
         //策略模式的模范使用
         tvStrategy.text = "${stgManager.doAction(StrategyManager.Type.Car.name)},${stgManager.doAction(StrategyManager.Type.Music.name)},${stgManager.doAction(StrategyManager.Type.Write.name)},${stgManager.doAction(StrategyManager.Type.Print.name)}"
+
+
+        //测试是不是只退出了本次循环进入下一次循环
+        val data = arrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16)
+        data.forEachIndexed { index, i ->
+            //测试是不是只退出了本次循环进入下一次循环，类似JAVA的continue的功能
+            if (i == 5 || i == 15) {
+                return@forEachIndexed
+            }
+            Log.d("TAG", "输出的数值：${i},index:${index}")
+        }
+
 
     }
 }

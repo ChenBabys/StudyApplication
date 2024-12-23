@@ -16,8 +16,8 @@
 
     <com.godox.ble.studyapplication.ArrowView
         android:layout_width="wrap_content"
-        android:layout_marginTop="10dp"
         android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
         app:bav_arrow_style="wechat_design"
         app:bav_color="@color/black"
         app:bav_stroke_width="1.5dp" />
@@ -71,6 +71,11 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp" />
 
+    <com.godox.ble.studyapplication.LightningView
+        android:layout_width="150dp"
+        android:layout_height="150dp"
+        android:layout_gravity="center"
+        android:layout_marginTop="10dp" />
 
     <TextView
         android:id="@+id/tv_strategy"

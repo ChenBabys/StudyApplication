@@ -215,17 +215,22 @@ class BatteryCanvasView @JvmOverloads constructor(
                     Style.Grid -> {
                         if (numOfBars == maxNumOfBars) {
                             onDrawBatteryGrid(canvas)
+                        } else {
+                            // 充电样式
+                            onDrawCharging(canvas)
                         }
                     }
 
                     else -> {
                         if (mCurBatteryLevel == maxBatteryLevel) {
                             onDrawBatteryFill(canvas)
+                        } else {
+                            // 充电样式
+                            onDrawCharging(canvas)
                         }
                     }
                 }
-                // 充电样式
-                onDrawCharging(canvas)
+
             }
 
             else -> {

@@ -28,6 +28,7 @@ class MainActivity : AppCompatActivity() {
     private fun initView() {
         val progressView = findViewById<DraggableProgressView>(R.id.seekbar_light)
         val bcvView = findViewById<BatteryCanvasView>(R.id.bcv_view)
+        val bcvView2 = findViewById<BatteryCanvasView>(R.id.bcv_view2)
         val tvStrategy = findViewById<TextView>(R.id.tv_strategy)
         progressView.setOnProgressListener { progress, isFromUser, isTouchEnd ->
             Log.d("TAG", "当前进度：${Math.round(progress)}")//要round一波，否则不够100
@@ -49,8 +50,11 @@ class MainActivity : AppCompatActivity() {
         }
 
         // 设置充电样式
-        bcvView.setStyle(BatteryCanvasView.Style.Grid)
-        bcvView.setBatteryLevel(100, true)
+        bcvView.setStyle(BatteryCanvasView.Style.Fill)
+        bcvView.setBatteryLevel(60, false)
+
+        bcvView2.setStyle(BatteryCanvasView.Style.Fill)
+        bcvView2.setBatteryLevel(99, true)
 
     }
 }

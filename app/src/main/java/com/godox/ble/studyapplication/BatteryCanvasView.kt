@@ -50,7 +50,7 @@ class BatteryCanvasView @JvmOverloads constructor(
     private var maxNumOfBars: Int = 5//默认是五格
 
     // 定义圆角半径,给10px(设计稿)
-    private val bgStrokeCornerRadius: Float = 10f
+    private val bgStrokeCornerRadius: Float = 6f
 
     //边线的宽度，主要用于让边角绘制更加圆滑
     private val bgStrokeWidth: Float = 3f

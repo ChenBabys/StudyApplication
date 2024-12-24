@@ -11,16 +11,17 @@ import android.util.AttributeSet
 import android.util.Log
 import android.view.View
 
-
 /**
- * 电池剩余电量view,全部依靠绘制完成，不用图
- * 包含两种样式：
- * 1.一节一节的电池内部
- * 2.内部直接一体式填充
- * 也就是结合了BatteryCanvasFillView和BatteryCanvasBlockView
+ *  Author: ChenBabys
+ *  Date: 2024/12/7
+ *  Description:
+ *    电池剩余电量view,全部依靠绘制完成，不用图
+ *    包含两种样式：
+ *    1.一节一节的电池内部
+ *    2.内部直接一体式填充
  */
 class BatteryCanvasView @JvmOverloads constructor(
-    context: Context, attrs: AttributeSet?, defStyleAttr: Int = 0
+    context: Context, attrs: AttributeSet?, defStyleAttr: Int = 0,
 ) : View(context, attrs, defStyleAttr) {
     private val TAG = "BatteryCanvasView"
     private val maxBatteryLevel = 100//电池最大值
@@ -49,25 +50,23 @@ class BatteryCanvasView @JvmOverloads constructor(
     private var maxNumOfBars: Int = 5//默认是五格
 
     // 定义圆角半径,给10px(设计稿)
-    private val bgStrokeCornerRadius = 6f
+    private val bgStrokeCornerRadius: Float = 10f
 
     //边线的宽度，主要用于让边角绘制更加圆滑
-    private val bgStrokeWidth = 3f
-
+    private val bgStrokeWidth: Float = 3f
 
     //当前拆分的个数，根据电量拆分，默认给0，
     //可能是0--最大值中的任意一个，它会根据反馈回来的电量数据做判断累计
     //电池样式，Style.Grid时使用
-    private var numOfBars: Int = 5 //TODO，默认改为0
+    private var numOfBars: Int = 0
 
     //电池当前值，Style.Fill时使用
-    private var mCurBatteryLevel = 100 //TODO，默认改为0
-
+    private var mCurBatteryLevel = 0
 
     //背景方框的画笔（默认抗锯齿ANTI_ALIAS_FLAG）
     private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // 设置画笔颜色
-        color = Color.GRAY // 线条颜色
+        color = Color.parseColor("#82809A")  // 线条颜色
         style = Paint.Style.STROKE // 边框线条
         strokeWidth = this@BatteryCanvasView.bgStrokeWidth
     }
@@ -75,19 +74,32 @@ class BatteryCanvasView @JvmOverloads constructor(
     //背景方框前面的电池盖盖的画笔（默认抗锯齿ANTI_ALIAS_FLAG）
     private val cellPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // 设置画笔颜色
-        color = Color.GRAY // 和线条颜色一致
+        color = Color.parseColor("#82809A")  // 和线条颜色一致
         style = Paint.Style.FILL // 实心
     }
 
     //填充（方块/一体式填充）的画笔（默认抗锯齿ANTI_ALIAS_FLAG）
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         // 设置画笔颜色
-        color = Color.GREEN // 电池格颜色
+        color = Color.parseColor("#82809A") // 电池格颜色
         style = Paint.Style.FILL // 填充模式
     }
 
+    //充电中的画笔（默认抗锯齿ANTI_ALIAS_FLAG）
+    private val chargingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // 设置画笔颜色
+        color = Color.parseColor("#82809A")
+        style = Paint.Style.STROKE
+        strokeWidth = 2f //3已经很粗了对于小图标来说，足够
+        setShadowLayer(10f, 0f, 0f, Color.parseColor("#82809A")) // 发光效果
+    }
+
+
     //默认是填充类型
     private var curStyle = Style.Fill
+
+    //充电中与否
+    private var isCharging: Boolean = false
 
     /**
      * 两种方式，一种是格子（一共五个满格），一种是一体式填充
@@ -146,11 +158,21 @@ class BatteryCanvasView @JvmOverloads constructor(
     }
 
     /**
-     * 设置电池电量,0--100
+     * 设置是否充电中
      */
-    fun setBatteryLevel(level: Int) {
+    fun setCharging(isCharging: Boolean) {
+        this.isCharging = isCharging
+        invalidate()// 重绘制
+    }
+
+    /**
+     * 设置电池电量,0--100, Math.min避免数值越界
+     * isCharging:是否是充电中
+     */
+    fun setBatteryLevel(level: Int, isCharging: Boolean) {
+        this.isCharging = isCharging
         if (curStyle == Style.Fill) {
-            mCurBatteryLevel = level
+            mCurBatteryLevel = Math.min(level, maxBatteryLevel)
         } else {
             when (level) {
                 in 1..20 -> {
@@ -186,10 +208,33 @@ class BatteryCanvasView @JvmOverloads constructor(
         super.onDraw(canvas)
         onDrawBatteryRoundRet(canvas)
         onDrawCell(canvas)
-        if (curStyle == Style.Grid) {
-            onDrawBatteryGrid(canvas)
-        } else {
-            onDrawBatteryFill(canvas)
+        // 非充电情况下正常填充，而充电情况下只有当满电的时候才填充，否则只展示电量样式
+        when {
+            this.isCharging -> {
+                when (this.curStyle) {
+                    Style.Grid -> {
+                        if (numOfBars == maxNumOfBars) {
+                            onDrawBatteryGrid(canvas)
+                        }
+                    }
+
+                    else -> {
+                        if (mCurBatteryLevel == maxBatteryLevel) {
+                            onDrawBatteryFill(canvas)
+                        }
+                    }
+                }
+                // 充电样式
+                onDrawCharging(canvas)
+            }
+
+            else -> {
+                if (this.curStyle == Style.Grid) {
+                    onDrawBatteryGrid(canvas)
+                } else {
+                    onDrawBatteryFill(canvas)
+                }
+            }
         }
     }
 
@@ -280,7 +325,7 @@ class BatteryCanvasView @JvmOverloads constructor(
                 left + batteryFrameWidth,//每一帧都减去了间距，所以直接写就可以了
                 bottom
             )
-            val roundRadius = 6f//左右两边的圆角
+            val roundRadius = bgStrokeCornerRadius - (bgStrokeCornerRadius / 3)//左右两边的圆角
             if (i == 0 || ((i == numOfBars - 1) && numOfBars == maxNumOfBars)) {
                 // 创建Path并构建形状
                 val path = Path()
@@ -316,6 +361,48 @@ class BatteryCanvasView @JvmOverloads constructor(
                 canvas.drawRect(rect, paint)
             }
         }
+    }
+
+    /**
+     * 绘制充电中样式
+     */
+    private fun onDrawCharging(canvas: Canvas) {
+        // 获取 View 的有效电池样式满屏宽高
+        val width = batteryBody// 给电池的body宽度即可
+        val height = batteryFullHeight
+        // 宽度的十分之一。作为偏移使用
+        val tenthWidth = width / 10f
+
+        // 绘制的触边内边距，留点缝隙，所以2倍
+        val drawPaddingGap = batteryDrawPadding * 2
+
+        val centerX = width / 2f
+        // 起点坐标
+        val startX = centerX + tenthWidth
+        // 顶部开始,内边距线再溢出点，避免接触到边线
+        val startY = 0f + drawPaddingGap
+
+        // 定义转折点的坐标
+        val firstTurnX = centerX - tenthWidth// 第一个转折点向左偏移，10分之一
+        val firstTurnY = height / 2f // 第一个转折点在高度的1/2处
+
+        val secondTurnX = centerX + tenthWidth // 第二个转折点向右偏移，10分之一
+        val secondTurnY = height / 2f // 第er个转折点也在高度的1/2处
+
+        val endX = centerX - tenthWidth // 终点回到，减六分之一偏移
+        // 底部结束，内边距线再溢出点，避免接触到边线
+        val endY = height - drawPaddingGap
+
+        // 构建路径
+        val path = Path()
+        path.reset()
+        path.moveTo(startX, startY) // 起点
+        path.lineTo(firstTurnX, firstTurnY) // 到第一个转折点
+        path.lineTo(secondTurnX, secondTurnY) // 到第二个转折点
+        path.lineTo(endX, endY) // 到终点
+
+        // 绘制路径
+        canvas.drawPath(path, chargingPaint)
     }
 
 

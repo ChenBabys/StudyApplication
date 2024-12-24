@@ -1,55 +1,76 @@
-package com.godox.ble.studyapplication;
+package com.godox.ble.studyapplication
 
-import android.content.Context;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.util.AttributeSet;
-import android.view.View;
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.util.AttributeSet
+import android.view.View
 
-import androidx.annotation.Nullable;
+/**
+ * 比较满意的闪电形状，就两个转折
+ */
+class LightningView : View {
+    private var paint: Paint? = null
 
-public class LightningView extends View {
-
-    private Paint paint;
-
-    public LightningView(Context context) {
-        super(context);
-        init();
+    constructor(context: Context?) : super(context) {
+        init()
     }
 
-    public LightningView(Context context, @Nullable AttributeSet attrs) {
-        super(context, attrs);
-        init();
+    constructor(context: Context?, attrs: AttributeSet?) : super(context, attrs) {
+        init()
     }
 
-    private void init() {
-        paint = new Paint();
-        paint.setColor(Color.RED);
-        paint.setStrokeWidth(5f);
-        paint.setStyle(Paint.Style.STROKE);
-        paint.setAntiAlias(true);
+    private fun init() {
+        // 初始化 Paint
+        paint = Paint()
+        paint!!.color = Color.YELLOW // 闪电的颜色
+        paint!!.style = Paint.Style.STROKE // 线条风格
+        paint!!.strokeWidth = 20f // 闪电的粗细
+        paint!!.isAntiAlias = true // 抗锯齿
+        paint!!.setShadowLayer(10f, 0f, 0f, Color.YELLOW) // 发光效果
     }
 
-    @Override
-    protected void onDraw(Canvas canvas) {
-        super.onDraw(canvas);
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
 
-        // 取消绘制区域的透明度，确保闪电符号可见
-        paint.setAlpha(255);
+        // 获取 View 的宽高
+        val width = width
+        val height = height
 
-        // 定义闪电的起点和终点
-        float startX = 100f;
-        float startY = (float) getHeight() / 2;
-        float centerY = (float) getHeight() / 2;
-        float endX = 150;
-        float endY = 300f;
+        // 宽度的十分之一。作为偏移使用
+        val tenthWidth = width / 10f
 
-        // 绘制主要闪电线条
-        canvas.drawLine(startX, centerY, endX, centerY, paint);
+        // 绘制的触边内边距，留点缝隙，所以2倍
+        val drawPaddingGap = 6f
 
-        // 绘制分叉
-        canvas.drawLine(endX, centerY - 30, startX, centerY, paint);
-        canvas.drawLine(startX, centerY + 30, endX, centerY, paint);
+        val centerX = width / 2f
+        // 起点坐标
+        val startX = centerX + tenthWidth
+        // 顶部开始,内边距线再溢出点，避免接触到边线
+        val startY = 0f + drawPaddingGap
+
+        // 定义转折点的坐标
+        val firstTurnX = centerX - tenthWidth// 第一个转折点向左偏移，10分之一
+        val firstTurnY = height / 2f // 第一个转折点在高度的1/2处
+
+        val secondTurnX = centerX + tenthWidth // 第二个转折点向右偏移，10分之一
+        val secondTurnY = height / 2f // 第er个转折点也在高度的1/2处
+
+        val endX = centerX - tenthWidth // 终点回到，减六分之一偏移
+        // 底部结束，内边距线再溢出点，避免接触到边线
+        val endY = height - drawPaddingGap
+
+        // 构建路径
+        val path = Path()
+        path.reset()
+        path.moveTo(startX, startY) // 起点
+        path.lineTo(firstTurnX, firstTurnY) // 到第一个转折点
+        path.lineTo(secondTurnX, secondTurnY) // 到第二个转折点
+        path.lineTo(endX, endY) // 到终点
+
+        // 绘制路径
+        canvas.drawPath(path, paint!!)
     }
 }

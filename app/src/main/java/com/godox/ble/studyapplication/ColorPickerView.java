@@ -271,7 +271,8 @@ public class ColorPickerView extends View {
         float[] hsv = new float[]{0f, 1f, 1f};
         for (int i = 0; i < colors.length; i++) {
             // hsv[0] = 360 - (i * colorAngleStep) % 360;// 传统的样式
-            hsv[0] = (i * colorAngleStep + 90) % 360;// 我们需要和硬件同步的样式
+            // 每一步偏移90°取色， 我们需要和硬件同步的样式，确保初始颜色是红色，在顶部开始
+            hsv[0] = (i * colorAngleStep + 90) % 360;
             colors[i] = Color.HSVToColor(hsv);
         }
         colors[colorCount] = colors[0];
@@ -343,15 +344,36 @@ public class ColorPickerView extends View {
      *
      * @param eventX
      * @param eventY
-     * @return
+     * @return 需要保证hsv[0]的滑动一圈的结果是从顶部开始0-360
+     * hsv[1] 饱和度  内到外0-1
+     * hsv[2]固定给1就行，范围也是0-1
+     * <p>
+     * 标准的 Math.atan2(y, x) 返回的角度范围是 -180° 到 180°
+     * +180是让其取色遵循0-360的范围，不加就是从-180开始（ 加必须是180，否则品红丢失）
+     * 原Math.atan2(y, -x)逆时针，改为：Math.atan2(y, x)顺时针，
      */
     private float[] getHSVColorAtPoint(float eventX, float eventY) {
         float x = eventX - centerWheelX;
         float y = eventY - centerWheelY;
         double r = Math.sqrt(x * x + y * y);// 触点与中心距离
         float[] hsv = {0, 0, 1};// HSV数组
-        hsv[0] = (float) (Math.atan2(y, x) / Math.PI * 180f) + 180;// 加必须是180，否则品红丢失
-        //hsv[0] = (float) (Math.atan2(y, x) / Math.PI * 180f) + 90;
+
+        // 原本的标准样式的计算
+        //hsv[0] = (float) ((Math.atan2(y, -x)) / Math.PI * 180f) + 180;
+
+        //修改后， *180确保不是小数并且范围是均分的，而是范围内数值，模除确保在360之内，
+        // +450是将结果从左侧-90--270的结果，调整为顶部开始0-360
+
+        /**
+         * 方式一，可行
+         */
+        //hsv[0] = (float) ((Math.atan2(y, x) * 180 / Math.PI) + 450) % 360;
+        /**
+         * 方式二，可行，二选一
+         */
+        hsv[0] = (float) ((Math.atan2(x, -y) * 180 / Math.PI + 360) % 360);
+        //Log.i("取色", "当前角度是：" + hsv[0]+",要确保在0-360之间，初始点在顶部");
+
         hsv[1] = Math.max(0f, Math.min(1f, (float) (r / colorWheelRadius)));
         return hsv;
     }

@@ -46,8 +46,8 @@ public class ColorPickerView extends View {
 
     private Bitmap colorWheelBitmap;// 彩灯色盘位图
     private Bitmap colorRingBitmap;// 彩灯彩色圆环位图
-    private Bitmap markerBitmap;//颜色点标记图片
-    private Bitmap colorRingBtnBitmap;//彩色外圈按钮图片
+    // private Bitmap markerBitmap;//颜色点标记图片
+//    private Bitmap colorRingBtnBitmap;//彩色外圈按钮图片
     private PointF currentPoint = new PointF();//当前点的位置
     private PointF markerPoint = new PointF();//点标记指向的位置
     private PointF colorRingBtnPoint = new PointF();//彩色外圈按钮所在位置
@@ -98,7 +98,7 @@ public class ColorPickerView extends View {
         markerStrokePaint.setDither(true);//防抖动
         markerStrokePaint.setStyle(Paint.Style.STROKE);
         markerStrokePaint.setColor(Color.WHITE);
-        markerStrokePaint.setStrokeWidth(10);
+        markerStrokePaint.setStrokeWidth(6);
 
         whiteWheelPaint = new Paint();
         colorRingPaint = new Paint();
@@ -110,8 +110,8 @@ public class ColorPickerView extends View {
         colorRingPaint.setDither(true);
         colorRingPaint.setStyle(Paint.Style.STROKE);//设置画笔为描边
         colorRingMatrix = new Matrix();
-        markerBitmap = BitmapFactory.decodeResource(getResources(), R.mipmap.combined_shape);
-        colorRingBtnBitmap = BitmapFactory.decodeResource(getResources(), R.mipmap.ic_slider);
+        // markerBitmap = BitmapFactory.decodeResource(getResources(), R.mipmap.combined_shape);
+        // colorRingBtnBitmap = BitmapFactory.decodeResource(getResources(), R.mipmap.ic_slider);
 
         //最开始不透明且扩散距离为0
         alphas.add(255);
@@ -175,19 +175,19 @@ public class ColorPickerView extends View {
 
     }
 
-    private void drawColorRingBtn(Canvas canvas) {
-        int colorRingBtnWidth = colorRingBtnBitmap.getWidth();
-        int colorRingBtnHeight = colorRingBtnBitmap.getHeight();
-        int left = centerWheelX - colorRingBtnWidth;
-        int top = centerWheelY - colorRingRadius - colorRingBtnHeight;
-        // colorRingBtnRect = new RectF(left, top, left + colorRingBtnWidth, top + colorRingBtnHeight);
-        colorRingBtnPoint.x = left + colorRingBtnWidth / 2;
-        colorRingBtnPoint.y = top + colorRingBtnHeight / 2;
-        colorRingMatrix.preTranslate(colorRingBtnPoint.x, colorRingBtnPoint.y);
-        // canvas.drawBitmap(colorRingBtnBitmap, null, colorRingBtnRect, null);
-        canvas.drawBitmap(colorRingBtnBitmap, colorRingMatrix, null);
-        colorRingMatrix.reset();
-    }
+//    private void drawColorRingBtn(Canvas canvas) {
+//        int colorRingBtnWidth = colorRingBtnBitmap.getWidth();
+//        int colorRingBtnHeight = colorRingBtnBitmap.getHeight();
+//        int left = centerWheelX - colorRingBtnWidth;
+//        int top = centerWheelY - colorRingRadius - colorRingBtnHeight;
+//        // colorRingBtnRect = new RectF(left, top, left + colorRingBtnWidth, top + colorRingBtnHeight);
+//        colorRingBtnPoint.x = left + colorRingBtnWidth / 2;
+//        colorRingBtnPoint.y = top + colorRingBtnHeight / 2;
+//        colorRingMatrix.preTranslate(colorRingBtnPoint.x, colorRingBtnPoint.y);
+//        // canvas.drawBitmap(colorRingBtnBitmap, null, colorRingBtnRect, null);
+//        canvas.drawBitmap(colorRingBtnBitmap, colorRingMatrix, null);
+//        colorRingMatrix.reset();
+//    }
 
 
     private void drawWhiteWheel(Canvas canvas) {
@@ -197,16 +197,16 @@ public class ColorPickerView extends View {
     }
 
     private void drawMarker(Canvas canvas) {
-        float markerWidth = markerBitmap.getWidth();
-        float markerHeight = markerBitmap.getHeight();
+//        float markerWidth = markerBitmap.getWidth();
+//        float markerHeight = markerBitmap.getHeight();
 //        Log.d("colorpicker", "drawMarker:" + " markerWidth:" + markerWidth + " markerHeight:" + markerHeight);
         // 指定图片在屏幕上显示的区域(原图大小)
-        float left = (markerPoint.x - (markerWidth / 2));
-        float top = (markerPoint.y - markerHeight) + markerHeight * 1 / 10;
-        RectF dst = new RectF(left, top, left + markerWidth, top + markerHeight);
+//        float left = (markerPoint.x - (markerWidth / 2));
+//        float top = (markerPoint.y - markerHeight) + markerHeight * 1 / 10;
+//        RectF dst = new RectF(left, top, left + markerWidth, top + markerHeight);
         //点标记上的颜色显示
-        markerRadius = markerWidth / 4;
-        markerRadius += 5;
+//        markerRadius = markerWidth / 4;
+        markerRadius = 30f;
         markerPaint.setColor(currentColor);//设置颜色
 //        canvas.drawBitmap(markerBitmap, null, dst, null);
 //        canvas.drawCircle(left + markerWidth / 2, top + markerWidth / 2 - 4, markerRadius, markerPaint);
@@ -216,7 +216,7 @@ public class ColorPickerView extends View {
 
     @Override
     protected void onSizeChanged(int width, int height, int oldw, int oldh) {
-//        Log.d("colorpicker", "onSizeChanged:" + " width:" + width + " height:" + height);
+        //Log.d("colorpicker", "onSizeChanged:" + " width:" + width + " height:" + height);
         centerX = width / 2;
         centerY = height / 2;
         if (height < width) {//如果最终的高度小于宽度
@@ -234,13 +234,14 @@ public class ColorPickerView extends View {
         mColorWheelRect = new Rect(centerX - colorWheelRadius, centerY - colorWheelRadius, centerX + colorWheelRadius, centerY + colorWheelRadius);
         mColorRingRect = new Rect(centerX - colorRingRadius - ringWidth / 2, centerY - colorRingRadius - ringWidth / 2, centerX + colorRingRadius + ringWidth / 2, centerWheelY + colorRingRadius + ringWidth / 2);
         colorWheelBitmap = createColorWheelBitmap(colorWheelRadius * 2, colorWheelRadius * 2);
-//        colorRingBitmap = createColorRingBitmap(colorRingRadius * 2 + ringWidth, colorRingRadius * 2 + ringWidth);
+        // colorRingBitmap = createColorRingBitmap(colorRingRadius * 2 + ringWidth, colorRingRadius * 2 + ringWidth);
         //色盘中心位置
         centerWheelX = mColorWheelRect.left + colorWheelRadius;
         centerWheelY = mColorWheelRect.top + colorWheelRadius;
         //默认设置点标记坐标在圆心
         markerPoint.x = centerWheelX;
         markerPoint.y = centerWheelY;
+
     }
 
     //创建彩色圆环bitmap
@@ -299,7 +300,7 @@ public class ColorPickerView extends View {
         ViewGroup viewGroup = (ViewGroup) this.getParent();
         viewGroup.requestDisallowInterceptTouchEvent(true);
         int action = event.getActionMasked();
-//        isDrawSpreadCircle = true;
+        //isDrawSpreadCircle = true;
         switch (action) {
             case MotionEvent.ACTION_DOWN:
                 colorTmp = currentColor;
@@ -504,12 +505,14 @@ public class ColorPickerView extends View {
 
     /**
      * 根据hsv（色相、饱和度、明度）设置颜色
+     * 首次初始化绘制时，外部设置已有参数时，尽量使用[View.post{}]过来绘制，尽量保证咋视图初始化完毕后设置值，
+     * 不然这个View的初始化绘制会覆盖丢失掉这次绘制！！！
+     *
      * @param hsv
      */
     public void setColor(float[] hsv) {
         //根据hsv角度及半径获取坐标
         //根据角度和半径获取坐标
-
         //旧标准方案的样式，可以删除
         // float radian = (float) Math.toRadians(-hsv[0]);
         // float colorDotRadius = hsv[1] * colorWheelRadius;
@@ -533,7 +536,7 @@ public class ColorPickerView extends View {
         //colorRingMatrix.preRotate(getRotationBetweenLines(centerWheelX, centerWheelY, markerPoint.x, markerPoint.y), centerWheelX, centerWheelY);
         invalidate();
         //回调结果
-        onColorPickerChanger(false,true);
+        onColorPickerChanger(false, true);
         //paint.setColor(Color.rgb(red, green, blue));
     }
 

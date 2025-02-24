@@ -62,21 +62,21 @@
         android:layout_marginTop="10dp" />
 
 
-<!--    <com.godox.ble.studyapplication.BatteryCanvasView-->
-<!--        android:id="@+id/bcv_view2"-->
-<!--        android:layout_width="28dp"-->
-<!--        android:layout_height="12dp"-->
-<!--        android:layout_marginTop="10dp" />-->
+    <!--    <com.godox.ble.studyapplication.BatteryCanvasView-->
+    <!--        android:id="@+id/bcv_view2"-->
+    <!--        android:layout_width="28dp"-->
+    <!--        android:layout_height="12dp"-->
+    <!--        android:layout_marginTop="10dp" />-->
 
-<!--    <com.godox.ble.studyapplication.RoundedRectView-->
-<!--        android:layout_width="wrap_content"-->
-<!--        android:layout_height="wrap_content"-->
-<!--        android:layout_marginTop="10dp" />-->
+    <!--    <com.godox.ble.studyapplication.RoundedRectView-->
+    <!--        android:layout_width="wrap_content"-->
+    <!--        android:layout_height="wrap_content"-->
+    <!--        android:layout_marginTop="10dp" />-->
 
-<!--    <com.godox.ble.studyapplication.RoundedRectView2-->
-<!--        android:layout_width="wrap_content"-->
-<!--        android:layout_height="wrap_content"-->
-<!--        android:layout_marginTop="10dp" />-->
+    <!--    <com.godox.ble.studyapplication.RoundedRectView2-->
+    <!--        android:layout_width="wrap_content"-->
+    <!--        android:layout_height="wrap_content"-->
+    <!--        android:layout_marginTop="10dp" />-->
 
     <com.godox.ble.studyapplication.LightningView
         android:layout_width="30dp"
@@ -90,27 +90,45 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp" />
 
+    <!--    <LinearLayout-->
+    <!--        android:layout_width="match_parent"-->
+    <!--        android:layout_height="wrap_content"-->
+    <!--        android:orientation="horizontal">-->
+
+    <!--        <com.godox.ble.studyapplication.ColorWheelView1-->
+    <!--            android:layout_width="150dp"-->
+    <!--            android:layout_height="150dp" />-->
+
+    <!--        <com.godox.ble.studyapplication.ColorWheelView2-->
+    <!--            android:layout_width="150dp"-->
+    <!--            android:layout_height="150dp" />-->
+
+    <!--    </LinearLayout>-->
+
+
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <com.godox.ble.studyapplication.ColorWheelView1
-            android:layout_width="150dp"
-            android:layout_height="150dp" />
+        <com.godox.ble.studyapplication.ColorPickerView
+            android:layout_width="0dp"
+            android:layout_height="200dp"
+            android:layout_weight="1" />
 
-        <com.godox.ble.studyapplication.ColorWheelView2
-            android:layout_width="150dp"
-            android:layout_height="150dp" />
+        <com.godox.ble.studyapplication.ColorPieView
+            android:id="@+id/color_pic_view"
+            android:layout_width="0dp"
+            android:layout_height="200dp"
+            android:layout_weight="1"
+            android:padding="20dp" />
 
     </LinearLayout>
 
-
-    <com.godox.ble.studyapplication.ColorPickerView
-        android:layout_width="260dp"
-        android:layout_height="260dp"
-        android:layout_gravity="center"
-        android:layout_marginTop="10dp" />
-
+    <SeekBar
+        android:id="@+id/seekbar"
+        android:layout_width="match_parent"
+        android:max="100"
+        android:layout_height="wrap_content" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

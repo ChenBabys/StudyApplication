@@ -17,7 +17,6 @@ import android.graphics.Shader;
 import android.graphics.SweepGradient;
 import android.util.AttributeSet;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,7 +27,10 @@ import androidx.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
-
+/**
+ * 由原来的标准盘修改为我们硬件同步自定义的取色盘样式了，标准盘备份到[ColorPickerStandardView]
+ * h：0在顶部，顺时针排布，旧的是0在最右侧，逆时针排布
+ */
 public class ColorPickerView extends View {
     private static final float RADIUS_WIDTH_RATIO = (float) (0.2583f * 1.5);
     private static final float RADIUS_WIDTH_WHITE_RATIO = (float) (0.272f * 1.5);
@@ -126,7 +128,7 @@ public class ColorPickerView extends View {
         alphas.clear();
         alphas.add(255);
         spreadRadius.add(0);
-//        invalidate();
+        // invalidate();
         //延迟更新，达到扩散视觉差效果
         postInvalidateDelayed(delayMilliseconds);
     }
@@ -161,13 +163,13 @@ public class ColorPickerView extends View {
         }
 
         //绘制白色圆圈
-//        drawWhiteWheel(canvas);
+        //   drawWhiteWheel(canvas);
         //绘制色盘
         canvas.drawBitmap(colorWheelBitmap, mColorWheelRect.left, mColorWheelRect.top, null);
         //绘制外圈彩色圆环
-//        canvas.drawBitmap(colorRingBitmap, mColorRingRect.left, mColorRingRect.top, null);
-//        //绘制外圈彩色圆环上的按钮
-//        drawColorRingBtn(canvas);
+        //   canvas.drawBitmap(colorRingBitmap, mColorRingRect.left, mColorRingRect.top, null);
+        //   //绘制外圈彩色圆环上的按钮
+        //   drawColorRingBtn(canvas);
         //绘制点标记
         drawMarker(canvas);
 
@@ -197,7 +199,7 @@ public class ColorPickerView extends View {
     private void drawMarker(Canvas canvas) {
         float markerWidth = markerBitmap.getWidth();
         float markerHeight = markerBitmap.getHeight();
-        Log.d("colorpicker", "drawMarker:" + " markerWidth:" + markerWidth + " markerHeight:" + markerHeight);
+//        Log.d("colorpicker", "drawMarker:" + " markerWidth:" + markerWidth + " markerHeight:" + markerHeight);
         // 指定图片在屏幕上显示的区域(原图大小)
         float left = (markerPoint.x - (markerWidth / 2));
         float top = (markerPoint.y - markerHeight) + markerHeight * 1 / 10;
@@ -214,7 +216,7 @@ public class ColorPickerView extends View {
 
     @Override
     protected void onSizeChanged(int width, int height, int oldw, int oldh) {
-        Log.d("colorpicker", "onSizeChanged:" + " width:" + width + " height:" + height);
+//        Log.d("colorpicker", "onSizeChanged:" + " width:" + width + " height:" + height);
         centerX = width / 2;
         centerY = height / 2;
         if (height < width) {//如果最终的高度小于宽度
@@ -307,12 +309,12 @@ public class ColorPickerView extends View {
                 update(event);
 
                 if (colorTmp != currentColor) {
-                    onColorPickerChanger();
+                    onColorPickerChanger(true, false);
                 }
                 return true;
             case MotionEvent.ACTION_UP:
                 if (colorTmp != currentColor) {
-                    onStopColorPickerChanger();
+                    onColorPickerChanger(true, true);
                 }
                 restartDraw();
                 break;
@@ -390,36 +392,30 @@ public class ColorPickerView extends View {
         float y = eventY - centerWheelY;
         double r = Math.sqrt(x * x + y * y);
         //判断是否在圆内
-
-
         float x1 = markerPoint.x - centerWheelX;
         float y1 = markerPoint.y - centerWheelY;
 
         double r1 = Math.sqrt(x1 * x1 + y1 * y1);
+//        Log.d("取色", "r:" + r + " colorWheelRadius:" + colorWheelRadius + " r1:" + r1);
 
-        Log.d("carl", "r:" + r + " colorWheelRadius:" + colorWheelRadius + " r1:" + r1);
-//        if (r > (colorWheelRadius) || r1 > (colorWheelRadius+markerRadius)) {
-//            //不在圆形范围内
-//            return;
-//        }
-
-
+        //不在圆形范围内,将其规在圆圈内
         if (r > (colorWheelRadius)) {
-            //不在圆形范围内
-            return;
+            // 计算单位向量并约束到圆环半径
+            float ratio = (float) (colorWheelRadius / r);
+            // 更新实际坐标（保持与圆心的偏移量）
+            x *= ratio;
+            y *= ratio;
+            // 更新半径值用于可能的后续计算
+            r = colorWheelRadius;
         }
 
-//        if(Math.abs( eventX - centerWheelX) > colorWheelRadius || Math.abs( eventY - centerWheelY) > colorWheelRadius){
-//            //不在圆形范围内
-//            return;
-//        }
         //旋转外圈滑动按钮
-//        colorRingMatrix.preRotate(getRotationBetweenLines(centerWheelX, centerWheelY, eventX, eventY), centerWheelX, centerWheelY);
+        // colorRingMatrix.preRotate(getRotationBetweenLines(centerWheelX, centerWheelY, eventX, eventY), centerWheelX, centerWheelY);
         currentPoint.x = x + centerWheelX;
         currentPoint.y = y + centerWheelY;
         markerPoint.x = currentPoint.x;//改变点标记位置
         markerPoint.y = currentPoint.y;
-        currentColor = getColorAtPoint(eventX, eventY);//获取到的颜色
+        currentColor = getColorAtPoint(currentPoint.x, currentPoint.y);//获取到的颜色
         invalidate();
     }
 
@@ -487,62 +483,58 @@ public class ColorPickerView extends View {
         return (int) rotation;
     }
 
-    private void onColorPickerChanger() {
+    private void onColorPickerChanger(boolean isFromUser, boolean mTouchEnd) {
         if (onColorPickerChangerListener != null) {
             int red = (currentColor & 0xff0000) >> 16;
             int green = (currentColor & 0x00ff00) >> 8;
             int blue = (currentColor & 0x0000ff);
-            onColorPickerChangerListener.onColorPickerChanger(currentColor, red, green, blue);
-        }
-
-    }
-
-    private void onStopColorPickerChanger() {
-        if (onColorPickerChangerListener != null) {
-            int red = (currentColor & 0xff0000) >> 16;
-            int green = (currentColor & 0x00ff00) >> 8;
-            int blue = (currentColor & 0x0000ff);
-            onColorPickerChangerListener.onStopColorPickerChanger(currentColor, red, green, blue);
+            //将颜色转为hsv
+            float[] hsv = {0, 0, 1};
+            Color.colorToHSV(currentColor, hsv);
+            //回调结果
+            onColorPickerChangerListener.onColorPickerChanger(currentColor, red, green, blue, hsv, isFromUser, mTouchEnd);
         }
     }
 
     public void setColor(int color) {
         float[] hsv = {0, 0, 1};
         Color.colorToHSV(color, hsv);
-        isDrawSpreadCircle = false;
-        //根据hsv角度及半径获取坐标
-        //根据角度和半径获取坐标
-        float radian = (float) Math.toRadians(-hsv[0]);
-        float colorDotRadius = hsv[1] * colorWheelRadius;
-        float colorDotX = (float) (centerWheelX + Math.cos(radian) * colorDotRadius);
-        float colorDotY = (float) (centerWheelY + Math.sin(radian) * colorDotRadius);
-        //设置marker位置
-        markerPoint.x = colorDotX;
-        markerPoint.y = colorDotY;
-        currentColor = getColorAtPoint(markerPoint.x, markerPoint.y);//设置当前颜色
-        //设置色环按钮位置
-        colorRingMatrix.preRotate(getRotationBetweenLines(centerWheelX, centerWheelY, markerPoint.x, markerPoint.y), centerWheelX, centerWheelY);
-        invalidate();
-        onColorPickerChanger();
-        // paint.setColor(Color.rgb(red, green, blue));
+        setColor(hsv);
     }
 
+    /**
+     * 根据hsv（色相、饱和度、明度）设置颜色
+     * @param hsv
+     */
     public void setColor(float[] hsv) {
         //根据hsv角度及半径获取坐标
         //根据角度和半径获取坐标
-        float radian = (float) Math.toRadians(-hsv[0]);
-        float colorDotRadius = hsv[1] * colorWheelRadius;
-        float colorDotX = (float) (centerWheelX + Math.cos(radian) * colorDotRadius);
-        float colorDotY = (float) (centerWheelY + Math.sin(radian) * colorDotRadius);
+
+        //旧标准方案的样式，可以删除
+        // float radian = (float) Math.toRadians(-hsv[0]);
+        // float colorDotRadius = hsv[1] * colorWheelRadius;
+        // float colorDotX = (float) (centerWheelX + Math.cos(radian) * colorDotRadius);
+        // float colorDotY = (float) (centerWheelY + Math.sin(radian) * colorDotRadius);
+
+        // 将 HSV 转换为坐标
+        float angle = hsv[0]; // 色相直接作为角度
+        float colorDotRadius = hsv[1] * colorWheelRadius; // 饱和度乘以半径得到距离
+
+        // 将极坐标 (角度, 距离) 转换为直角坐标 (x, y)
+        float colorDotX = (float) (centerWheelX + colorDotRadius * Math.sin(Math.toRadians(angle)));
+        float colorDotY = (float) (centerWheelY - colorDotRadius * Math.cos(Math.toRadians(angle)));
+
         isDrawSpreadCircle = false;
         //设置marker位置
         markerPoint.x = colorDotX;
         markerPoint.y = colorDotY;
         currentColor = getColorAtPoint(markerPoint.x, markerPoint.y);//设置当前颜色
         //设置色环按钮位置
-        colorRingMatrix.preRotate(getRotationBetweenLines(centerWheelX, centerWheelY, markerPoint.x, markerPoint.y), centerWheelX, centerWheelY);
+        //colorRingMatrix.preRotate(getRotationBetweenLines(centerWheelX, centerWheelY, markerPoint.x, markerPoint.y), centerWheelX, centerWheelY);
         invalidate();
-        // paint.setColor(Color.rgb(red, green, blue));
+        //回调结果
+        onColorPickerChanger(false,true);
+        //paint.setColor(Color.rgb(red, green, blue));
     }
 
     public int getColor() {
@@ -565,9 +557,7 @@ public class ColorPickerView extends View {
     }
 
     public interface OnColorPickerChangerListener {
-        void onColorPickerChanger(int currentColor, int red, int green, int blue);
-
-        void onStopColorPickerChanger(int currentColor, int red, int green, int blue);
+        void onColorPickerChanger(int currentColor, int red, int green, int blue, float[] hsv, boolean isFromUser, boolean isTouchEnd);
     }
 
 }

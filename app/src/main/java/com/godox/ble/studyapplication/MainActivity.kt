@@ -2,6 +2,7 @@ package com.godox.ble.studyapplication
 
 import android.os.Bundle
 import android.util.Log
+import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -27,7 +28,9 @@ class MainActivity : AppCompatActivity() {
 
     private fun initView() {
         val progressView = findViewById<DraggableProgressView>(R.id.seekbar_light)
+        val colorPieView = findViewById<ColorPieView>(R.id.color_pic_view)
         val bcvView = findViewById<BatteryCanvasView>(R.id.bcv_view)
+        val seekbar = findViewById<SeekBar>(R.id.seekbar)
 //        val bcvView2 = findViewById<BatteryCanvasView>(R.id.bcv_view2)
         val tvStrategy = findViewById<TextView>(R.id.tv_strategy)
         progressView.setOnProgressListener { progress, isFromUser, isTouchEnd ->
@@ -35,7 +38,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         //策略模式的模范使用
-        tvStrategy.text = "${stgManager.doAction(StrategyManager.Type.Car.name)},${stgManager.doAction(StrategyManager.Type.Music.name)},${stgManager.doAction(StrategyManager.Type.Write.name)},${stgManager.doAction(StrategyManager.Type.Print.name)}"
+        tvStrategy.text = "${stgManager.doAction(StrategyManager.Type.Car.name)},${
+            stgManager.doAction(StrategyManager.Type.Music.name)
+        },${stgManager.doAction(StrategyManager.Type.Write.name)},${
+            stgManager.doAction(
+                StrategyManager.Type.Print.name
+            )
+        }"
 
 
         //测试是不是只退出了本次循环进入下一次循环
@@ -56,5 +65,26 @@ class MainActivity : AppCompatActivity() {
 //        bcvView2.setStyle(BatteryCanvasView.Style.Fill)
 //        bcvView2.setBatteryLevel(99, true)
 
+
+        colorPieView.setPointerDrawable(R.mipmap.picker_pointer, 60f)
+
+        seekbar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(
+                seekBar: SeekBar?,
+                progress: Int,
+                fromUser: Boolean
+            ) {
+                Log.d("Main", "fromUser:" + fromUser)
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {
+
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+
+            }
+
+        })
     }
 }

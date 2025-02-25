@@ -19,11 +19,12 @@ public class SkinManager {
     }
 
     // 切换主题
-    public static void toggleTheme(Context context) {
+    public static int toggleTheme(Context context) {
         int current = getCurrentTheme(context);
         int newTheme = (current == THEME_DAY) ? THEME_NIGHT : THEME_DAY;
         SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(context).edit();
         editor.putInt(KEY_THEME, newTheme);
         editor.apply();
+        return newTheme;
     }
 }

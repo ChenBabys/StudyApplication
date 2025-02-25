@@ -14,6 +14,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import com.godox.ble.studyapplication.strategy.StrategyManager
 import com.godox.ble.studyapplication.util.SkinManager
+import org.w3c.dom.Text
 
 class MainActivity : AppCompatActivity() {
     private val stgManager = StrategyManager()
@@ -32,7 +33,7 @@ class MainActivity : AppCompatActivity() {
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // 先设置主题，再调用 super.onCreate()
+        // 先设置主题，再调用 super.onCreate(),否则不生效
         this.applyTheme()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -53,7 +54,7 @@ class MainActivity : AppCompatActivity() {
         val seekbar = findViewById<SeekBar>(R.id.seekbar)
         // val bcvView2 = findViewById<BatteryCanvasView>(R.id.bcv_view2)
         val tvStrategy = findViewById<TextView>(R.id.tv_strategy)
-        val tvChangeColor = findViewById<Button>(R.id.bt_change_color)
+        val tvChangeColor = findViewById<TextView>(R.id.bt_change_color)
         progressView.setOnProgressListener { progress, isFromUser, isTouchEnd ->
             Log.d("TAG", "当前进度：${Math.round(progress)}")//要round一波，否则不够100
         }
@@ -107,14 +108,31 @@ class MainActivity : AppCompatActivity() {
             }
 
         })
+        //设置默认的按钮文本
+        val curColor = SkinManager.getCurrentTheme(this)
+        changeBtnColorText(tvChangeColor, curColor)
 
         tvChangeColor.setOnClickListener(object : View.OnClickListener {
             override fun onClick(v: View?) {
                 // 切换主题
-                SkinManager.toggleTheme(this@MainActivity)
+                val newTheme = SkinManager.toggleTheme(this@MainActivity)
+                changeBtnColorText(tvChangeColor, newTheme)
                 // 重启 Activity 使主题生效
                 this@MainActivity.recreate()
             }
         })
     }
+
+    /**
+     * 根据当前主题色，更改按钮文本
+     */
+    private fun changeBtnColorText(tvChangeColor: TextView, newTheme: Int) {
+        val colorText = if (newTheme == SkinManager.THEME_DAY) {
+            "白色"
+        } else {
+            "黑色"
+        }
+        tvChangeColor.text = "换肤，目前${colorText}"
+    }
+
 }

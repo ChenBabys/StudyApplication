@@ -134,7 +134,7 @@
         android:background="?attr/dynamicColorPrimary"
         android:max="100" />
 
-    <Button
+    <TextView
         android:id="@+id/bt_change_color"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"

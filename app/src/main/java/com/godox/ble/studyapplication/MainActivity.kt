@@ -20,15 +20,11 @@ class MainActivity : AppCompatActivity() {
     private val stgManager = StrategyManager()
 
     /**
-     * 应用主题
+     * 应用当前保存的主题进去
      */
     private fun applyTheme() {
-        val currentTheme = SkinManager.getCurrentTheme(this);
-        if (currentTheme == SkinManager.THEME_DAY) {
-            setTheme(R.style.Theme_TestApplication_Day)
-        } else {
-            setTheme(R.style.Theme_TestApplication_Night)
-        }
+        val currentTheme = SkinManager.getCurrentTheme(this)
+        setTheme(SkinManager.getCurrentThemeAttr(currentTheme))
     }
 
 

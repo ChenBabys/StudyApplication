@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.preference.PreferenceManager;
 
+import com.godox.ble.studyapplication.R;
+
 /**
  * 皮肤管理器
  */
@@ -17,6 +19,25 @@ public class SkinManager {
     public static int getCurrentTheme(Context context) {
         SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
         return prefs.getInt(KEY_THEME, THEME_DAY);
+    }
+
+    // 获取当前主题
+    public static int getCurrentThemeAttr(int currentThemeValue) {
+        int attr = R.style.Theme_TestApplication_Day;
+        switch (currentThemeValue) {
+            case THEME_DAY:
+                attr = R.style.Theme_TestApplication_Day;
+                break;
+            case THEME_NIGHT:
+                attr = R.style.Theme_TestApplication_Night;
+                break;
+            case THEME_BRIGHT:
+                attr = R.style.Theme_TestApplication_Bright;
+                break;
+            default:
+                break;
+        }
+        return attr;
     }
 
     // 切换主题

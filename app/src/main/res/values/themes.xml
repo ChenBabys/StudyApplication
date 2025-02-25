@@ -21,5 +21,12 @@
         <item name="dynamicTextColor">@color/textColor_night</item>
     </style>
 
+    <!-- 鲜艳主题 -->
+    <style name="Theme.TestApplication.Bright">
+        <item name="dynamicColorPrimary">@color/colorPrimary_bright</item>
+        <item name="dynamicBackgroundColor">@color/backgroundColor_bright</item>
+        <item name="dynamicTextColor">@color/textColor_bright</item>
+    </style>
+
 
 </resources>

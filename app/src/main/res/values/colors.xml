@@ -11,6 +11,11 @@
     <color name="backgroundColor_night">#212121</color>
     <color name="textColor_night">#ffffff</color>
 
+    <!-- 鲜艳模式 -->
+    <color name="colorPrimary_bright">#00BCD4</color>
+    <color name="backgroundColor_bright">#FFEB3B</color>
+    <color name="textColor_bright">#F44336</color>
+
 
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>

@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!--    用于自定义换肤使用的颜色属性名,用于可被识别颜色-->
+    <attr name="dynamicColorPrimary" format="color|reference" />
+    <attr name="dynamicBackgroundColor" format="color|reference" />
+    <attr name="dynamicTextColor" format="color|reference" />
+
+
     <!-- DragProgressView可拖动进度条样式 -->
     <declare-styleable name="dragProgressView">
         <attr name="isDrag" format="boolean" />
@@ -9,15 +15,15 @@
         <attr name="progressColor" format="color" />
         <attr name="circleColor" format="color" />
         <attr name="circleShadowColor" format="color" />
-        <attr name="circleShadowRadius" format="dimension"/>
+        <attr name="circleShadowRadius" format="dimension" />
         <attr name="progressColorN" format="color" />
         <attr name="circleColorN" format="color" />
         <attr name="circleShadowColorN" format="color" />
-        <attr name="progressStartBackgroundColor" format="color"/>
-        <attr name="progressCenterBackgroundColor" format="color"/>
-        <attr name="progressEndBackgroundColor" format="color"/>
-        <attr name="showCircle" format="boolean"/>
-        <attr name="showMark" format="boolean"/>
+        <attr name="progressStartBackgroundColor" format="color" />
+        <attr name="progressCenterBackgroundColor" format="color" />
+        <attr name="progressEndBackgroundColor" format="color" />
+        <attr name="showCircle" format="boolean" />
+        <attr name="showMark" format="boolean" />
     </declare-styleable>
 
 

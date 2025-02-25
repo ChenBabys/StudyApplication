@@ -1,20 +1,39 @@
 package com.godox.ble.studyapplication
 
+import android.annotation.SuppressLint
 import android.os.Bundle
 import android.util.Log
+import android.view.View
+import android.widget.Button
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.ViewModel
 import com.godox.ble.studyapplication.strategy.StrategyManager
+import com.godox.ble.studyapplication.util.SkinManager
 
 class MainActivity : AppCompatActivity() {
     private val stgManager = StrategyManager()
 
+    /**
+     * 应用主题
+     */
+    private fun applyTheme() {
+        val currentTheme = SkinManager.getCurrentTheme(this);
+        if (currentTheme == SkinManager.THEME_DAY) {
+            setTheme(R.style.Theme_TestApplication_Day)
+        } else {
+            setTheme(R.style.Theme_TestApplication_Night)
+        }
+    }
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // 先设置主题，再调用 super.onCreate()
+        this.applyTheme()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
@@ -26,13 +45,15 @@ class MainActivity : AppCompatActivity() {
         initView()
     }
 
+    @SuppressLint("SetTextI18n")
     private fun initView() {
         val progressView = findViewById<DraggableProgressView>(R.id.seekbar_light)
         val colorPieView = findViewById<ColorPieView>(R.id.color_pic_view)
         val bcvView = findViewById<BatteryCanvasView>(R.id.bcv_view)
         val seekbar = findViewById<SeekBar>(R.id.seekbar)
-//        val bcvView2 = findViewById<BatteryCanvasView>(R.id.bcv_view2)
+        // val bcvView2 = findViewById<BatteryCanvasView>(R.id.bcv_view2)
         val tvStrategy = findViewById<TextView>(R.id.tv_strategy)
+        val tvChangeColor = findViewById<Button>(R.id.bt_change_color)
         progressView.setOnProgressListener { progress, isFromUser, isTouchEnd ->
             Log.d("TAG", "当前进度：${Math.round(progress)}")//要round一波，否则不够100
         }
@@ -85,6 +106,15 @@ class MainActivity : AppCompatActivity() {
 
             }
 
+        })
+
+        tvChangeColor.setOnClickListener(object : View.OnClickListener {
+            override fun onClick(v: View?) {
+                // 切换主题
+                SkinManager.toggleTheme(this@MainActivity)
+                // 重启 Activity 使主题生效
+                this@MainActivity.recreate()
+            }
         })
     }
 }

@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!-- 默认日间模式颜色 -->
+    <color name="colorPrimary">#2196F3</color>
+    <color name="backgroundColor">#FFFFFF</color>
+    <color name="textColor">#000000</color>
+
+    <!-- 夜间模式颜色（通过后缀 -night 区分） -->
+    <color name="colorPrimary_night">#303030</color>
+    <color name="backgroundColor_night">#212121</color>
+    <color name="textColor_night">#ffffff</color>
+
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="transparent">#00000000</color>
+
 </resources>

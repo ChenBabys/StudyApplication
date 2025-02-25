@@ -6,4 +6,20 @@
     </style>
 
     <style name="Theme.TestApplication" parent="Base.Theme.TestApplication" />
+
+    <!-- 日间主题 -->
+    <style name="Theme.TestApplication.Day">
+        <item name="dynamicColorPrimary">@color/colorPrimary</item>
+        <item name="dynamicBackgroundColor">@color/backgroundColor</item>
+        <item name="dynamicTextColor">@color/textColor</item>
+    </style>
+
+    <!-- 夜间主题 -->
+    <style name="Theme.TestApplication.Night">
+        <item name="dynamicColorPrimary">@color/colorPrimary_night</item>
+        <item name="dynamicBackgroundColor">@color/backgroundColor_night</item>
+        <item name="dynamicTextColor">@color/textColor_night</item>
+    </style>
+
+
 </resources>

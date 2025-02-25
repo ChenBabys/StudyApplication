@@ -5,6 +5,7 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?attr/dynamicBackgroundColor"
     android:gravity="top|center_horizontal"
     android:orientation="vertical"
     android:padding="20dp"
@@ -88,7 +89,8 @@
         android:id="@+id/tv_strategy"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp" />
+        android:layout_marginTop="20dp"
+        android:textColor="?attr/dynamicTextColor" />
 
     <!--    <LinearLayout-->
     <!--        android:layout_width="match_parent"-->
@@ -128,7 +130,20 @@
     <SeekBar
         android:id="@+id/seekbar"
         android:layout_width="match_parent"
-        android:max="100"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:background="?attr/dynamicColorPrimary"
+        android:max="100" />
+
+    <Button
+        android:id="@+id/bt_change_color"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:background="?attr/dynamicColorPrimary"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="10dp"
+        android:layout_marginTop="20dp"
+        android:text="换肤"
+        android:textColor="?attr/dynamicTextColor"
+        android:textSize="15sp" />
 
 </androidx.appcompat.widget.LinearLayoutCompat>

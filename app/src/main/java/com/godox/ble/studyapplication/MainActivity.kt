@@ -127,6 +127,8 @@ class MainActivity : AppCompatActivity() {
             "白色"
         } else if (newTheme == SkinManager.THEME_NIGHT) {
             "黑色"
+        } else if (newTheme == SkinManager.THEME_GRADUAL) {
+            "渐变"
         } else {
             "蓝色"
         }

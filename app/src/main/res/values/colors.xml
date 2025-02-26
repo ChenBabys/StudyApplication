@@ -23,4 +23,5 @@
 
     <!-- 熊猫色（黑白背景通吃） -->
     <color name="panda_color">#FF757575</color>
+    <color name="red">#FF0000</color>
 </resources>

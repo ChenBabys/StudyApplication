@@ -28,5 +28,13 @@
         <item name="dynamicTextColor">@color/textColor_bright</item>
     </style>
 
+    <!-- 渐变主题-->
+    <style name="Theme.TestApplication.Gradient">
+        <item name="dynamicColorPrimary">@drawable/ic_shape_gradient_2</item>
+        <item name="dynamicBackgroundColor">@drawable/ic_shape_gradient_1</item>
+        <!-- 文本渐变不能用这种方式,所以没用-->
+        <item name="dynamicTextColor">@color/textColor_bright</item>
+    </style>
+
 
 </resources>

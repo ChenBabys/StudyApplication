@@ -125,8 +125,10 @@ class MainActivity : AppCompatActivity() {
     private fun changeBtnColorText(tvChangeColor: TextView, newTheme: Int) {
         val colorText = if (newTheme == SkinManager.THEME_DAY) {
             "白色"
-        } else {
+        } else if (newTheme == SkinManager.THEME_NIGHT) {
             "黑色"
+        } else {
+            "蓝色"
         }
         tvChangeColor.text = "换肤，目前${colorText}"
     }

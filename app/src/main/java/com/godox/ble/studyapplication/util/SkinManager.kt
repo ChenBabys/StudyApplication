@@ -1,71 +1,58 @@
-package com.godox.ble.studyapplication.util;
+package com.godox.ble.studyapplication.util
 
-import android.content.Context;
-import android.content.SharedPreferences;
-import android.preference.PreferenceManager;
-
-import com.godox.ble.studyapplication.R;
+import android.content.Context
+import android.preference.PreferenceManager
+import androidx.appcompat.app.AppCompatDelegate
+import com.godox.ble.studyapplication.R
 
 /**
  * 皮肤管理器
  */
-public class SkinManager {
-    private static final String KEY_THEME = "current_theme";
-    public static final int THEME_DAY = 0;
-    public static final int THEME_NIGHT = 1;
-    public static final int THEME_BRIGHT = 2;
-    public static final int THEME_GRADUAL = 3;
+object SkinManager {
+    private const val KEY_THEME = "current_theme"
+
+    //命名数值其实可以随便自定义，但为了和系统一致方便些，就同步了前三个
+    const val THEME_FOLLOW_SYSTEM: Int = -1
+    const val THEME_DAY: Int = 1
+    const val THEME_NIGHT: Int = 2
+    const val THEME_BRIGHT: Int = 3
+    const val THEME_GRADUAL: Int = 4
 
     // 获取当前主题
-    public static int getCurrentTheme(Context context) {
-        SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(context);
-        return prefs.getInt(KEY_THEME, THEME_DAY);
+    fun getCurrentTheme(context: Context?): Int {
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        return prefs.getInt(KEY_THEME, THEME_DAY)
     }
 
-    // 获取当前主题
-    public static int getCurrentThemeAttr(int currentThemeValue) {
-        int attr = R.style.Theme_TestApplication_Day;
-        switch (currentThemeValue) {
-            case THEME_DAY:
-                attr = R.style.Theme_TestApplication_Day;
-                break;
-            case THEME_NIGHT:
-                attr = R.style.Theme_TestApplication_Night;
-                break;
-            case THEME_BRIGHT:
-                attr = R.style.Theme_TestApplication_Bright;
-                break;
-            case THEME_GRADUAL:
-                attr = R.style.Theme_TestApplication_Gradient;
-                break;
-            default:
-                break;
+    // 获取当前主题，前三个使用系统的即可，分别是跟随系统、白天、黑夜
+    fun getCurrentThemeAttr(currentThemeValue: Int): Int {
+        var attr = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        when (currentThemeValue) {
+            THEME_FOLLOW_SYSTEM -> attr = AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            THEME_DAY -> attr = AppCompatDelegate.MODE_NIGHT_NO
+            THEME_NIGHT -> attr = AppCompatDelegate.MODE_NIGHT_YES
+            THEME_BRIGHT -> attr = R.style.Theme_TestApplication_Bright
+            THEME_GRADUAL -> attr = R.style.Theme_TestApplication_Gradient
+            else -> {}
         }
-        return attr;
+        return attr
     }
 
     // 切换主题
-    public static int toggleTheme(Context context) {
-        int current = getCurrentTheme(context);
-        int newTheme = THEME_DAY;
-        switch (current) {
-            case THEME_DAY:
-                newTheme = THEME_NIGHT;
-                break;
-            case THEME_NIGHT:
-                newTheme = THEME_BRIGHT;
-                break;
-            case THEME_BRIGHT:
-                newTheme = THEME_GRADUAL;
-                break;
-            default:
-                newTheme = THEME_DAY;
-                break;
+    fun toggleTheme(context: Context?): Int {
+        val current: Int = getCurrentTheme(context)
+        var newTheme: Int = THEME_DAY
+        newTheme = when (current) {
+            THEME_DAY -> THEME_NIGHT
+            THEME_NIGHT -> THEME_BRIGHT
+            THEME_BRIGHT -> THEME_GRADUAL
+            THEME_GRADUAL -> THEME_FOLLOW_SYSTEM
+            else -> THEME_DAY
         }
-        SharedPreferences.Editor editor = PreferenceManager.getDefaultSharedPreferences(context).edit();
-        editor.putInt(KEY_THEME, newTheme);
-        editor.apply();
-        return newTheme;
+        val editor = PreferenceManager.getDefaultSharedPreferences(context).edit()
+        editor.putInt(KEY_THEME, newTheme)
+        editor.apply()
+        return newTheme
     }
 
 }

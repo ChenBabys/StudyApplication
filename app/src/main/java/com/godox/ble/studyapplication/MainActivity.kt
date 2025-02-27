@@ -9,6 +9,7 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
@@ -24,7 +25,14 @@ class MainActivity : AppCompatActivity() {
      */
     private fun applyTheme() {
         val currentTheme = SkinManager.getCurrentTheme(this)
-        setTheme(SkinManager.getCurrentThemeAttr(currentTheme))
+        if (currentTheme == SkinManager.THEME_DAY || currentTheme == SkinManager.THEME_NIGHT || currentTheme == SkinManager.THEME_FOLLOW_SYSTEM) {
+            //跟随系统、白天、黑夜，使用系统自带的即可（setDefaultNightMode若在点击使用中不需要手动reCreate页面，并且状态栏主动跟随）
+            AppCompatDelegate.setDefaultNightMode(SkinManager.getCurrentThemeAttr(currentTheme))
+        } else {
+            //setTheme需要手动reCreate页面，并且状态栏不会主动跟随
+            //自定义主题以下方式实现，使用setTheme实现（为什么不统一都用自定义setTheme?是因为跟随系统必须有黑白两种给它实现，所以干脆黑白的交给系统了）
+            setTheme(SkinManager.getCurrentThemeAttr(currentTheme))
+        }
     }
 
 
@@ -113,7 +121,7 @@ class MainActivity : AppCompatActivity() {
                 // 切换主题
                 val newTheme = SkinManager.toggleTheme(this@MainActivity)
                 changeBtnColorText(tvChangeColor, newTheme)
-                // 重启 Activity 使主题生效
+                // 重启 Activity 使主题生效，若通过点击触发白天、黑夜，这俩可以不重启（但这里不是触发而是只改变了缓存值，那么也可以重启来实现在onCreate中super前实现），但跟随系统和自定义需要重启
                 this@MainActivity.recreate()
             }
         })
@@ -129,6 +137,8 @@ class MainActivity : AppCompatActivity() {
             "黑色"
         } else if (newTheme == SkinManager.THEME_GRADUAL) {
             "渐变"
+        } else if (newTheme == SkinManager.THEME_FOLLOW_SYSTEM) {
+            "跟随"
         } else {
             "蓝色"
         }

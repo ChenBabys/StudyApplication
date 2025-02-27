@@ -3,24 +3,23 @@
     <style name="Base.Theme.TestApplication" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your light theme here. -->
         <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+
+        <!--  另一种换肤方式，只有白天夜晚的，实现在MainActivity2，以下四个是系统自带的属性，可以直接使用，没有的则去attr自定义来使用，最好是自定义，好分别-->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimary_night</item>
+        <item name="colorAccent">@color/colorPrimary</item>
+        <item name="android:windowBackground">@color/colorPrimary_bright</item>
+        <!-- 以上几个属性都是系统具备的，也可以自定义几个属性来用，比如复用一下另一种换肤方式中的一些-->
+        <item name="dynamicColorPrimary">@color/backgroundColor</item>
+        <item name="dynamicBackgroundColor">@color/backgroundColor</item>
+        <item name="dynamicTextColor">@color/textColor</item>
+
     </style>
 
     <style name="Theme.TestApplication" parent="Base.Theme.TestApplication" />
 
-    <!-- 日间主题 -->
-    <style name="Theme.TestApplication.Day">
-        <item name="dynamicColorPrimary">@color/colorPrimary</item>
-        <item name="dynamicBackgroundColor">@color/backgroundColor</item>
-        <item name="dynamicTextColor">@color/textColor</item>
-    </style>
 
-    <!-- 夜间主题 -->
-    <style name="Theme.TestApplication.Night">
-        <item name="dynamicColorPrimary">@color/colorPrimary_night</item>
-        <item name="dynamicBackgroundColor">@color/backgroundColor_night</item>
-        <item name="dynamicTextColor">@color/textColor_night</item>
-    </style>
-
+    <!--  一种换肤方式,实现在MainActivity，白天主题在上面Base.Theme.TestApplication中，黑夜主题在theme-night中，一下是自定义主题-->
     <!-- 鲜艳主题 -->
     <style name="Theme.TestApplication.Bright">
         <item name="dynamicColorPrimary">@color/colorPrimary_bright</item>

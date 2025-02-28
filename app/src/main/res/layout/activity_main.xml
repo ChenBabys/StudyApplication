@@ -23,6 +23,7 @@
         app:bav_color="@color/black"
         app:bav_stroke_width="1.5dp" />
 
+    <!--    如果进度不想要颜色，可以设置progressColor：transparent-->
     <com.godox.ble.studyapplication.DraggableProgressView
         android:id="@+id/seekbar_light"
         android:layout_width="match_parent"
@@ -33,10 +34,11 @@
         app:circleColorN="#800000"
         app:circleRadius="10dp"
         app:circleShadowColor="#80000000"
+        app:progressBackgroundColor="#80000000"
         app:progressCenterBackgroundColor="#800000"
-        app:progressColor="@color/transparent"
+        app:progressColor="@color/white"
         app:progressEndBackgroundColor="#ffffff"
-        app:progressHeight="18dp"
+        app:progressHeight="8dp"
         app:progressStartBackgroundColor="#80000000" />
 
     <!--    这个可以直接warp，因为背景固定，一开始就知道了固定高度和宽度-->
@@ -138,10 +140,10 @@
         android:id="@+id/bt_change_color"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
         android:background="?attr/dynamicColorPrimary"
         android:paddingHorizontal="20dp"
         android:paddingVertical="10dp"
-        android:layout_marginTop="20dp"
         android:text="换肤"
         android:textColor="?attr/dynamicTextColor"
         android:textSize="15sp" />

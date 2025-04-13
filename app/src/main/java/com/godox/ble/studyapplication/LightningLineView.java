@@ -9,16 +9,16 @@ import android.view.View;
 
 import androidx.annotation.Nullable;
 
-public class LightningView extends View {
+public class LightningLineView extends View {
 
     private Paint paint;
 
-    public LightningView(Context context) {
+    public LightningLineView(Context context) {
         super(context);
         init();
     }
 
-    public LightningView(Context context, @Nullable AttributeSet attrs) {
+    public LightningLineView(Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         init();
     }

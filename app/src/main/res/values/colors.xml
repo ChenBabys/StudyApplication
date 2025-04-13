@@ -1,6 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!-- 默认日间模式颜色 -->
+    <color name="colorPrimary">#FFEB3B</color>
+    <color name="backgroundColor">#FFFFFF</color>
+    <color name="textColor">@color/panda_color</color>
+
+    <!-- 夜间模式颜色（通过后缀 -night 区分） -->
+    <color name="colorPrimary_night">#303030</color>
+    <color name="backgroundColor_night">#212121</color>
+    <color name="textColor_night">#ffffff</color>
+
+    <!-- 鲜艳模式 -->
+    <color name="colorPrimary_bright">#E91E63</color>
+    <color name="backgroundColor_bright">#00BCD4</color>
+    <color name="textColor_bright">@color/black</color>
+
+
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="transparent">#00000000</color>
+
+    <!-- 熊猫色（黑白背景通吃） -->
+    <color name="panda_color">#FF757575</color>
+    <color name="red">#FF0000</color>
 </resources>

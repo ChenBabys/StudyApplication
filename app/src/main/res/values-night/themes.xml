@@ -3,5 +3,16 @@
     <style name="Base.Theme.TestApplication" parent="Theme.Material3.DayNight.NoActionBar">
         <!-- Customize your dark theme here. -->
         <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+
+        <!-- 另一种换肤方式，只有白天夜晚的，实现在MainActivity2-->
+        <item name="colorPrimary">@color/colorPrimary_bright</item>
+        <item name="colorPrimaryDark">@color/colorPrimary_bright</item>
+        <item name="colorAccent">@color/colorPrimary_night</item>
+        <item name="android:windowBackground">@color/backgroundColor_bright</item>
+        <!-- 以上几个属性都是系统具备的，也可以自定义几个属性来用，比如复用一下另一种换肤方式中的一些-->
+        <item name="dynamicColorPrimary">@color/colorPrimary_night</item>
+        <item name="dynamicBackgroundColor">@color/backgroundColor_night</item>
+        <item name="dynamicTextColor">@color/backgroundColor</item>
     </style>
+
 </resources>

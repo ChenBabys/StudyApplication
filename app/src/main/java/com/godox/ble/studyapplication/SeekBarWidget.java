@@ -1,5 +1,4 @@
-package com.godox.ble.studyapplication
-
+package com.godox.ble.studyapplication;
 
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -9,19 +8,21 @@ import android.graphics.Paint;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
-import android.view.ViewConfiguration;
 
 import androidx.annotation.Nullable;
 
-import io.anyrtc.arboarddemo.R;
 
+/**
+ * Author: ChenBabys
+ * Date: 2025/4/14
+ * Description: 自定义的进度条组件
+ */
 public class SeekBarWidget extends View {
-
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-    private final float circleRadius;
-    private final float circleStrokeWidth;
-    private final float lineHeight;
+    private final float circleRadius;//指示器半径
+    private final float circleStrokeWidth;//指示器外边框宽度
+    private final float lineHeight;//整体高度
     private float percentage;
     private int progress;
     private int beforeProgress;
@@ -32,8 +33,8 @@ public class SeekBarWidget extends View {
     private int circleStrokeColor;
     private final float horizontalPadding;
     private final float mPaddingLeft;
-
     private OnProgressChangeListener mListener;
+    private boolean isSeeking = false;
 
     public SeekBarWidget(Context context) {
         this(context, null);
@@ -52,7 +53,7 @@ public class SeekBarWidget extends View {
             maxProgress = typedArray.getInt(R.styleable.SeekBarWidget_seek_maxProgress, 100) - minProgress;
             progress = typedArray.getInt(R.styleable.SeekBarWidget_seek_progress, 0) - minProgress;
             if (progress < 0) progress = minProgress;
-            circleRadius = typedArray.getDimension(R.styleable.SeekBarWidget_seek_circleRadius, 20f);
+            circleRadius = typedArray.getDimension(R.styleable.SeekBarWidget_seek_circleRadius, 16f);
             circleStrokeWidth = typedArray.getDimension(R.styleable.SeekBarWidget_seek_circleStrokeWidth, 5f);
             lineHeight = typedArray.getDimension(R.styleable.SeekBarWidget_seek_lineHeight, 5f);
             backgroundColor = typedArray.getColor(R.styleable.SeekBarWidget_seek_backgroundColor, Color.parseColor("#F0F0F0"));
@@ -66,9 +67,11 @@ public class SeekBarWidget extends View {
             mPaddingLeft = horizontalPadding - getPaddingEnd() - circleRadius - circleStrokeWidth;
             return;
         }
+
+        // 这些是默认参数
         maxProgress = 100;
         minProgress = 0;
-        circleRadius = 20;
+        circleRadius = 16;
         circleStrokeWidth = 5;
         lineHeight = 5;
         backgroundColor = Color.parseColor("#F0F0F0");
@@ -79,81 +82,73 @@ public class SeekBarWidget extends View {
         mPaddingLeft = horizontalPadding - getPaddingEnd() - circleRadius - circleStrokeWidth;
     }
 
+    @Override
+    protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec);
+        int width = MeasureSpec.getSize(widthMeasureSpec);
+        // warp,高度足够显示圆形指示
+        int minHeight = (int) (circleRadius * 3 + circleStrokeWidth * 3);
+        int height = resolveSize(minHeight, heightMeasureSpec);
+        setMeasuredDimension(width, height);
+    }
+
+
     @SuppressWarnings("ALL")
     @Override
     protected void onDraw(Canvas canvas) {
         final int width = (int) (getMeasuredWidth() - horizontalPadding);
         final int height = getMeasuredHeight();
+        // final float centerY = height >> 1;
+        final float centerY = height / 2f;
 
+        // 绘制背景线
         paint.setColor(backgroundColor);
         paint.setStrokeWidth(lineHeight);
         paint.setStyle(Paint.Style.FILL_AND_STROKE);
         paint.setStrokeCap(Paint.Cap.ROUND);
-        canvas.drawLine(mPaddingLeft, height >> 1, mPaddingLeft + width, height >> 1, paint);
+        canvas.drawLine(mPaddingLeft, centerY, mPaddingLeft + width, centerY, paint);
 
-        //float percentage = progress / maxProgress;
+        // 绘制进度线
+        float circleX = mPaddingLeft + width * percentage;
         int currColor = colorTransition.getValue(percentage);
         paint.setColor(currColor);
-        canvas.drawLine(mPaddingLeft, height >> 1, mPaddingLeft + width * percentage, height >> 1, paint);
+        canvas.drawLine(mPaddingLeft, centerY, circleX, centerY, paint);
 
-        // draw circle border
+        // 绘制圆形指示器,突出的外边圆
+        float circleX2 = mPaddingLeft + width * percentage;
+        // 开始绘制外边圆
         paint.setColor(circleStrokeColor);
-        canvas.drawCircle(mPaddingLeft + width * percentage, height >> 1, circleRadius + (circleStrokeWidth / 2f), paint);
-        // draw circle inside color
+        canvas.drawCircle(circleX2, centerY, circleRadius + (circleStrokeWidth / 2f), paint);
+
+        // 绘制圆形指示器内圆
         paint.setColor(currColor);
-        canvas.drawCircle(mPaddingLeft + width * percentage, height >> 1, circleRadius, paint);
+        canvas.drawCircle(circleX2, centerY, circleRadius, paint);
     }
 
-    float downX = -1f;
-    float downY = -1f;
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-        boolean intercept = false;
+        float eventX = event.getX();
+        float eventY = event.getY();
         switch (event.getAction()) {
             case MotionEvent.ACTION_DOWN:
-                downX = event.getX();
-                downY = event.getY();
-                intercept = true;
-                break;
+                isSeeking = true;
+                // 点击直接跳转进度
+                calculateProgress(eventX, eventY);
+                return true;
             case MotionEvent.ACTION_MOVE:
-                if (downX == -1 || downY == -1)
-                    break;
-
-                float moveX = event.getX();
-                float moveY = event.getY();
-                float xMove = Math.abs(moveX - downX) - Math.abs(moveY - downY);
-                if (xMove > 0f) {
-                    float hX = moveX - downX;
-                    boolean toLeft = hX < 0.0f;
-                    float movePercent = Math.abs(hX) / getMeasuredWidth();
-                    if (percentage < 1.0f && !toLeft) {
-                        percentage += movePercent;
-                    } else if (percentage > 0f && toLeft) {
-                        percentage -= movePercent;
-                    }
-
-                    if (percentage < 0f) percentage = 0f;
-                    if (percentage > 1f) percentage = 1f;
-
-                    progress = (int) Math.floor(percentage * maxProgress);
-                }
-                intercept = true;
-                downX = moveX;
-                downY = moveY;
-                postInvalidate();
-
-                if (null != mListener && beforeProgress != getProgress()) {
-                    beforeProgress = getProgress();
-                    mListener.onProgress(getProgress());
+                if (isSeeking) {
+                    calculateProgress(eventX, eventY);
+                    return true;
                 }
                 break;
             case MotionEvent.ACTION_UP:
-                downX = -1f;
-                downY = -1f;
+                isSeeking = false;
+                if (mListener != null) {
+                    mListener.onProgress(getProgress(), true);
+                }
                 break;
         }
-        return intercept || super.onTouchEvent(event);
-        //return true;
+        return super.onTouchEvent(event);
     }
 
     @Override
@@ -162,12 +157,43 @@ public class SeekBarWidget extends View {
         return super.dispatchTouchEvent(event);
     }
 
+    /**
+     * 计算进度条
+     */
+    private void calculateProgress(float eventX, float eventY) {
+        float width = getMeasuredWidth() - horizontalPadding;
+        // float centerY = getMeasuredHeight() >> 1;
+        final float centerY = getMeasuredHeight() / 2f;
+        // 计算触摸点是否在进度条范围内
+        float touchX = eventX - mPaddingLeft;
+        touchX = Math.max(0, Math.min(touchX, width)); // 限制在进度条范围内
+        // 更新进度百分比
+        percentage = touchX / width;
+        percentage = Math.max(0, Math.min(1, percentage)); // 限制在 0~1
+        // 更新进度值
+        progress = (int) (percentage * maxProgress);
+        postInvalidate();
+        // 回调监听器
+        if (mListener != null && (beforeProgress != getProgress())) {
+            beforeProgress = getProgress();
+            mListener.onProgress(getProgress(), false);
+        }
+    }
+
+    /**
+     * 判断是否正在滑动
+     */
+    public boolean isSeeking() {
+        return isSeeking;
+    }
+
     public int getProgress() {
         return this.progress + minProgress;
     }
+
     public void setProgress(int progress) {
         this.progress = progress - minProgress;
-		this.percentage = this.progress * 1.0f / maxProgress;
+        this.percentage = this.progress * 1.0f / maxProgress;
         postInvalidate();
     }
 
@@ -176,37 +202,34 @@ public class SeekBarWidget extends View {
     }
 
     public interface OnProgressChangeListener {
-        void onProgress(int progress);
+        void onProgress(int progress, boolean isSeekEnd);
     }
 
-	public void setProgressBackgroundColor(int color) {
-		this.backgroundColor = color;
-		invalidate();
-	}
+    public void setProgressBackgroundColor(int color) {
+        this.backgroundColor = color;
+        invalidate();
+    }
 
-	public void setProgressForegroundColor(int beginColor, int endColor) {
-		this.colorTransition = new ColorTransition(beginColor, endColor);
-		invalidate();
-	}
+    public void setProgressForegroundColor(int beginColor, int endColor) {
+        this.colorTransition = new ColorTransition(beginColor, endColor);
+        invalidate();
+    }
 
-	public void setProgressStrokeColor(int color) {
-		this.circleStrokeColor = color;
-		invalidate();
-	}
+    public void setProgressStrokeColor(int color) {
+        this.circleStrokeColor = color;
+        invalidate();
+    }
 
-    public static class ColorTransition
-    {
+    public static class ColorTransition {
         private final int fromColor;
         private final int toColor;
 
-        public ColorTransition(int beginColor, int endColor)
-        {
+        public ColorTransition(int beginColor, int endColor) {
             this.fromColor = beginColor;
             this.toColor = endColor;
         }
 
-        public int getValue(float percentage)
-        {
+        public int getValue(float percentage) {
             int fromA = Color.alpha(fromColor);
             int fromR = Color.red(fromColor);
             int fromG = Color.green(fromColor);

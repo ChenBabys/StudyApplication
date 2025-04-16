@@ -5,6 +5,20 @@
     <attr name="dynamicBackgroundColor" format="color|reference" />
     <attr name="dynamicTextColor" format="color|reference" />
 
+    <!--    电池图标添加自定义属性-->
+    <declare-styleable name="BatteryCanvasView">
+        <attr name="bsv_maxBatteryLevel" format="integer" />
+        <attr name="bsv_minWidth" format="float" />
+        <attr name="bsv_minHeight" format="float" />
+        <attr name="bsv_strokeColor" format="color" />
+        <attr name="bsv_fillColor" format="color" />
+        <attr name="bsv_bgStrokeWidth" format="integer" />
+        <attr name="bsv_bgStrokeCornerRadius" format="integer" />
+        <attr name="bsv_showStyle" format="enum">
+            <enum name="fill" value="0" />
+            <enum name="grid" value="1" />
+        </attr>
+    </declare-styleable>
 
     <!-- DragProgressView可拖动进度条样式 -->
     <declare-styleable name="dragProgressView">
@@ -53,5 +67,13 @@
         <attr name="seek_circleStrokeColor" format="color" />
         <attr name="seek_maxColor" format="color" />
         <attr name="seek_startColor" format="color" />
+    </declare-styleable>
+
+    <!-- 图片投影-->
+    <declare-styleable name="BlurShadowImageView">
+        <attr name="v_imageRound" format="dimension" />
+        <attr name="v_imageSrc" format="reference" />
+        <attr name="android:scaleType"/>
+        <attr name="v_shadowOffset" format="dimension" />
     </declare-styleable>
 </resources>

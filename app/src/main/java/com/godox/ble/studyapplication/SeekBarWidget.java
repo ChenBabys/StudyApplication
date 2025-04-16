@@ -26,8 +26,8 @@ public class SeekBarWidget extends View {
     private float percentage;
     private int progress;
     private int beforeProgress;
-    private final int maxProgress;
-    private final int minProgress;
+    private int maxProgress;
+    private int minProgress;
     private ColorTransition colorTransition;
     private int backgroundColor;
     private int circleStrokeColor;
@@ -144,7 +144,7 @@ public class SeekBarWidget extends View {
             case MotionEvent.ACTION_UP:
                 isSeeking = false;
                 if (mListener != null) {
-                    mListener.onProgress(getProgress(), true);
+                    mListener.onProgress(getProgress(), true, true);
                 }
                 break;
         }
@@ -176,7 +176,7 @@ public class SeekBarWidget extends View {
         // 回调监听器
         if (mListener != null && (beforeProgress != getProgress())) {
             beforeProgress = getProgress();
-            mListener.onProgress(getProgress(), false);
+            mListener.onProgress(getProgress(), true, false);
         }
     }
 
@@ -187,22 +187,43 @@ public class SeekBarWidget extends View {
         return isSeeking;
     }
 
+    public int getMaxProgress() {
+        return this.maxProgress - minProgress;
+    }
+
     public int getProgress() {
         return this.progress + minProgress;
     }
 
     public void setProgress(int progress) {
-        this.progress = progress - minProgress;
+        this.progress = Math.min(progress, getMaxProgress()) - minProgress;
         this.percentage = this.progress * 1.0f / maxProgress;
         postInvalidate();
+        // 回调监听器
+        if (mListener != null && (beforeProgress != getProgress())) {
+            beforeProgress = getProgress();
+            mListener.onProgress(getProgress(), false, false);
+        }
     }
 
     public void setOnProgressChangListener(OnProgressChangeListener listener) {
         this.mListener = listener;
     }
 
+    public void removeOnProgressListener() {
+        this.mListener = null;
+    }
+
     public interface OnProgressChangeListener {
-        void onProgress(int progress, boolean isSeekEnd);
+        void onProgress(int progress, boolean isFromUser, boolean isSeekEnd);
+    }
+
+    public void setMaxProgress(int maxProgress) {
+        int newMaxProgress = (maxProgress - minProgress);
+        if (newMaxProgress != this.maxProgress) {
+            this.maxProgress = newMaxProgress;
+            invalidate(); // 重绘制，否则不准确
+        }
     }
 
     public void setProgressBackgroundColor(int color) {

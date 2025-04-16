@@ -129,6 +129,9 @@ class BatteryCanvasView @JvmOverloads constructor(
         if (bgPaint.color != defaultColor) {
             bgPaint.color = defaultColor
         }
+        if (bgPaint.strokeWidth != bgStrokeWidth) {
+            bgPaint.strokeWidth = bgStrokeWidth
+        }
 
         if (paint.color != defaultColor) {
             if (newFillColor != null && newFillColor != 0) {
@@ -136,6 +139,10 @@ class BatteryCanvasView @JvmOverloads constructor(
             } else {
                 paint.color = defaultColor
             }
+        }
+
+        if (cellPaint.color != defaultColor) {
+            cellPaint.color = defaultColor
         }
 
         if (chargingPaint.color != defaultColor) {

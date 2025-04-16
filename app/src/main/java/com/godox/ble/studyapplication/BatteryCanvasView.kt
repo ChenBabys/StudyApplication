@@ -111,14 +111,14 @@ class BatteryCanvasView @JvmOverloads constructor(
         // 从XML属性获取自定义属性
         context.theme.obtainStyledAttributes(attrs, R.styleable.BatteryCanvasView, 0, 0).apply {
             try {
-                curStyle = if (getInt(R.styleable.BatteryCanvasView_bsv_showStyle, 0) == 0) Style.Fill else Style.Grid
-                maxBatteryLevel = getInt(R.styleable.BatteryCanvasView_bsv_maxBatteryLevel, 100)
-                batteryFullWidth = getFloat(R.styleable.BatteryCanvasView_bsv_minWidth, 65f)
-                batteryFullHeight = getFloat(R.styleable.BatteryCanvasView_bsv_minHeight, 25f)
-                bgStrokeWidth = getFloat(R.styleable.BatteryCanvasView_bsv_bgStrokeWidth, 3f)
-                bgStrokeCornerRadius = getFloat(R.styleable.BatteryCanvasView_bsv_bgStrokeCornerRadius, 4f)
-                defaultColor = getColor(R.styleable.BatteryCanvasView_bsv_strokeColor, Color.parseColor("#82809A"))
-                newFillColor = getColor(R.styleable.BatteryCanvasView_bsv_fillColor, 0)
+                curStyle = if (getInt(R.styleable.BatteryCanvasView_bcv_showStyle, 0) == 0) Style.Fill else Style.Grid
+                maxBatteryLevel = getInt(R.styleable.BatteryCanvasView_bcv_maxBatteryLevel, 100)
+                batteryFullWidth = getFloat(R.styleable.BatteryCanvasView_bcv_minWidth, 65f)
+                batteryFullHeight = getFloat(R.styleable.BatteryCanvasView_bcv_minHeight, 25f)
+                bgStrokeWidth = getFloat(R.styleable.BatteryCanvasView_bcv_bgStrokeWidth, 3f)
+                bgStrokeCornerRadius = getFloat(R.styleable.BatteryCanvasView_bcv_bgStrokeCornerRadius, 4f)
+                defaultColor = getColor(R.styleable.BatteryCanvasView_bcv_strokeColor, Color.parseColor("#82809A"))
+                newFillColor = getColor(R.styleable.BatteryCanvasView_bcv_fillColor, 0)
             } finally {
                 recycle()
             }

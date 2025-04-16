@@ -8,12 +8,12 @@
     <!--    电池图标添加自定义属性-->
     <declare-styleable name="BatteryCanvasView">
         <attr name="bcv_maxBatteryLevel" format="integer" />
-        <attr name="bcv_minWidth" format="float" />
-        <attr name="bcv_minHeight" format="float" />
+        <attr name="bcv_minWidth" format="dimension" />
+        <attr name="bcv_minHeight" format="dimension" />
         <attr name="bcv_strokeColor" format="color" />
         <attr name="bcv_fillColor" format="color" />
-        <attr name="bcv_bgStrokeWidth" format="integer" />
-        <attr name="bcv_bgStrokeCornerRadius" format="integer" />
+        <attr name="bcv_bgStrokeWidth" format="dimension" />
+        <attr name="bcv_bgStrokeCornerRadius" format="dimension" />
         <attr name="bcv_showStyle" format="enum">
             <enum name="fill" value="0" />
             <enum name="grid" value="1" />

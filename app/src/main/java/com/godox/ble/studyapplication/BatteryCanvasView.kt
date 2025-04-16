@@ -8,6 +8,7 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.View
 
 /**
@@ -27,8 +28,8 @@ class BatteryCanvasView @JvmOverloads constructor(
 
     // 初始宽高，也就是宽高最小值，当宽高都设置为warp是会使用这个默认值
     // 绘制电池总的宽度和总高度,初始可以给0，也可以给对应初始值，但初始给0的话，若设置为warp会高度为0
-    private var batteryFullWidth = 65f
-    private var batteryFullHeight = 25f
+    private var batteryFullWidth = dpToPx(10f).toFloat()
+    private var batteryFullHeight = dpToPx(5f).toFloat()
 
     // 电池身设置为最大宽度-12%，留点空间给电池帽
     private var batteryBody = 0f
@@ -113,10 +114,10 @@ class BatteryCanvasView @JvmOverloads constructor(
             try {
                 curStyle = if (getInt(R.styleable.BatteryCanvasView_bcv_showStyle, 0) == 0) Style.Fill else Style.Grid
                 maxBatteryLevel = getInt(R.styleable.BatteryCanvasView_bcv_maxBatteryLevel, 100)
-                batteryFullWidth = getFloat(R.styleable.BatteryCanvasView_bcv_minWidth, 65f)
-                batteryFullHeight = getFloat(R.styleable.BatteryCanvasView_bcv_minHeight, 25f)
-                bgStrokeWidth = getFloat(R.styleable.BatteryCanvasView_bcv_bgStrokeWidth, 3f)
-                bgStrokeCornerRadius = getFloat(R.styleable.BatteryCanvasView_bcv_bgStrokeCornerRadius, 4f)
+                batteryFullWidth = getDimension(R.styleable.BatteryCanvasView_bcv_minWidth, dpToPx(10f).toFloat())
+                batteryFullHeight = getDimension(R.styleable.BatteryCanvasView_bcv_minHeight, dpToPx(5f).toFloat())
+                bgStrokeWidth = getDimension(R.styleable.BatteryCanvasView_bcv_bgStrokeWidth, 3f)
+                bgStrokeCornerRadius = getDimension(R.styleable.BatteryCanvasView_bcv_bgStrokeCornerRadius, 4f)
                 defaultColor = getColor(R.styleable.BatteryCanvasView_bcv_strokeColor, Color.parseColor("#82809A"))
                 newFillColor = getColor(R.styleable.BatteryCanvasView_bcv_fillColor, 0)
             } finally {
@@ -450,5 +451,7 @@ class BatteryCanvasView @JvmOverloads constructor(
         canvas.drawPath(path, chargingPaint)
     }
 
-
+    internal fun dpToPx(dp: Float): Int {
+        return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, dp, resources.displayMetrics).toInt()
+    }
 }

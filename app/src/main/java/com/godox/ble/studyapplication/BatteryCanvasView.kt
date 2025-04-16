@@ -146,8 +146,13 @@ class BatteryCanvasView @JvmOverloads constructor(
         }
 
         if (chargingPaint.color != defaultColor) {
-            chargingPaint.color = defaultColor
-            chargingPaint.setShadowLayer(10f, 0f, 0f, defaultColor)
+            if (newFillColor != null && newFillColor != 0) {
+                chargingPaint.color = newFillColor!!
+                chargingPaint.setShadowLayer(10f, 0f, 0f, newFillColor!!)
+            } else {
+                chargingPaint.color = defaultColor
+                chargingPaint.setShadowLayer(10f, 0f, 0f, defaultColor)
+            }
         }
 
     }

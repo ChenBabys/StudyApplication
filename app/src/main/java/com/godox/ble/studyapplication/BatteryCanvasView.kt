@@ -358,7 +358,8 @@ class BatteryCanvasView @JvmOverloads constructor(
         //右边到达的位置,根据公式比如：76/100 = x/满宽，来计算
         val right = left + ((batteryFrameWidth * mCurBatteryLevel) / maxBatteryLevel)
         val rect = RectF(left, top, right, bottom)
-        canvas.drawRoundRect(rect, bgStrokeCornerRadius, bgStrokeCornerRadius, paint)
+        val roundRadius = bgStrokeCornerRadius - (bgStrokeCornerRadius / 3) // 左右两边的圆角,所以内部圆角小一点
+        canvas.drawRoundRect(rect, roundRadius, roundRadius, paint)
     }
 
 
@@ -378,7 +379,7 @@ class BatteryCanvasView @JvmOverloads constructor(
                 left + batteryFrameWidth,//每一帧都减去了间距，所以直接写就可以了
                 bottom,
             )
-            val roundRadius = bgStrokeCornerRadius - (bgStrokeCornerRadius / 3)//左右两边的圆角
+            val roundRadius = bgStrokeCornerRadius - (bgStrokeCornerRadius / 3) // 左右两边的圆角,所以内部圆角小一点
             if (i == 0 || ((i == numOfBars - 1) && numOfBars == maxNumOfBars)) {
                 // 创建Path并构建形状
                 val path = Path()

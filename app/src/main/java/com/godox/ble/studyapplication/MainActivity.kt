@@ -55,7 +55,7 @@ class MainActivity : AppCompatActivity() {
         val progressView = findViewById<DraggableProgressView>(R.id.seekbar_light)
         val colorPieView = findViewById<ColorPieView>(R.id.color_pic_view)
         val bcvView = findViewById<BatteryCanvasView>(R.id.bcv_view)
-        val seekbar = findViewById<SeekBar>(R.id.seekbar)
+//        val seekbar = findViewById<SeekBar>(R.id.seekbar)
         // val bcvView2 = findViewById<BatteryCanvasView>(R.id.bcv_view2)
         val tvStrategy = findViewById<TextView>(R.id.tv_strategy)
         val tvChangeColor = findViewById<TextView>(R.id.bt_change_color)
@@ -94,24 +94,24 @@ class MainActivity : AppCompatActivity() {
 
         colorPieView.setPointerDrawable(R.mipmap.picker_pointer, 60f)
 
-        seekbar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(
-                seekBar: SeekBar?,
-                progress: Int,
-                fromUser: Boolean
-            ) {
-                Log.d("Main", "fromUser:" + fromUser)
-            }
-
-            override fun onStartTrackingTouch(seekBar: SeekBar?) {
-
-            }
-
-            override fun onStopTrackingTouch(seekBar: SeekBar?) {
-
-            }
-
-        })
+//        seekbar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+//            override fun onProgressChanged(
+//                seekBar: SeekBar?,
+//                progress: Int,
+//                fromUser: Boolean
+//            ) {
+//                Log.d("Main", "fromUser:" + fromUser)
+//            }
+//
+//            override fun onStartTrackingTouch(seekBar: SeekBar?) {
+//
+//            }
+//
+//            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+//
+//            }
+//
+//        })
         //设置默认的按钮文本
         val curColor = SkinManager.getCurrentTheme(this)
         changeBtnColorText(tvChangeColor, curColor)

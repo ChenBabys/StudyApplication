@@ -6,14 +6,20 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="?attr/dynamicBackgroundColor"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:gravity="top|center_horizontal"
     android:orientation="vertical"
     android:padding="20dp"
     tools:context=".MainActivity">
+    <!--    上面加他们两可以让进度条不被边界裁剪-->
+    <!--    android:clipChildren="false"-->
+    <!--    android:clipToPadding="false"-->
 
     <com.godox.ble.studyapplication.ArrowUpView
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content" />
+        android:layout_height="wrap_content"
+        android:visibility="gone" />
 
     <com.godox.ble.studyapplication.ArrowView
         android:layout_width="wrap_content"
@@ -51,7 +57,8 @@
     <com.godox.ble.studyapplication.BatteryCanvasBlockView
         android:layout_width="28dp"
         android:layout_height="12dp"
-        android:layout_marginTop="10dp" />
+        android:layout_marginTop="10dp"
+        android:visibility="gone" />
 
     <com.godox.ble.studyapplication.BatteryCanvasFillView
         android:layout_width="28dp"
@@ -62,7 +69,8 @@
         android:id="@+id/bcv_view"
         android:layout_width="28dp"
         android:layout_height="12dp"
-        android:layout_marginTop="10dp" />
+        android:layout_marginTop="10dp"
+        android:visibility="gone" />
 
 
     <!--    <com.godox.ble.studyapplication.BatteryCanvasView-->
@@ -129,23 +137,33 @@
 
     </LinearLayout>
 
-    <SeekBar
-        android:id="@+id/seekbar"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/dynamicColorPrimary"
-        android:max="100" />
+    <!--    <SeekBar-->
+    <!--        android:id="@+id/seekbar"-->
+    <!--        android:layout_width="match_parent"-->
+    <!--        android:layout_height="wrap_content"-->
+    <!--        android:background="?attr/dynamicColorPrimary"-->
+    <!--        android:max="100" />-->
 
     <com.godox.ble.studyapplication.SeekBarWidget
         android:layout_width="match_parent"
-        app:seek_lineHeight="10dp"
+        android:layout_height="wrap_content"
         app:seek_circleStrokeColor="@color/backgroundColor_bright"
-        android:layout_height="wrap_content" />
+        app:seek_lineHeight="10dp" />
 
-    <com.godox.ble.studyapplication.blur.BlurShadowImageView
-        android:layout_width="100dp"
-        app:v_imageSrc="@mipmap/light_type9_select"
-        android:layout_height="100dp"/>
+    <com.godox.ble.studyapplication.CustomSeekBar
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        app:csb_background_color="@color/gray"
+        app:csb_line_weight="10dp"
+        app:csb_is_long_touch_to_available="true"
+        app:csb_progress_color="@color/backgroundColor_bright"
+        app:csb_stroke_width="1dp" />
+
+    <!-- <com.godox.ble.studyapplication.blur.BlurShadowImageView-->
+    <!--     android:layout_width="100dp"-->
+    <!--     app:v_imageSrc="@mipmap/light_type9_select"-->
+    <!--     android:layout_height="100dp"/>-->
 
 
     <TextView

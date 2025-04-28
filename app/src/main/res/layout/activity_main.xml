@@ -156,6 +156,7 @@
         android:layout_marginTop="20dp"
         app:csb_background_color="@color/gray"
         app:csb_line_weight="10dp"
+        app:csb_thumb_radius="12dp"
         app:csb_is_long_touch_to_available="true"
         app:csb_progress_color="@color/backgroundColor_bright"
         app:csb_stroke_width="1dp" />

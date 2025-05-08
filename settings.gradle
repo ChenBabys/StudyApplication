@@ -1,3 +1,4 @@
+// 插件管理
 pluginManagement {
     repositories {
         google {
@@ -11,11 +12,37 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+// 依赖解析管理
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // 使用自己的github packages库，放在依赖解析管理这里，配置好秘钥即可
+        maven {
+            url "https://maven.pkg.github.com/ChenBabys/maven-repo"
+            credentials {
+                //  // 方式1：直接从系统环境变量读取
+                //  username = System.getenv("GITHUB_USER")
+                //  password = System.getenv("GITHUB_TOKEN")
+
+                // 方式2：通过gradle.properties读取
+                username = settings.ext.find('gpr.user') ?: ''
+                password = settings.ext.find('gpr.key') ?: ''
+            }
+        }
         google()
         mavenCentral()
+
+
+
+        // 使用自己的github packages库，这个方式【 project.findProperty】不适合在这里，放在根目录的build.gradle倒是可以
+//        maven {
+//            url "https://maven.pkg.github.com/ChenBabys/maven-repo"
+//            credentials {
+//                username = project.findProperty("gpr.user") ?: System.getenv("GITHUB_USER")
+//                password = project.findProperty("gpr.key") ?: System.getenv("GITHUB_TOKEN")
+//            }
+//        }
+
     }
 }
 

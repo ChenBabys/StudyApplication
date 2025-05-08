@@ -23,7 +23,7 @@ androidx-activity = { group = "androidx.activity", name = "activity", version.re
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 
 #私有库
-chen-countrypicker = { group = "com.chen", name = "countrypicker", version.ref = "countrypicker" }
+chen-countrypicker = { module = "com.chen:countrypicker", version.ref = "countrypicker" }
 
 
 [plugins]

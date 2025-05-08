@@ -30,7 +30,7 @@ dependencyResolutionManagement {
                 username = settings.ext.find('gpr.user') ?: ''
                 password = settings.ext.find('gpr.key') ?: ''
             }
-            // allowInsecureProtocol = true // github不需要
+            // allowInsecureProtocol = true // github不需要支持http
         }
 
 

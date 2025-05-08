@@ -16,6 +16,8 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        google()
+        mavenCentral()
         // 使用自己的github packages库，放在依赖解析管理这里，配置好秘钥即可
         maven {
             url "https://maven.pkg.github.com/ChenBabys/maven-repo"
@@ -28,10 +30,8 @@ dependencyResolutionManagement {
                 username = settings.ext.find('gpr.user') ?: ''
                 password = settings.ext.find('gpr.key') ?: ''
             }
+            // allowInsecureProtocol = true // github不需要
         }
-        google()
-        mavenCentral()
-
 
 
         // 使用自己的github packages库，这个方式【 project.findProperty】不适合在这里，放在根目录的build.gradle倒是可以

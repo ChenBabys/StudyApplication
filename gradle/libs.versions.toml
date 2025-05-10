@@ -29,7 +29,7 @@ androidx-constraintlayout = { group = "androidx.constraintlayout", name = "const
 #私有库
 chen-countrypicker = { module = "com.chen:countrypicker", version.ref = "countrypicker" }
 chen-jiaozivideoplayer = { module = "com.chen:jiaozivideoplayer", version.ref = "jiaozivideoplayer" }
-chen-rollviewpager = { module = "com.chen:jiaozivideoplayer", version.ref = "rollviewpager" }
+chen-rollviewpager = { module = "com.chen:rollviewpager", version.ref = "rollviewpager" }
 chen-ui = { module = "com.chen:ui", version.ref = "ui" }
 #chen-common = { module = "com.chen:common", version.ref = "common" }
 

@@ -18,6 +18,9 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+
+        maven { url 'https://jitpack.io' }
+
         // 使用自己的github packages库，放在依赖解析管理这里，配置好秘钥即可
         maven {
             url "https://maven.pkg.github.com/ChenBabys/maven-repo"

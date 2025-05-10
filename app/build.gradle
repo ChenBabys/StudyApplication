@@ -45,6 +45,13 @@ dependencies {
     implementation libs.chen.rollviewpager
     implementation libs.chen.ui
 
+//    implementation libs.mavenchenpro
+    implementation 'com.github.ChenBabys.MavenChenPro:countrypicker:1.0.0'
+    implementation 'com.github.ChenBabys.MavenChenPro:rollviewpager:1.0.0'
+    implementation 'com.github.ChenBabys.MavenChenPro:common:1.0.0'
+    implementation 'com.github.ChenBabys.MavenChenPro:jiaozivideoplayer:1.0.0'
+    implementation 'com.github.ChenBabys.MavenChenPro:ui:1.0.0'
+
     testImplementation libs.junit
     androidTestImplementation libs.androidx.junit
     androidTestImplementation libs.androidx.espresso.core

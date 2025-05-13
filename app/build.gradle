@@ -40,17 +40,10 @@ dependencies {
     implementation libs.androidx.activity
     implementation libs.androidx.constraintlayout
 
-//    implementation libs.chen.countrypicker
-//    implementation libs.chen.jiaozivideoplayer
-//    implementation libs.chen.rollviewpager
-//    implementation libs.chen.common
-//    implementation libs.chen.ui
-
-    implementation files("libs/common-2.0.0-sources.jar")
-    implementation files("libs/countrypicker-2.0.0-sources.jar")
-    implementation files("libs/jiaozivideoplayer-2.0.0-sources.jar")
-    implementation files("libs/ui-2.0.0-sources.jar")
-    implementation files("libs/rollviewpager-2.0.0-sources.jar")
+    implementation libs.chen.countrypicker
+    implementation libs.chen.jiaozivideoplayer
+    implementation libs.chen.rollviewpager
+    implementation libs.chen.ui
 
     testImplementation libs.junit
     androidTestImplementation libs.androidx.junit

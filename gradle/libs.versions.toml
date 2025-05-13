@@ -10,11 +10,7 @@ material = "1.10.0"
 activity = "1.8.0"
 constraintlayout = "2.1.4"
 
-countrypicker = "2.0.0"
-jiaozivideoplayer = "2.0.0"
-rollviewpager = "2.0.0"
-ui = "2.0.0"
-common = "2.0.0"
+chen-version = "3.0.0"
 
 
 [libraries]
@@ -28,11 +24,11 @@ androidx-activity = { group = "androidx.activity", name = "activity", version.re
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
 
 #私有库
-chen-countrypicker = { module = "com.github.ChenBabys.MavenChenPro:countrypicker", version.ref = "countrypicker" }
-chen-jiaozivideoplayer = { module = "com.github.ChenBabys.MavenChenPro:jiaozivideoplayer", version.ref = "jiaozivideoplayer" }
-chen-rollviewpager = { module = "com.github.ChenBabys.MavenChenPro:rollviewpager", version.ref = "rollviewpager" }
-chen-ui = { module = "com.github.ChenBabys.MavenChenPro:ui", version.ref = "ui" }
-chen-common = { module = "com.github.ChenBabys.MavenChenPro:common", version.ref = "common" }
+chen-countrypicker = { module = "com.github.ChenBabys.MavenChenPro:countrypicker", version.ref = "chen-version" }
+chen-jiaozivideoplayer = { module = "com.github.ChenBabys.MavenChenPro:jiaozivideoplayer", version.ref = "chen-version" }
+chen-rollviewpager = { module = "com.github.ChenBabys.MavenChenPro:rollviewpager", version.ref = "chen-version" }
+chen-ui = { module = "com.github.ChenBabys.MavenChenPro:ui", version.ref = "chen-version" }
+chen-common = { module = "com.github.ChenBabys.MavenChenPro:common", version.ref = "chen-version" }
 
 
 [plugins]

@@ -47,31 +47,35 @@
         app:progressHeight="8dp"
         app:progressStartBackgroundColor="#80000000" />
 
-    <!--    这个可以直接warp，因为背景固定，一开始就知道了固定高度和宽度-->
-    <com.godox.ble.studyapplication.BatteryView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="15dp" />
+        android:gravity="center"
+        android:orientation="horizontal">
 
-    <!--    这三个canvas的设置warp则不合适，会直接使用父布局的宽高，因为背景不固定，所以宽高都是有测量绘制后确定的，所以warp不合适-->
-    <com.godox.ble.studyapplication.BatteryCanvasBlockView
-        android:layout_width="28dp"
-        android:layout_height="12dp"
-        android:layout_marginTop="10dp"
-        android:visibility="gone" />
+        <!--    这个可以直接warp，因为背景固定，一开始就知道了固定高度和宽度-->
+        <com.godox.ble.studyapplication.BatteryView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content" />
 
-    <com.godox.ble.studyapplication.BatteryCanvasFillView
-        android:layout_width="28dp"
-        android:layout_height="12dp"
-        android:layout_marginTop="10dp" />
+        <!--    这三个canvas的设置warp则不合适，会直接使用父布局的宽高，因为背景不固定，所以宽高都是有测量绘制后确定的，所以warp不合适-->
+        <com.godox.ble.studyapplication.BatteryCanvasBlockView
+            android:layout_width="28dp"
+            android:layout_height="12dp"
+            android:layout_marginStart="10dp" />
+
+        <com.godox.ble.studyapplication.BatteryCanvasFillView
+            android:layout_width="28dp"
+            android:layout_height="12dp"
+            android:layout_marginStart="10dp" />
+
+    </LinearLayout>
 
     <com.godox.ble.studyapplication.BatteryCanvasView
         android:id="@+id/bcv_view"
         android:layout_width="28dp"
         android:layout_height="12dp"
-        android:layout_marginTop="10dp"
-        android:visibility="gone" />
-
+        android:layout_marginTop="10dp" />
 
     <!--    <com.godox.ble.studyapplication.BatteryCanvasView-->
     <!--        android:id="@+id/bcv_view2"-->
@@ -90,8 +94,8 @@
     <!--        android:layout_marginTop="10dp" />-->
 
     <com.godox.ble.studyapplication.LightningView
-        android:layout_width="30dp"
-        android:layout_height="30dp"
+        android:layout_width="100dp"
+        android:layout_height="35dp"
         android:layout_gravity="center"
         android:layout_marginTop="10dp" />
 
@@ -155,11 +159,11 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"
         app:csb_background_color="@color/gray"
-        app:csb_line_weight="10dp"
-        app:csb_thumb_radius="12dp"
         app:csb_is_long_touch_to_available="true"
+        app:csb_line_weight="10dp"
         app:csb_progress_color="@color/backgroundColor_bright"
-        app:csb_stroke_width="1dp" />
+        app:csb_stroke_width="1dp"
+        app:csb_thumb_radius="12dp" />
 
     <!-- <com.godox.ble.studyapplication.blur.BlurShadowImageView-->
     <!--     android:layout_width="100dp"-->

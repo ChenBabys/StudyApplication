@@ -86,8 +86,7 @@ class MainActivity : AppCompatActivity() {
 
         // 设置充电样式
         bcvView.setStyle(BatteryCanvasView.Style.Fill)
-        bcvView.setAcPower(true)
-        bcvView.setBatteryLevel(60, true)
+        bcvView.setBatteryLevel(60, true, true)
 
 //        bcvView2.setStyle(BatteryCanvasView.Style.Fill)
 //        bcvView2.setBatteryLevel(99, true)

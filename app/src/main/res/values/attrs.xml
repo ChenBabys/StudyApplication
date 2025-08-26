@@ -12,8 +12,10 @@
         <attr name="bcv_minHeight" format="dimension" />
         <attr name="bcv_strokeColor" format="color" />
         <attr name="bcv_fillColor" format="color" />
+        <attr name="bcv_chargingColor" format="color" />
         <attr name="bcv_bgStrokeWidth" format="dimension" />
         <attr name="bcv_bgStrokeCornerRadius" format="dimension" />
+        <attr name="bcv_bgInnerPadding" format="dimension|integer" />
         <attr name="bcv_showStyle" format="enum">
             <enum name="fill" value="0" />
             <enum name="grid" value="1" />

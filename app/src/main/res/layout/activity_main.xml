@@ -73,8 +73,11 @@
 
     <com.godox.ble.studyapplication.BatteryCanvasView
         android:id="@+id/bcv_view"
-        android:layout_width="28dp"
-        android:layout_height="12dp"
+        android:layout_width="22dp"
+        android:layout_height="10dp"
+        app:bcv_strokeColor="@color/textColor"
+        app:bcv_fillColor="@color/gray"
+        app:bcv_chargingColor="@color/red"
         android:layout_marginTop="10dp" />
 
     <!--    <com.godox.ble.studyapplication.BatteryCanvasView-->

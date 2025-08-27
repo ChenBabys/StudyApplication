@@ -1,21 +1,18 @@
 package com.godox.ble.studyapplication
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import android.view.View
-import android.widget.Button
-import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.ViewModel
 import com.godox.ble.studyapplication.strategy.StrategyManager
 import com.godox.ble.studyapplication.util.SkinManager
-import org.w3c.dom.Text
 
 class MainActivity : AppCompatActivity() {
     private val stgManager = StrategyManager()
@@ -55,6 +52,7 @@ class MainActivity : AppCompatActivity() {
         val progressView = findViewById<DraggableProgressView>(R.id.seekbar_light)
         val colorPieView = findViewById<ColorPieView>(R.id.color_pic_view)
         val bcvView = findViewById<BatteryCanvasView>(R.id.bcv_view)
+        val btGridCanvas = findViewById<TextView>(R.id.bt_grid_canvas)
 //        val seekbar = findViewById<SeekBar>(R.id.seekbar)
         // val bcvView2 = findViewById<BatteryCanvasView>(R.id.bcv_view2)
         val tvStrategy = findViewById<TextView>(R.id.tv_strategy)
@@ -91,6 +89,9 @@ class MainActivity : AppCompatActivity() {
 //        bcvView2.setStyle(BatteryCanvasView.Style.Fill)
 //        bcvView2.setBatteryLevel(99, true)
 
+        btGridCanvas.setOnClickListener {
+            startActivity(Intent(this@MainActivity, CanvasGridRgbActivity::class.java))
+        }
 
         colorPieView.setPointerDrawable(R.mipmap.picker_pointer, 60f)
 

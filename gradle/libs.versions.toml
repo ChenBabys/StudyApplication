@@ -14,6 +14,7 @@ constraintlayout = "2.1.4"
 chen-version = "3.0.0"
 navigationFragmentKtx = "2.6.0"
 navigationUiKtx = "2.6.0"
+libpag = "4.0.5.10"
 
 
 [libraries]
@@ -26,6 +27,10 @@ androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version
 material = { group = "com.google.android.material", name = "material", version.ref = "material" }
 androidx-activity = { group = "androidx.activity", name = "activity", version.ref = "activity" }
 androidx-constraintlayout = { group = "androidx.constraintlayout", name = "constraintlayout", version.ref = "constraintlayout" }
+
+#腾讯库
+#腾讯的动画库
+tencent-libpag = { module = "com.tencent.tav:libpag", version.ref = "libpag" }
 
 #私有库
 chen-countrypicker = { module = "com.github.ChenBabys.MavenChenPro:countrypicker", version.ref = "chen-version" }

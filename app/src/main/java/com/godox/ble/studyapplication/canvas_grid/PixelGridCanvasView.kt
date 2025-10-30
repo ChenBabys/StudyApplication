@@ -8,6 +8,7 @@ import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.PixelCanvasViewImpl
+import com.godox.ble.studyapplication.canvas_grid.modeByViewCanvas.PixelGridView
 import java.util.Stack
 
 /**

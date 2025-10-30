@@ -1,4 +1,4 @@
-package com.godox.ble.studyapplication.canvas_grid
+package com.godox.ble.studyapplication.canvas_grid.modeByViewGroup
 
 import android.content.Context
 import android.graphics.Color
@@ -12,7 +12,7 @@ import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 /**
  * Author: ChenBabys
  * Date: 2025/10/20
- * Description: 绘制所有格子，并且管理touch事件
+ * Description: 绘制所有格子，并且管理touch事件,这种方式是viewGroup包裹着每个格子View,稍微有点消耗性能，若是只有50*50以下的格子需求，那么可以使用，更多则用另一个
  */
 class PixelGridView @JvmOverloads constructor(
     context: Context,
@@ -40,6 +40,9 @@ class PixelGridView @JvmOverloads constructor(
         return isErasing
     }
 
+    /**
+     * 设置格子
+     */
     private fun setupGrid() {
         removeAllViews()
         pixelViews.clear()
@@ -149,8 +152,12 @@ class PixelGridView @JvmOverloads constructor(
      * 设置行与列个数
      */
     fun setRowAndCols(rows: Int, cols: Int) {
+        if (this.rows == rows && this.cols == cols) {
+            return
+        }
         this.rows = rows
         this.cols = cols
+        setupGrid()
     }
 
     /**

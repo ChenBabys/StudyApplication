@@ -13,14 +13,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.lifecycleScope
 import com.godox.ble.studyapplication.canvas_grid.PixelGridCanvasView
-import com.godox.ble.studyapplication.canvas_grid.PixelGridView
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
-import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 import com.waynejo.androidndkgif.GifEncoder
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import java.io.File
 
 /**
@@ -59,6 +54,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
 
         // 设置初始颜色
+        pixelGrid.setRowAndCols(12, 12)
         pixelGrid.setDrawingColor(currentColor)
         updateUndoRedoButtons()
     }

@@ -13,6 +13,16 @@ import com.godox.ble.studyapplication.databinding.ActivityGridRgbListPlayBinding
 class GridRgbListPlayActivity : AppCompatActivity() {
     private lateinit var binding: ActivityGridRgbListPlayBinding
 
+    // 一帧的行与列（若是每个格子是一个自定义View（即：modeByViewGroup.PixelGridView）,那么150*150已经有一些手机承受不住了）
+    private val rows = 120
+    private val cols = 120
+
+    // 一共多少帧数据
+    private val frame = 60
+
+    // fps
+    private val fps = 24
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -30,8 +40,9 @@ class GridRgbListPlayActivity : AppCompatActivity() {
     private fun initView() {
         // 设置初始帧数据
         val frames = createSampleFrames()
-        binding.pgfView.setFrameRate(24) // 24fps
-        binding.pgfView.setRepeatPlay(false)
+        binding.pgfView.setRowAndCols(rows, cols)
+        binding.pgfView.setFrameRate(fps)
+        binding.pgfView.setRepeatPlay(true)
         binding.pgfView.setFrames(frames)
 
         binding.startPlay.setOnClickListener {
@@ -51,12 +62,6 @@ class GridRgbListPlayActivity : AppCompatActivity() {
      */
     private fun createSampleFrames(): List<Array<Array<IntArray>>> {
         val frames = mutableListOf<Array<Array<IntArray>>>()
-        // 一共10帧
-        val frame = 10
-        // 一帧的行与列
-        val rows = 12
-        val cols = 12
-
         // 构建模拟数据
         for (frame in 0 until frame) {
             val frameData = Array(rows) { i ->

@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.view.ViewGroup
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
+import com.godox.ble.studyapplication.canvas_grid.modeByViewCanvas.PixelGridView
 
 
 /**
@@ -59,10 +60,10 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 
     /**
      * 设置帧率
-     * 最小符合系统的16
+     * 最小符合系统的16帧
      */
     fun setFrameRate(fps: Int) {
-        var delay = (1000L / fps)
+        var delay = 1000L / fps
         if (delay < 16L) {
             delay = 16L
         }

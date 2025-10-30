@@ -1,4 +1,4 @@
-package com.godox.ble.studyapplication.canvas_grid
+package com.godox.ble.studyapplication.canvas_grid.modeByViewGroup
 
 import android.content.Context
 import android.graphics.Canvas

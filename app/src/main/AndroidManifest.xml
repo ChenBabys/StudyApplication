@@ -15,6 +15,9 @@
         android:theme="@style/Theme.TestApplication"
         tools:targetApi="31">
         <activity
+            android:name=".GridRgbListPlayActivity"
+            android:exported="false" />
+        <activity
             android:name=".TencentLibpagActivity"
             android:exported="false" />
         <activity

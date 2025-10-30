@@ -53,6 +53,7 @@ class MainActivity : AppCompatActivity() {
         val colorPieView = findViewById<ColorPieView>(R.id.color_pic_view)
         val bcvView = findViewById<BatteryCanvasView>(R.id.bcv_view)
         val btGridCanvas = findViewById<TextView>(R.id.bt_grid_canvas)
+        val btGridPlay = findViewById<TextView>(R.id.bt_grid_play)
         val bt_lib_pag = findViewById<TextView>(R.id.bt_lib_pag)
 //        val seekbar = findViewById<SeekBar>(R.id.seekbar)
         // val bcvView2 = findViewById<BatteryCanvasView>(R.id.bcv_view2)
@@ -92,6 +93,9 @@ class MainActivity : AppCompatActivity() {
 
         btGridCanvas.setOnClickListener {
             startActivity(Intent(this@MainActivity, CanvasGridRgbActivity::class.java))
+        }
+        btGridPlay.setOnClickListener {
+            startActivity(Intent(this@MainActivity, GridRgbListPlayActivity::class.java))
         }
         bt_lib_pag.setOnClickListener {
             startActivity(Intent(this@MainActivity, TencentLibpagActivity::class.java))

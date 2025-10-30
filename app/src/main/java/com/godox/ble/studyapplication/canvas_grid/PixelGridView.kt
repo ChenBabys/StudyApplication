@@ -1,42 +1,33 @@
-// PixelGridView.kt
 package com.godox.ble.studyapplication.canvas_grid
 
 import android.content.Context
 import android.graphics.Color
 import android.util.AttributeSet
-import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import java.util.Stack
+import com.godox.ble.studyapplication.canvas_grid.impl.CommonViewImpl
+import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 
 /**
- * 绘制所有格子，并且管理touch事件
+ * Author: ChenBabys
+ * Date: 2025/10/20
+ * Description: 绘制所有格子，并且管理touch事件
  */
 class PixelGridView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : ViewGroup(context, attrs, defStyleAttr) {
+) : ViewGroup(context, attrs, defStyleAttr), CommonViewImpl {
 
-    interface OnPixelChangeListener {
-        fun onPixelChanged(row: Int, col: Int, color: Int)
-        fun onHistoryChanged(undoAvailable: Boolean, redoAvailable: Boolean)
-    }
-
-    private var pixelChangeListener: OnPixelChangeListener? = null
+    private var isTouchDrawEnable = false
     private var currentColor: Int = Color.BLACK
     private var isErasing: Boolean = false
     private var isDrawing: Boolean = false
-
-    private val rows = 12
-    private val cols = 12
+    private var rows = 12
+    private var cols = 12
     private val pixelViews = mutableListOf<PixelView>()
-
-    // 撤销和重做栈
-    private val undoStack = Stack<Array<Array<IntArray>>>()
-    private val redoStack = Stack<Array<Array<IntArray>>>()
-    private var isUndoRedoOperation = false
+    private var pixelChangeListener: OnPixelChangeListener? = null
 
     init {
         setupGrid()
@@ -60,7 +51,7 @@ class PixelGridView @JvmOverloads constructor(
         }
 
         // 保存初始状态
-        saveState()
+        savePixelState()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -107,6 +98,9 @@ class PixelGridView @JvmOverloads constructor(
     // }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!isTouchDrawEnable) {
+            return super.onTouchEvent(event)
+        }
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
                 isDrawing = true
@@ -151,11 +145,33 @@ class PixelGridView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * 设置行与列个数
+     */
+    fun setRowAndCols(rows: Int, cols: Int) {
+        this.rows = rows
+        this.cols = cols
+    }
+
+    /**
+     * 是否开启触摸修改功能
+     */
+    fun setTouchDrawEnable(isTouchDrawEnable: Boolean) {
+        this.isTouchDrawEnable = isTouchDrawEnable
+    }
+
+    /**
+     * 设置绘制的颜色
+     */
     fun setDrawingColor(color: Int) {
         currentColor = color
         isErasing = false
     }
 
+    /**
+     * 是否正在擦除
+     * 即是否进入擦除模式
+     */
     fun setErasing(erasing: Boolean) {
         isErasing = erasing
     }
@@ -164,7 +180,7 @@ class PixelGridView @JvmOverloads constructor(
         this.pixelChangeListener = listener
     }
 
-    fun getPixelColors(): Array<Array<IntArray>> {
+    override fun getPixelColors(): Array<Array<IntArray>> {
         val colors = Array(rows) { Array(cols) { IntArray(3) } }
         for (i in 0 until rows) {
             for (j in 0 until cols) {
@@ -177,7 +193,7 @@ class PixelGridView @JvmOverloads constructor(
         return colors
     }
 
-    fun setPixelColors(colors: Array<Array<IntArray>>) {
+    override fun setPixelColors(colors: Array<Array<IntArray>>) {
         for (i in 0 until rows) {
             for (j in 0 until cols) {
                 if (i < colors.size && j < colors[i].size) {
@@ -190,15 +206,18 @@ class PixelGridView @JvmOverloads constructor(
         }
     }
 
-    fun clearGrid() {
+    override fun clearPixelGrid() {
         // 清空前保存状态
-        saveState()
+        savePixelState()
         for (pixel in pixelViews) {
             pixel.setColor(Color.WHITE)
         }
     }
 
-    fun toggleBorders(show: Boolean) {
+    /**
+     * 是否展示格子线条
+     */
+    fun showBorders(show: Boolean) {
         for (pixel in pixelViews) {
             pixel.setShowBorder(show)
         }
@@ -212,67 +231,12 @@ class PixelGridView @JvmOverloads constructor(
         return children
     }
 
-    // 保存当前状态到撤销栈
-    private fun saveState() {
-        if (isUndoRedoOperation) return
-
-        val currentState = getPixelColors()
-        undoStack.push(currentState)
-        redoStack.clear() // 新的操作会清除重做历史
-
-        // 通知历史状态变化
-        pixelChangeListener?.onHistoryChanged(undoStack.isNotEmpty(), redoStack.isNotEmpty())
-
-        Log.d("PixelGridView", "State saved. Undo stack: ${undoStack.size}, Redo stack: ${redoStack.size}")
+    /**
+     * 保存当前状态到撤销栈
+     */
+    override fun savePixelState() {
+        pixelChangeListener?.onSavePixelState()
     }
 
-    // 撤销操作
-    fun undo(): Boolean {
-        if (undoStack.size <= 1) return false // 至少保留一个初始状态
 
-        // 保存当前状态到重做栈
-        redoStack.push(getPixelColors())
-
-        // 恢复到上一个状态
-        val previousState = undoStack.pop()
-        isUndoRedoOperation = true
-        setPixelColors(previousState)
-        isUndoRedoOperation = false
-
-        // 通知历史状态变化
-        pixelChangeListener?.onHistoryChanged(undoStack.isNotEmpty(), redoStack.isNotEmpty())
-
-        Log.d("PixelGridView", "Undo performed. Undo stack: ${undoStack.size}, Redo stack: ${redoStack.size}")
-        return true
-    }
-
-    // 重做操作
-    fun redo(): Boolean {
-        if (redoStack.isEmpty()) return false
-
-        // 保存当前状态到撤销栈
-        undoStack.push(getPixelColors())
-
-        // 恢复到下一个状态
-        val nextState = redoStack.pop()
-        isUndoRedoOperation = true
-        setPixelColors(nextState)
-        isUndoRedoOperation = false
-
-        // 通知历史状态变化
-        pixelChangeListener?.onHistoryChanged(undoStack.isNotEmpty(), redoStack.isNotEmpty())
-
-        Log.d("PixelGridView", "Redo performed. Undo stack: ${undoStack.size}, Redo stack: ${redoStack.size}")
-        return true
-    }
-
-    // 检查是否可以撤销
-    fun canUndo(): Boolean {
-        return undoStack.size > 1 // 至少有一个操作可以撤销（除了初始状态）
-    }
-
-    // 检查是否可以重做
-    fun canRedo(): Boolean {
-        return redoStack.isNotEmpty()
-    }
 }

@@ -132,7 +132,7 @@
 
     </LinearLayout>
 
-    <com.godox.ble.studyapplication.canvas_grid.PixelGridView
+    <com.godox.ble.studyapplication.canvas_grid.PixelGridCanvasView
         android:id="@+id/pixelGrid"
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -150,24 +150,24 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textSize="12sp"
-            android:text="导出数组" />
+            android:text="导出数组"
+            android:textSize="12sp" />
 
         <Button
             android:id="@+id/importBtn"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textSize="12sp"
-            android:text="导入数组" />
+            android:text="导入数组"
+            android:textSize="12sp" />
 
         <Button
             android:id="@+id/gifBtn"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:textSize="12sp"
-            android:text="导出GIF" />
+            android:text="导出GIF"
+            android:textSize="12sp" />
 
     </LinearLayout>
 

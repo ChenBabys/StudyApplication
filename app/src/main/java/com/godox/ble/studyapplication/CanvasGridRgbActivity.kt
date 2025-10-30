@@ -13,13 +13,21 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
+import com.godox.ble.studyapplication.canvas_grid.PixelGridCanvasView
 import com.godox.ble.studyapplication.canvas_grid.PixelGridView
+import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
+import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 import com.waynejo.androidndkgif.GifEncoder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.File
 
+/**
+ * 用于格子画布的操作的
+ */
 class CanvasGridRgbActivity : AppCompatActivity() {
-
-    private lateinit var pixelGrid: PixelGridView
+    private lateinit var pixelGrid: PixelGridCanvasView
     private lateinit var colorPreview: View
     private lateinit var brushBtn: Button
     private lateinit var eraseBtn: Button
@@ -79,8 +87,8 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         // 添加历史状态变化监听器
-        pixelGrid.setOnPixelChangeListener(
-            object : PixelGridView.OnPixelChangeListener {
+        pixelGrid.setOnPixelCanvasChangeListener(
+            object : OnPixelCanvasChangeListener {
                 override fun onPixelChanged(row: Int, col: Int, color: Int) {
                     // 像素变化时不需要特别处理
                 }
@@ -105,12 +113,12 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         }
 
         clearBtn.setOnClickListener {
-            pixelGrid.clearGrid()
+            pixelGrid.clearPixelGrid()
         }
 
         toggleBorderBtn.setOnClickListener {
             showBorders = !showBorders
-            pixelGrid.toggleBorders(showBorders)
+            pixelGrid.showBorders(showBorders)
             toggleBorderBtn.text = if (showBorders) "隐藏边框" else "显示边框"
         }
 

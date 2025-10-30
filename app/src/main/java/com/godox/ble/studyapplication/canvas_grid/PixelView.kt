@@ -1,4 +1,3 @@
-// PixelView.kt
 package com.godox.ble.studyapplication.canvas_grid
 
 import android.content.Context
@@ -9,7 +8,9 @@ import android.util.AttributeSet
 import android.view.View
 
 /**
- * 单个格子
+ * Author: ChenBabys
+ * Date: 2025/10/20
+ * Description: 单个格子
  */
 class PixelView @JvmOverloads constructor(
     context: Context,

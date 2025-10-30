@@ -52,7 +52,6 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         initViews()
         setupListeners()
 
-
         // 设置初始颜色
         pixelGrid.setRowAndCols(12, 12)
         pixelGrid.setDrawingColor(currentColor)

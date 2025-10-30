@@ -1,6 +1,7 @@
 package com.godox.ble.studyapplication.canvas_grid
 
 import android.content.Context
+import android.graphics.Color
 import android.util.AttributeSet
 import android.util.Log
 import android.view.ViewGroup
@@ -8,6 +9,10 @@ import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.PixelCanvasViewImpl
+import com.godox.ble.studyapplication.canvas_grid.modeByOpenGL.GLPixelGridView
+import com.godox.ble.studyapplication.canvas_grid.modeBySurface.SurfacePixelGridView
+import com.godox.ble.studyapplication.canvas_grid.modeByTexture.TexturePixelGridView
+import com.godox.ble.studyapplication.canvas_grid.modeByViewCanvas.ChunkedPixelGridView
 import com.godox.ble.studyapplication.canvas_grid.modeByViewCanvas.PixelGridView
 import java.util.Stack
 
@@ -23,7 +28,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
 ) : ViewGroup(context, attrs, defStyleAttr), PixelCanvasViewImpl, CommonConfigImpl {
     private val TAG = "PixelGridCanvasView"
 
-    private val pixelGridView = PixelGridView(context)
+    private val pixelGridView = GLPixelGridView(context)
 
     // 撤销和重做栈
     private val undoStack = Stack<Array<Array<IntArray>>>()

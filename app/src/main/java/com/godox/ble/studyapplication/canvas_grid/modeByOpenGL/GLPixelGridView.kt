@@ -3,7 +3,7 @@ package com.godox.ble.studyapplication.canvas_grid.modeByOpenGL
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.opengl.GLES20
+import android.opengl.GLES30
 import android.opengl.GLSurfaceView
 import android.opengl.GLUtils
 import android.util.AttributeSet
@@ -26,6 +26,10 @@ import javax.microedition.khronos.opengles.GL10
  *      Android触摸坐标系：原点在屏幕左上角，x轴向右，y轴向下。
  *
  * 可行了的方案，可用，是完整的
+ *
+ * 那为什么左右的绘制线条会粗于上下的呢？问题在于：我们的纹理坐标空间不是正方形的！
+ *
+ * 这个View的使用，最好给固定大小，最好是正方形的
  */
 class GLPixelGridView @JvmOverloads constructor(
     context: Context,
@@ -58,96 +62,33 @@ class GLPixelGridView @JvmOverloads constructor(
     private var viewAspectRatio = 1f
     private var textureAspectRatio = 1f
 
-    // 视口大小uniform
-    // private var viewportSizeHandle = 0
-
-    // OpenGL 着色器程序
+    // GLES30的支持版
     private val vertexShaderCode = """
-        attribute vec4 vPosition;
-        attribute vec2 aTexCoord;
-        varying vec2 vTexCoord;
+        #version 300 es
+        in vec4 vPosition;
+        in vec2 aTexCoord;
+        out vec2 vTexCoord;
         void main() {
             gl_Position = vPosition;
             vTexCoord = aTexCoord;
         }
     """.trimIndent()
 
-    // 没有网格线的简单着色器
-//    private val fragmentShaderCode = """
-//        precision mediump float;
-//        varying vec2 vTexCoord;
-//        uniform sampler2D uTexture;
-//        void main() {
-//            gl_FragColor = texture2D(uTexture, vTexCoord);
-//        }
-//    """.trimIndent()
-
-
-    // 修复重复绘制问题的片段着色器 - 内部格子只绘制左边线，视图边沿才有右边线
-//    private val fragmentShaderCode = """
-//        precision mediump float;
-//        varying vec2 vTexCoord;
-//        uniform sampler2D uTexture;
-//        uniform bool uShowBorder;
-//        uniform vec4 uBorderColor;
-//        uniform float uBorderWidth;
-//        uniform float uRows;
-//        uniform float uCols;
-//
-//        void main() {
-//            // 获取纹理颜色
-//            vec4 pixelColor = texture2D(uTexture, vTexCoord);
-//
-//            if (!uShowBorder) {
-//                gl_FragColor = pixelColor;
-//                return;
-//            }
-//
-//            // 计算当前片段在网格中的位置
-//            vec2 gridPos = vTexCoord * vec2(uCols, uRows);
-//            vec2 cellPos = fract(gridPos);  // 当前格子内的相对位置 [0,1)
-//            vec2 cellIndex = floor(gridPos); // 当前格子索引
-//            float colIndex = cellIndex.x;
-//            float rowIndex = cellIndex.y;
-//
-//            float bw = uBorderWidth;
-//            bool isBorder = false;
-//
-//            // ===== 垂直边线：只在最右边缘绘制右边线，其他所有格子只靠左边线分割 =====
-//            if (cellPos.x < bw) {
-//                // 所有格子都画左边线（包含左外框）
-//                isBorder = true;
-//            } else if (colIndex >= uCols - 1.0 && cellPos.x > 1.0 - bw) {
-//                // 只有最后一列才画右边线（右外框）
-//                isBorder = true;
-//            }
-//
-//            // ===== 水平边线：只在最下边缘绘制下边线，其他只靠上边线分割 =====
-//            if (cellPos.y < bw) {
-//                // 所有格子都画上边线（包含上外框）
-//                isBorder = true;
-//            } else if (rowIndex >= uRows - 1.0 && cellPos.y > 1.0 - bw) {
-//                // 只有最后一行才画下边线（下外框）
-//                isBorder = true;
-//            }
-//
-//            if (isBorder) {
-//                // 智能混合：避免在白色或亮色区域让边线太突兀
-//                if (pixelColor.r > 0.2 || pixelColor.g > 0.2 || pixelColor.b > 0.2) {
-//                    gl_FragColor = mix(pixelColor, uBorderColor, 0.3); // 轻微叠加
-//                } else {
-//                    gl_FragColor = uBorderColor; // 黑/透明区域直接使用边线色
-//                }
-//            } else {
-//                gl_FragColor = pixelColor;
-//            }
-//        }
-//    """.trimIndent()
-
-
+    /**
+     *  GLES30的版本着色器
+     * 版本声明：着色器开头必须使用 #version 300 es。
+     * 变量限定符：
+     * 用 in 替代 attribute，用于顶点着色器的输入。
+     * 用 out 替代 varying，用于顶点着色器向片段着色器传递数据。
+     * 用 in 替代片段着色器中的 varying 输入。
+     * 纹理采样：texture2D 和 texture3D 函数统一改为 texture。
+     * 片段输出：不再使用内置变量 gl_FragColor，你需要自己用 out 声明一个颜色输出变量。
+     */
     private val fragmentShaderCode = """
+        #version 300 es
         precision mediump float;
-        varying vec2 vTexCoord;
+        in vec2 vTexCoord;
+        out vec4 fragColor;
         uniform sampler2D uTexture;
         uniform bool uShowBorder;
         uniform vec4 uBorderColor;
@@ -156,61 +97,73 @@ class GLPixelGridView @JvmOverloads constructor(
         uniform float uCols;
 
         void main() {
-            vec4 pixelColor = texture2D(uTexture, vTexCoord);
+            vec4 pixelColor = texture(uTexture, vTexCoord);
 
             if (!uShowBorder) {
-                gl_FragColor = pixelColor;
+                fragColor = pixelColor;
                 return;
             }
 
-            // 归一化网格坐标
             vec2 gridPos = vTexCoord * vec2(uCols, uRows);
-            vec2 cellPos = fract(gridPos);      // [0,1)
-            vec2 cellIndex = floor(gridPos);    // 当前格子索引
-            float colIndex = cellIndex.x;
-            float rowIndex = cellIndex.y;
+            vec2 cellPos = fract(gridPos);
+            vec2 cellIndex = floor(gridPos);
+
+            float col = cellIndex.x;
+            float row = cellIndex.y;
 
             float bw = uBorderWidth;
             bool isBorder = false;
 
             // ========================
-            // ✅ 垂直方向：仅当是第一列时画左外边线
-            //             其他列靠「右边线」机制分割（即当前格子是否处于右侧边缘）
+            // 彻底解决：每个边界只由一个格子负责
             // ========================
-            if (colIndex == 0.0 && cellPos.x < bw) {
-                // 只有最左边一列才画左外边线
-                isBorder = true;
-            } else if (cellPos.x > 1.0 - bw) {
-                // 每个格子画自己右边的分割线（除了最后一列，其实是内部分割）
-                // 注意：最后一列也会触发这个条件，但它右边没格子 → 就成了右外边框
+
+            // 垂直边界：只由左侧格子绘制右边框
+            if (col < uCols - 1.0) {
+                // 内部垂直线：当前格子绘制自己的右边框
+                if (cellPos.x > 1.0 - bw) {
+                    isBorder = true;
+                }
+            } else {
+                // 最右侧外边框
+                if (cellPos.x > 1.0 - bw) {
+                    isBorder = true;
+                }
+            }
+
+            // 水平边界：只由上方格子绘制下边框
+            if (row < uRows - 1.0) {
+                // 内部水平线：当前格子绘制自己的下边框
+                if (cellPos.y > 1.0 - bw) {
+                    isBorder = true;
+                }
+            } else {
+                // 最下方外边框
+                if (cellPos.y > 1.0 - bw) {
+                    isBorder = true;
+                }
+            }
+
+            // 最左侧外边框（所有行）
+            if (col == 0.0 && cellPos.x < bw) {
                 isBorder = true;
             }
 
-            // ========================
-            // ✅ 水平方向：仅当是第一行时画上外边线
-            //             其他行靠「下边线」机制分割
-            // ========================
-            if (rowIndex == 0.0 && cellPos.y < bw) {
-                // 只有最上面一行才画上外边线
-                isBorder = true;
-            } else if (cellPos.y > 1.0 - bw) {
-                // 每个格子画自己下方的分割线（最后一行自动成为下外框）
+            // 最上方外边框（所有列）
+            if (row == 0.0 && cellPos.y < bw) {
                 isBorder = true;
             }
 
             if (isBorder) {
-                // 避免在图像内容已有颜色的地方太突兀
-                if (pixelColor.r > 0.2 || pixelColor.g > 0.2 || pixelColor.b > 0.2) {
-                    gl_FragColor = mix(pixelColor, uBorderColor, 0.3);
-                } else {
-                    gl_FragColor = uBorderColor;
-                }
+                // 更智能的颜色混合
+                float luminance = dot(pixelColor.rgb, vec3(0.299, 0.587, 0.114));
+                float blendFactor = mix(0.7, 0.6, luminance);
+                fragColor = mix(pixelColor, uBorderColor, blendFactor);
             } else {
-                gl_FragColor = pixelColor;
+                fragColor = pixelColor;
             }
         }
     """.trimIndent()
-
 
 
     // 其他参数
@@ -265,7 +218,10 @@ class GLPixelGridView @JvmOverloads constructor(
     private val drawListBuffer: ShortBuffer
 
     init {
-        setEGLContextClientVersion(2)
+        // 设置使用 OpenGL ES 3.0，若是2.0则给2
+        setEGLContextClientVersion(3)
+        // 配置 EGL 属性以确保兼容性，可选的这个
+        // setEGLConfigChooser(8, 8, 8, 8, 16, 0)
         setRenderer(this)
         renderMode = GLSurfaceView.RENDERMODE_WHEN_DIRTY // 仅当有变化时渲染
 
@@ -305,35 +261,34 @@ class GLPixelGridView @JvmOverloads constructor(
      * 注意是javax.microedition.khronos.egl.EGLConfig而非android.opengl.EGLConfig
      */
     override fun onSurfaceCreated(gl: GL10, config: EGLConfig) {
-        GLES20.glClearColor(1.0f, 1.0f, 1.0f, 1.0f)
+        GLES30.glClearColor(1.0f, 1.0f, 1.0f, 1.0f)
 
         // 创建着色器程序
         program = createProgram(vertexShaderCode, fragmentShaderCode)
 
         // 获取属性位置
-        positionHandle = GLES20.glGetAttribLocation(program, "vPosition")
-        texCoordHandle = GLES20.glGetAttribLocation(program, "aTexCoord")
-        textureHandle = GLES20.glGetUniformLocation(program, "uTexture")
+        positionHandle = GLES30.glGetAttribLocation(program, "vPosition")
+        texCoordHandle = GLES30.glGetAttribLocation(program, "aTexCoord")
+        textureHandle = GLES30.glGetUniformLocation(program, "uTexture")
 
         // 获取网格线相关的uniform位置
-        showBorderHandle = GLES20.glGetUniformLocation(program, "uShowBorder")
-        borderColorHandle = GLES20.glGetUniformLocation(program, "uBorderColor")
-        borderWidthHandle = GLES20.glGetUniformLocation(program, "uBorderWidth")
-        rowsHandle = GLES20.glGetUniformLocation(program, "uRows")
-        colsHandle = GLES20.glGetUniformLocation(program, "uCols")
-        // viewportSizeHandle = GLES20.glGetUniformLocation(program, "uViewportSize")
+        showBorderHandle = GLES30.glGetUniformLocation(program, "uShowBorder")
+        borderColorHandle = GLES30.glGetUniformLocation(program, "uBorderColor")
+        borderWidthHandle = GLES30.glGetUniformLocation(program, "uBorderWidth")
+        rowsHandle = GLES30.glGetUniformLocation(program, "uRows")
+        colsHandle = GLES30.glGetUniformLocation(program, "uCols")
 
         // 创建纹理
         val textures = IntArray(1)
-        GLES20.glGenTextures(1, textures, 0)
+        GLES30.glGenTextures(1, textures, 0)
         textureId = textures[0]
 
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId)
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST)
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureId)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MIN_FILTER, GLES30.GL_NEAREST)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_MAG_FILTER, GLES30.GL_NEAREST)
         // 这俩是额外补的，非必要
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
-        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_S, GLES30.GL_CLAMP_TO_EDGE)
+        GLES30.glTexParameteri(GLES30.GL_TEXTURE_2D, GLES30.GL_TEXTURE_WRAP_T, GLES30.GL_CLAMP_TO_EDGE)
 
         isInitialized = true
         updateTexture()
@@ -344,47 +299,46 @@ class GLPixelGridView @JvmOverloads constructor(
         viewportHeight = height
         viewAspectRatio = width.toFloat() / height.toFloat()
         // 设置视口，确保内容正确显示
-        GLES20.glViewport(0, 0, width, height)
+        GLES30.glViewport(0, 0, width, height)
         updateTexture() // 这句也是补的
     }
 
     override fun onDrawFrame(gl: GL10?) {
-        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+        GLES30.glClear(GLES30.GL_COLOR_BUFFER_BIT or GLES30.GL_DEPTH_BUFFER_BIT)
 
         if (needsTextureUpdate && isInitialized) {
             updateTexture()
             needsTextureUpdate = false
         }
 
-        GLES20.glUseProgram(program)
+        GLES30.glUseProgram(program)
 
         // 设置网格线参数（若不需要网格线可以都不要）
-        GLES20.glUniform1i(showBorderHandle, if (showBorder) 1 else 0)
-        GLES20.glUniform4f(borderColorHandle, borderColor[0], borderColor[1], borderColor[2], borderColor[3])
-        GLES20.glUniform1f(borderWidthHandle, borderWidth)
-        GLES20.glUniform1f(rowsHandle, rows.toFloat())
-        GLES20.glUniform1f(colsHandle, cols.toFloat())
-        // GLES20.glUniform2f(viewportSizeHandle, viewportWidth.toFloat(), viewportHeight.toFloat())
+        GLES30.glUniform1i(showBorderHandle, if (showBorder) 1 else 0)
+        GLES30.glUniform4f(borderColorHandle, borderColor[0], borderColor[1], borderColor[2], borderColor[3])
+        GLES30.glUniform1f(borderWidthHandle, borderWidth)
+        GLES30.glUniform1f(rowsHandle, rows.toFloat())
+        GLES30.glUniform1f(colsHandle, cols.toFloat())
 
         // 设置顶点数据
-        GLES20.glEnableVertexAttribArray(positionHandle)
-        GLES20.glVertexAttribPointer(positionHandle, 3, GLES20.GL_FLOAT, false, 0, vertexBuffer)
+        GLES30.glEnableVertexAttribArray(positionHandle)
+        GLES30.glVertexAttribPointer(positionHandle, 3, GLES30.GL_FLOAT, false, 0, vertexBuffer)
 
         // 设置纹理坐标
-        GLES20.glEnableVertexAttribArray(texCoordHandle)
-        GLES20.glVertexAttribPointer(texCoordHandle, 2, GLES20.GL_FLOAT, false, 0, texCoordBuffer)
+        GLES30.glEnableVertexAttribArray(texCoordHandle)
+        GLES30.glVertexAttribPointer(texCoordHandle, 2, GLES30.GL_FLOAT, false, 0, texCoordBuffer)
 
         // 绑定纹理
-        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId)
-        GLES20.glUniform1i(textureHandle, 0)
+        GLES30.glActiveTexture(GLES30.GL_TEXTURE0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureId)
+        GLES30.glUniform1i(textureHandle, 0)
 
         // 绘制
-        GLES20.glDrawElements(GLES20.GL_TRIANGLES, drawOrder.size, GLES20.GL_UNSIGNED_SHORT, drawListBuffer)
+        GLES30.glDrawElements(GLES30.GL_TRIANGLES, drawOrder.size, GLES30.GL_UNSIGNED_SHORT, drawListBuffer)
 
         // 禁用顶点数组
-        GLES20.glDisableVertexAttribArray(positionHandle)
-        GLES20.glDisableVertexAttribArray(texCoordHandle)
+        GLES30.glDisableVertexAttribArray(positionHandle)
+        GLES30.glDisableVertexAttribArray(texCoordHandle)
     }
 
     private fun updateTexture() {
@@ -402,27 +356,27 @@ class GLPixelGridView @JvmOverloads constructor(
         }
 
         // 上传纹理到GPU
-        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textureId)
-        GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+        GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureId)
+        GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
         bitmap.recycle()
     }
 
     private fun createProgram(vertexShaderCode: String, fragmentShaderCode: String): Int {
-        val vertexShader = loadShader(GLES20.GL_VERTEX_SHADER, vertexShaderCode)
-        val fragmentShader = loadShader(GLES20.GL_FRAGMENT_SHADER, fragmentShaderCode)
+        val vertexShader = loadShader(GLES30.GL_VERTEX_SHADER, vertexShaderCode)
+        val fragmentShader = loadShader(GLES30.GL_FRAGMENT_SHADER, fragmentShaderCode)
 
-        val program = GLES20.glCreateProgram()
-        GLES20.glAttachShader(program, vertexShader)
-        GLES20.glAttachShader(program, fragmentShader)
-        GLES20.glLinkProgram(program)
+        val program = GLES30.glCreateProgram()
+        GLES30.glAttachShader(program, vertexShader)
+        GLES30.glAttachShader(program, fragmentShader)
+        GLES30.glLinkProgram(program)
 
         return program
     }
 
     private fun loadShader(type: Int, shaderCode: String): Int {
-        val shader = GLES20.glCreateShader(type)
-        GLES20.glShaderSource(shader, shaderCode)
-        GLES20.glCompileShader(shader)
+        val shader = GLES30.glCreateShader(type)
+        GLES30.glShaderSource(shader, shaderCode)
+        GLES30.glCompileShader(shader)
         return shader
     }
 
@@ -481,7 +435,7 @@ class GLPixelGridView @JvmOverloads constructor(
         val row = (normalizedY * rows).toInt()
 
         val viewport = IntArray(4)
-        GLES20.glGetIntegerv(GLES20.GL_VIEWPORT, viewport, 0)
+        GLES30.glGetIntegerv(GLES30.GL_VIEWPORT, viewport, 0)
 
         updatePixel(row, col)
     }

@@ -14,8 +14,8 @@ class GridRgbListPlayActivity : AppCompatActivity() {
     private lateinit var binding: ActivityGridRgbListPlayBinding
 
     // 一帧的行与列（若是每个格子是一个自定义View（即：modeByViewGroup.PixelGridView）,那么150*150已经有一些手机承受不住了）
-    private val rows = 32
-    private val cols = 32
+    private val rows = 12
+    private val cols = 12
 
     // 一共多少帧数据
     private val frame = 60

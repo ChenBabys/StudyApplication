@@ -2,10 +2,13 @@ package com.godox.ble.studyapplication
 
 import android.Manifest
 import android.app.Activity
+import android.app.ProgressDialog
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.view.KeyEvent
 import android.widget.SeekBar
@@ -24,8 +27,10 @@ import com.godox.ble.studyapplication.canvas_grid.manager.BreathEffectManager
 import com.godox.ble.studyapplication.canvas_grid.manager.BreathEffectManager.BreathMode
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessEffectManager
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessNormalManager
+import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessOrdinaryManager
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager.FlashMode
+import com.godox.ble.studyapplication.canvas_grid.util.FrameRecordHelper
 import com.godox.ble.studyapplication.databinding.ActivityCanvasGridRgbBinding
 import com.godox.ble.studyapplication.impl.OnRequestPermissionCallback
 import com.godox.ble.studyapplication.util.BitmapToArrayConverter
@@ -62,6 +67,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
     private lateinit var flashManager: FlashEffectManager
     private lateinit var breathManager: BreathEffectManager
+    private lateinit var brightnessOrdinaryManager: BrightnessOrdinaryManager
     private lateinit var brightnessNormalManager: BrightnessNormalManager
     private lateinit var brightnessEffectManager: BrightnessEffectManager
 
@@ -87,6 +93,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         flashManager = FlashEffectManager(binding.pixelGrid)
         breathManager = BreathEffectManager(binding.pixelGrid)
 
+        brightnessOrdinaryManager = BrightnessOrdinaryManager()
         brightnessNormalManager = BrightnessNormalManager(binding.pixelGrid)
         brightnessEffectManager = BrightnessEffectManager(binding.pixelGrid)
 
@@ -260,7 +267,10 @@ class CanvasGridRgbActivity : AppCompatActivity() {
                 if (fromUser) {
                     val brightness = progress / 100f
                     val pixelColors = binding.pixelGrid.getPixelColors()
-                    brightnessNormalManager.setBrightness(pixelColors, brightness)
+                    // TODO 亮度不好使，再看看
+                    // brightnessOrdinaryManager.adjustBrightness(pixelColors, brightness)
+                    // brightnessNormalManager.setBrightness(pixelColors, brightness)
+                    //brightnessEffectManager.applyBrightness(pixelColors, brightness)
                 }
             }
 
@@ -275,6 +285,34 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         binding.importBtn.setOnClickListener { importArray() }
         binding.gifBtn.setOnClickListener { exportGif() }
     }
+
+    private fun startExportProgressMonitor() {
+        val progressDialog = ProgressDialog(this).apply {
+            setTitle("导出中...")
+            setMessage("正在录制动画帧")
+            setProgressStyle(ProgressDialog.STYLE_HORIZONTAL)
+            max = 100
+            setCancelable(false)
+        }
+        progressDialog.show()
+
+        val progressHandler = Handler(Looper.getMainLooper())
+        val progressRunnable = object : Runnable {
+            override fun run() {
+                val (current, total) = FrameRecordHelper.instance.getFrameCountInfo()
+                val progress = (current * 100 / total).coerceAtMost(100)
+                progressDialog.progress = progress
+
+                if (progress < 100) {
+                    progressHandler.postDelayed(this, 100)
+                } else {
+                    progressDialog.dismiss()
+                }
+            }
+        }
+        progressHandler.post(progressRunnable)
+    }
+
 
     private fun updateColorPreview() {
         binding.colorPreview.setBackgroundColor(currentColor)

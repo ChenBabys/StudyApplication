@@ -1,0 +1,61 @@
+package com.godox.ble.studyapplication.canvas_grid.manager
+
+import android.content.Context
+import android.graphics.Color
+import com.godox.ble.studyapplication.canvas_grid.util.BitmapBarrameGenerator
+
+/**
+ * Author: ChenBabys
+ * Date: 2025/11/4
+ * Description: 弹幕字母转到格子画布上的管理器
+ */
+class SimpleBarrameManager(private val context: Context) {
+
+    private val generator = BitmapBarrameGenerator(context)
+    private var currentFrames: List<Array<Array<IntArray>>> = emptyList()
+    private var gridSize = 12
+
+    /**
+     * 设置格子的个数
+     */
+    fun setGridSize(size: Int) {
+        this.gridSize = size
+    }
+
+    /**
+     * 生成弹幕帧序列
+     */
+    fun generateFrames(text: String): List<Array<Array<IntArray>>> {
+        currentFrames = generator.textToFrames(
+            text = text,
+            gridSize = gridSize,
+            textColor = Color.WHITE,
+            backgroundColor = Color.BLACK
+        )
+        return currentFrames
+    }
+
+    /**
+     * 获取帧数量
+     */
+    fun getFrameCount(): Int = currentFrames.size
+
+    /**
+     * 获取指定帧
+     */
+    fun getFrame(index: Int): Array<Array<IntArray>>? {
+        return currentFrames.getOrNull(index)
+    }
+
+    /**
+     * 获取所有帧
+     */
+    fun getAllFrames(): List<Array<Array<IntArray>>> = currentFrames
+
+    /**
+     * 清空帧
+     */
+    fun clear() {
+        currentFrames = emptyList()
+    }
+}

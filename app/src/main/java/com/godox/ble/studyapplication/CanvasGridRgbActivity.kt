@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.view.KeyEvent
+import android.widget.EditText
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
@@ -30,6 +31,7 @@ import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessNormalMan
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessOrdinaryManager
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager.FlashMode
+import com.godox.ble.studyapplication.canvas_grid.manager.SimpleBarrameManager
 import com.godox.ble.studyapplication.canvas_grid.util.FrameRecordHelper
 import com.godox.ble.studyapplication.databinding.ActivityCanvasGridRgbBinding
 import com.godox.ble.studyapplication.impl.OnRequestPermissionCallback
@@ -71,6 +73,8 @@ class CanvasGridRgbActivity : AppCompatActivity() {
     private lateinit var brightnessNormalManager: BrightnessNormalManager
     private lateinit var brightnessEffectManager: BrightnessEffectManager
 
+    private lateinit var barrameManager: SimpleBarrameManager
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -96,6 +100,8 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         brightnessOrdinaryManager = BrightnessOrdinaryManager()
         brightnessNormalManager = BrightnessNormalManager(binding.pixelGrid)
         brightnessEffectManager = BrightnessEffectManager(binding.pixelGrid)
+
+        barrameManager = SimpleBarrameManager(this)
 
         updateUndoRedoButtons()
     }
@@ -237,6 +243,10 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             breathManager.startBreath(binding.pixelGrid.getPixelColors(), breathModeNext)
         }
 
+        binding.generateBarrameBtn.setOnClickListener {
+            showSimpleInputDialog()
+        }
+
         //*********************************其他通用配置******************************//
 
         val colorChangeListener = object : SeekBar.OnSeekBarChangeListener {
@@ -311,6 +321,55 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             }
         }
         progressHandler.post(progressRunnable)
+    }
+
+
+    private fun showSimpleInputDialog() {
+        val input = EditText(this).apply {
+            hint = "输入弹幕文本"
+            setSingleLine(true)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("生成弹幕")
+            .setView(input)
+            .setPositiveButton("生成") { _, _ ->
+                val text = input.text.toString()
+                if (text.isNotEmpty()) {
+                    generateFrames(text)
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun generateFrames(text: String) {
+        barrameManager.setGridSize(rows)
+        val currentFrames = barrameManager.generateFrames(text)
+        // currentFrameIndex = 0
+
+        binding.pixelGrid.setPixelColors(currentFrames[0])
+
+        // showCurrentFrame()
+
+        Toast.makeText(this, "生成 ${currentFrames.size} 帧", Toast.LENGTH_SHORT).show()
+    }
+
+
+//    private fun showNextFrame() {
+//        if (currentFrames.isEmpty()) return
+//        currentFrameIndex = (currentFrameIndex + 1) % currentFrames.size
+//        showCurrentFrame()
+//    }
+//
+//    private fun showPrevFrame() {
+//        if (currentFrames.isEmpty()) return
+//        currentFrameIndex = if (currentFrameIndex == 0) currentFrames.size - 1 else currentFrameIndex - 1
+//        showCurrentFrame()
+//    }
+
+    private fun showCurrentFrame() {
+        //  binding.pixelGrid.setPixelColors(currentFrames[currentFrameIndex])
     }
 
 

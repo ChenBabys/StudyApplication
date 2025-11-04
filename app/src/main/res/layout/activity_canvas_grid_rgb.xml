@@ -107,6 +107,13 @@
             android:text="停止效果"
             android:textSize="12sp" />
 
+        <Button
+            android:id="@+id/generateBarrameBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="弹幕生产"
+            android:textSize="12sp" />
+
     </LinearLayout>
 
     <LinearLayout

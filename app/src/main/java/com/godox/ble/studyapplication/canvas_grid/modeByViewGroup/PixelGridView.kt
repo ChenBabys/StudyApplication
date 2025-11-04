@@ -245,5 +245,18 @@ class PixelGridView @JvmOverloads constructor(
         pixelChangeListener?.onSavePixelState()
     }
 
+    /**
+     * 获取行数
+     */
+    override fun getRow(): Int {
+        return rows
+    }
+
+    /**
+     * 获取列数
+     */
+    override fun getCols(): Int {
+        return cols
+    }
 
 }

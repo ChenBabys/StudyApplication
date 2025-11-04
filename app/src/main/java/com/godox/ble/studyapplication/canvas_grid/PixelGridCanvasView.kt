@@ -1,7 +1,6 @@
 package com.godox.ble.studyapplication.canvas_grid
 
 import android.content.Context
-import android.graphics.Color
 import android.util.AttributeSet
 import android.util.Log
 import android.view.ViewGroup
@@ -9,17 +8,14 @@ import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.PixelCanvasViewImpl
-import com.godox.ble.studyapplication.canvas_grid.modeByOpenGL.GLPixelGridView
-import com.godox.ble.studyapplication.canvas_grid.modeBySurface.SurfacePixelGridView
-import com.godox.ble.studyapplication.canvas_grid.modeByTexture.TexturePixelGridView
-import com.godox.ble.studyapplication.canvas_grid.modeByViewCanvas.ChunkedPixelGridView
-import com.godox.ble.studyapplication.canvas_grid.modeByViewCanvas.PixelGridView
+import com.godox.ble.studyapplication.canvas_grid.modeByOther.GLPixelGridView
 import java.util.Stack
 
 /**
  * Author: ChenBabys
  * Date: 2025/10/30
  * Description: 可以绘制、编辑的格子布局
+ * GLPixelGridView和TexturePixelGridView以及PixelGridView都可以用
  */
 class PixelGridCanvasView @JvmOverloads constructor(
     context: Context,
@@ -151,6 +147,14 @@ class PixelGridCanvasView @JvmOverloads constructor(
      */
     fun setUndoRedoOperation(isUndoRedoOperation: Boolean) {
         this.isUndoRedoOperation = isUndoRedoOperation
+    }
+
+    override fun getRow(): Int {
+        return pixelGridView.getRow()
+    }
+
+    override fun getCols(): Int {
+        return pixelGridView.getCols()
     }
 
 

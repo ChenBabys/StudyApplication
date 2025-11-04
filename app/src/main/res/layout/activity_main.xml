@@ -16,12 +16,12 @@
     <!--    android:clipChildren="false"-->
     <!--    android:clipToPadding="false"-->
 
-    <com.godox.ble.studyapplication.ArrowUpView
+    <com.godox.ble.studyapplication.view.ArrowUpView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:visibility="gone" />
 
-    <com.godox.ble.studyapplication.ArrowView
+    <com.godox.ble.studyapplication.view.ArrowView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
@@ -30,7 +30,7 @@
         app:bav_stroke_width="1.5dp" />
 
     <!--    如果进度不想要颜色，可以设置progressColor：transparent-->
-    <com.godox.ble.studyapplication.DraggableProgressView
+    <com.godox.ble.studyapplication.view.DraggableProgressView
         android:id="@+id/seekbar_light"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -54,24 +54,24 @@
         android:orientation="horizontal">
 
         <!--    这个可以直接warp，因为背景固定，一开始就知道了固定高度和宽度-->
-        <com.godox.ble.studyapplication.BatteryView
+        <com.godox.ble.studyapplication.view.BatteryView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content" />
 
         <!--    这三个canvas的设置warp则不合适，会直接使用父布局的宽高，因为背景不固定，所以宽高都是有测量绘制后确定的，所以warp不合适-->
-        <com.godox.ble.studyapplication.BatteryCanvasBlockView
+        <com.godox.ble.studyapplication.view.BatteryCanvasBlockView
             android:layout_width="28dp"
             android:layout_height="12dp"
             android:layout_marginStart="10dp" />
 
-        <com.godox.ble.studyapplication.BatteryCanvasFillView
+        <com.godox.ble.studyapplication.view.BatteryCanvasFillView
             android:layout_width="28dp"
             android:layout_height="12dp"
             android:layout_marginStart="10dp" />
 
     </LinearLayout>
 
-    <com.godox.ble.studyapplication.BatteryCanvasView
+    <com.godox.ble.studyapplication.view.BatteryCanvasView
         android:id="@+id/bcv_view"
         android:layout_width="22dp"
         android:layout_height="10dp"
@@ -80,23 +80,23 @@
         app:bcv_fillColor="@color/gray"
         app:bcv_strokeColor="@color/textColor" />
 
-    <!--    <com.godox.ble.studyapplication.BatteryCanvasView-->
+    <!--    <com.godox.ble.studyapplication.view.BatteryCanvasView-->
     <!--        android:id="@+id/bcv_view2"-->
     <!--        android:layout_width="28dp"-->
     <!--        android:layout_height="12dp"-->
     <!--        android:layout_marginTop="10dp" />-->
 
-    <!--    <com.godox.ble.studyapplication.RoundedRectView-->
+    <!--    <com.godox.ble.studyapplication.view.RoundedRectView-->
     <!--        android:layout_width="wrap_content"-->
     <!--        android:layout_height="wrap_content"-->
     <!--        android:layout_marginTop="10dp" />-->
 
-    <!--    <com.godox.ble.studyapplication.RoundedRectView2-->
+    <!--    <com.godox.ble.studyapplication.view.RoundedRectView2-->
     <!--        android:layout_width="wrap_content"-->
     <!--        android:layout_height="wrap_content"-->
     <!--        android:layout_marginTop="10dp" />-->
 
-    <com.godox.ble.studyapplication.LightningView
+    <com.godox.ble.studyapplication.view.LightningView
         android:layout_width="100dp"
         android:layout_height="35dp"
         android:layout_gravity="center"
@@ -114,11 +114,11 @@
     <!--        android:layout_height="wrap_content"-->
     <!--        android:orientation="horizontal">-->
 
-    <!--        <com.godox.ble.studyapplication.ColorWheelView1-->
+    <!--        <com.godox.ble.studyapplication.view.ColorWheelView1-->
     <!--            android:layout_width="150dp"-->
     <!--            android:layout_height="150dp" />-->
 
-    <!--        <com.godox.ble.studyapplication.ColorWheelView2-->
+    <!--        <com.godox.ble.studyapplication.view.ColorWheelView2-->
     <!--            android:layout_width="150dp"-->
     <!--            android:layout_height="150dp" />-->
 
@@ -130,12 +130,12 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal">
 
-        <com.godox.ble.studyapplication.ColorPickerView
+        <com.godox.ble.studyapplication.view.ColorPickerView
             android:layout_width="0dp"
             android:layout_height="200dp"
             android:layout_weight="1" />
 
-        <com.godox.ble.studyapplication.ColorPieView
+        <com.godox.ble.studyapplication.view.ColorPieView
             android:id="@+id/color_pic_view"
             android:layout_width="0dp"
             android:layout_height="200dp"
@@ -151,13 +151,13 @@
     <!--        android:background="?attr/dynamicColorPrimary"-->
     <!--        android:max="100" />-->
 
-    <com.godox.ble.studyapplication.SeekBarWidget
+    <com.godox.ble.studyapplication.view.SeekBarWidget
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         app:seek_circleStrokeColor="@color/backgroundColor_bright"
         app:seek_lineHeight="10dp" />
 
-    <com.godox.ble.studyapplication.CustomSeekBar
+    <com.godox.ble.studyapplication.view.CustomSeekBar
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="20dp"

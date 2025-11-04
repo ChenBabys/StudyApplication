@@ -6,11 +6,7 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.view.ViewGroup
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
-import com.godox.ble.studyapplication.canvas_grid.modeByOpenGL.GLPixelGridView
-import com.godox.ble.studyapplication.canvas_grid.modeBySurface.SurfacePixelGridView
-import com.godox.ble.studyapplication.canvas_grid.modeByTexture.TexturePixelGridView
-import com.godox.ble.studyapplication.canvas_grid.modeByViewCanvas.ChunkedPixelGridView
-import com.godox.ble.studyapplication.canvas_grid.modeByViewCanvas.PixelGridView
+import com.godox.ble.studyapplication.canvas_grid.modeByOther.TexturePixelGridView
 
 
 /**
@@ -136,6 +132,14 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 
     override fun showBorders(show: Boolean) {
         pixelGridView.showBorders(show)
+    }
+
+    fun getRow(): Int {
+        return pixelGridView.getRow()
+    }
+
+    fun getCols(): Int {
+        return pixelGridView.getCols()
     }
 
     /**

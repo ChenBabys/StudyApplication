@@ -13,6 +13,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.godox.ble.studyapplication.strategy.StrategyManager
 import com.godox.ble.studyapplication.util.SkinManager
+import com.godox.ble.studyapplication.view.BatteryCanvasView
+import com.godox.ble.studyapplication.view.ColorPieView
+import com.godox.ble.studyapplication.view.DraggableProgressView
 
 class MainActivity : AppCompatActivity() {
     private val stgManager = StrategyManager()

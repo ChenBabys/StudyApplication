@@ -6,6 +6,8 @@ package com.godox.ble.studyapplication.canvas_grid.impl
  * Description: 视图的公用方法
  */
 interface CommonViewImpl {
+    fun getRow(): Int
+    fun getCols(): Int
     fun getPixelColors(): Array<Array<IntArray>>
     fun setPixelColors(colors: Array<Array<IntArray>>)
     fun clearPixelGrid()

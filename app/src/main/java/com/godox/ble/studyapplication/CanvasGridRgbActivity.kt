@@ -1,12 +1,9 @@
 package com.godox.ble.studyapplication
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Activity
-import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.os.Bundle
 import android.provider.MediaStore
@@ -23,6 +20,12 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
+import com.godox.ble.studyapplication.canvas_grid.manager.BreathEffectManager
+import com.godox.ble.studyapplication.canvas_grid.manager.BreathEffectManager.BreathMode
+import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessEffectManager
+import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessNormalManager
+import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager
+import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager.FlashMode
 import com.godox.ble.studyapplication.databinding.ActivityCanvasGridRgbBinding
 import com.godox.ble.studyapplication.impl.OnRequestPermissionCallback
 import com.godox.ble.studyapplication.util.BitmapToArrayConverter
@@ -54,9 +57,13 @@ class CanvasGridRgbActivity : AppCompatActivity() {
     private var currentColor = Color.BLACK
     private var showBorders = true
 
-    private val rows = 16
-    private val cols = 16
+    private val rows = 120
+    private val cols = 120
 
+    private lateinit var flashManager: FlashEffectManager
+    private lateinit var breathManager: BreathEffectManager
+    private lateinit var brightnessNormalManager: BrightnessNormalManager
+    private lateinit var brightnessEffectManager: BrightnessEffectManager
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -76,6 +83,13 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         // 设置初始颜色
         binding.pixelGrid.setRowAndCols(rows, cols)
         binding.pixelGrid.setDrawingColor(currentColor)
+
+        flashManager = FlashEffectManager(binding.pixelGrid)
+        breathManager = BreathEffectManager(binding.pixelGrid)
+
+        brightnessNormalManager = BrightnessNormalManager(binding.pixelGrid)
+        brightnessEffectManager = BrightnessEffectManager(binding.pixelGrid)
+
         updateUndoRedoButtons()
     }
 
@@ -165,6 +179,59 @@ class CanvasGridRgbActivity : AppCompatActivity() {
                 .show()
         }
 
+        binding.stopEffectBtn.setOnClickListener {
+            flashManager.stopFlash()
+            breathManager.stopBreath()
+        }
+
+        binding.flashBtn.setOnClickListener {
+            binding.stopEffectBtn.performClick()
+
+            val flashModeNext = when (flashManager.flashMode) {
+                FlashMode.NORMAL -> {
+                    FlashMode.ALTERNATING
+                }
+
+                FlashMode.ALTERNATING -> {
+                    FlashMode.RANDOM
+                }
+
+                FlashMode.RANDOM -> {
+                    FlashMode.WAVE
+                }
+
+                FlashMode.WAVE -> {
+                    FlashMode.NORMAL
+                }
+            }
+            flashManager.startFlash(binding.pixelGrid.getPixelColors(), flashModeNext, 100L)
+        }
+
+        binding.breathBtn.setOnClickListener {
+            binding.stopEffectBtn.performClick()
+
+            val breathModeNext = when (breathManager.breathMode) {
+                BreathMode.UNIFIED -> {
+                    BreathMode.SEQUENTIAL
+                }
+
+                BreathMode.SEQUENTIAL -> {
+                    BreathMode.RADIAL
+                }
+
+                BreathMode.RADIAL -> {
+                    BreathMode.COLOR_CYCLE
+                }
+
+                BreathMode.COLOR_CYCLE -> {
+                    BreathMode.UNIFIED
+                }
+            }
+            breathManager.startBreath(binding.pixelGrid.getPixelColors(), breathModeNext)
+        }
+
+        //*********************************其他通用配置******************************//
+
         val colorChangeListener = object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 currentColor = Color.rgb(
@@ -187,6 +254,22 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         binding.redSeekBar.setOnSeekBarChangeListener(colorChangeListener)
         binding.greenSeekBar.setOnSeekBarChangeListener(colorChangeListener)
         binding.blueSeekBar.setOnSeekBarChangeListener(colorChangeListener)
+
+        binding.brightnessSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (fromUser) {
+                    val brightness = progress / 100f
+                    val pixelColors = binding.pixelGrid.getPixelColors()
+                    brightnessNormalManager.setBrightness(pixelColors, brightness)
+                }
+            }
+
+            override fun onStartTrackingTouch(seekBar: SeekBar?) {
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar?) {
+            }
+        })
 
         binding.exportBtn.setOnClickListener { exportArray() }
         binding.importBtn.setOnClickListener { importArray() }
@@ -399,4 +482,10 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             )
     }
 
+
+    override fun onDestroy() {
+        super.onDestroy()
+        flashManager.stopFlash()
+        breathManager.stopBreath()
+    }
 }

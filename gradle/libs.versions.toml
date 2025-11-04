@@ -15,7 +15,7 @@ chen-version = "3.0.0"
 navigationFragmentKtx = "2.6.0"
 navigationUiKtx = "2.6.0"
 libpag = "4.0.5.10"
-
+xxpermissions = "20.0"
 
 [libraries]
 androidndkgif = { module = "io.github.waynejo:androidndkgif", version.ref = "androidndkgif" }
@@ -31,6 +31,8 @@ androidx-constraintlayout = { group = "androidx.constraintlayout", name = "const
 #腾讯库
 #腾讯的动画库
 tencent-libpag = { module = "com.tencent.tav:libpag", version.ref = "libpag" }
+
+xxpermissions = { group = "com.github.getActivity", name = "XXPermissions", version.ref = "xxpermissions" }
 
 #私有库
 chen-countrypicker = { module = "com.github.ChenBabys.MavenChenPro:countrypicker", version.ref = "chen-version" }

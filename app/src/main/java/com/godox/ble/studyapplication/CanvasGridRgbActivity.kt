@@ -1,20 +1,38 @@
 package com.godox.ble.studyapplication
 
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.os.Bundle
-import android.view.View
-import android.widget.Button
+import android.provider.MediaStore
+import android.view.KeyEvent
 import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.godox.ble.studyapplication.canvas_grid.PixelGridCanvasView
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
+import com.godox.ble.studyapplication.databinding.ActivityCanvasGridRgbBinding
+import com.godox.ble.studyapplication.impl.OnRequestPermissionCallback
+import com.godox.ble.studyapplication.util.BitmapToArrayConverter
+import com.godox.ble.studyapplication.util.BitmapUtil
+import com.godox.ble.studyapplication.util.FileSizeUtil
+import com.godox.ble.studyapplication.util.FileUtil
+import com.godox.ble.studyapplication.util.PermissionConst.getOpenCameraPermission
+import com.godox.ble.studyapplication.util.PermissionConst.getReadWriteImagePermission
+import com.hjq.permissions.OnPermissionCallback
+import com.hjq.permissions.XXPermissions
 import com.waynejo.androidndkgif.GifEncoder
 import java.io.File
 
@@ -22,28 +40,31 @@ import java.io.File
  * 用于格子画布的操作的
  */
 class CanvasGridRgbActivity : AppCompatActivity() {
-    private lateinit var pixelGrid: PixelGridCanvasView
-    private lateinit var colorPreview: View
-    private lateinit var brushBtn: Button
-    private lateinit var eraseBtn: Button
-    private lateinit var exportBtn: Button
-    private lateinit var importBtn: Button
-    private lateinit var gifBtn: Button
-    private lateinit var clearBtn: Button
-    private lateinit var toggleBorderBtn: Button
-    private lateinit var redSeekBar: SeekBar
-    private lateinit var greenSeekBar: SeekBar
-    private lateinit var blueSeekBar: SeekBar
-    private lateinit var undoBtn: Button
-    private lateinit var redoBtn: Button
+    /**
+     * 选图片和拍照都是它
+     */
+    protected var selectImageLauncher: ActivityResultLauncher<Intent>? = null
 
+    /**
+     * 是否是选择了打开相机
+     */
+    protected var selectOpenCamera: Boolean = false
+
+    private lateinit var binding: ActivityCanvasGridRgbBinding
     private var currentColor = Color.BLACK
     private var showBorders = true
+
+    private val rows = 16
+    private val cols = 16
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContentView(R.layout.activity_canvas_grid_rgb)
+        initSelectPicLaunch()
+        binding = ActivityCanvasGridRgbBinding.inflate(layoutInflater)
+        // setContentView(R.layout.activity_canvas_grid_rgb)
+        setContentView(binding.root)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
@@ -53,28 +74,12 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         setupListeners()
 
         // 设置初始颜色
-        pixelGrid.setRowAndCols(12, 12)
-        pixelGrid.setDrawingColor(currentColor)
+        binding.pixelGrid.setRowAndCols(rows, cols)
+        binding.pixelGrid.setDrawingColor(currentColor)
         updateUndoRedoButtons()
     }
 
     private fun initViews() {
-        pixelGrid = findViewById(R.id.pixelGrid)
-        colorPreview = findViewById(R.id.colorPreview)
-        brushBtn = findViewById(R.id.brushBtn)
-        eraseBtn = findViewById(R.id.eraseBtn)
-        exportBtn = findViewById(R.id.exportBtn)
-        importBtn = findViewById(R.id.importBtn)
-        gifBtn = findViewById(R.id.gifBtn)
-        clearBtn = findViewById(R.id.clearBtn)
-        toggleBorderBtn = findViewById(R.id.toggleBorderBtn)
-        redSeekBar = findViewById(R.id.redSeekBar)
-        greenSeekBar = findViewById(R.id.greenSeekBar)
-        blueSeekBar = findViewById(R.id.blueSeekBar)
-        undoBtn = findViewById(R.id.undoBtn)
-        redoBtn = findViewById(R.id.redoBtn)
-
-
         updateColorPreview()
         updateButtonStates()
         updateUndoRedoButtons()
@@ -82,7 +87,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
     private fun setupListeners() {
         // 添加历史状态变化监听器
-        pixelGrid.setOnPixelCanvasChangeListener(
+        binding.pixelGrid.setOnPixelCanvasChangeListener(
             object : OnPixelCanvasChangeListener {
                 override fun onPixelChanged(row: Int, col: Int, color: Int) {
                     // 像素变化时不需要特别处理
@@ -96,29 +101,29 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             }
         )
 
-        brushBtn.setOnClickListener {
-            pixelGrid.setErasing(false)
-            pixelGrid.setDrawingColor(currentColor)
+        binding.brushBtn.setOnClickListener {
+            binding.pixelGrid.setErasing(false)
+            binding.pixelGrid.setDrawingColor(currentColor)
             updateButtonStates()
         }
 
-        eraseBtn.setOnClickListener {
-            pixelGrid.setErasing(true)
+        binding.eraseBtn.setOnClickListener {
+            binding.pixelGrid.setErasing(true)
             updateButtonStates()
         }
 
-        clearBtn.setOnClickListener {
-            pixelGrid.clearPixelGrid()
+        binding.clearBtn.setOnClickListener {
+            binding.pixelGrid.clearPixelGrid()
         }
 
-        toggleBorderBtn.setOnClickListener {
+        binding.toggleBorderBtn.setOnClickListener {
             showBorders = !showBorders
-            pixelGrid.showBorders(showBorders)
-            toggleBorderBtn.text = if (showBorders) "隐藏边框" else "显示边框"
+            binding.pixelGrid.showBorders(showBorders)
+            binding.toggleBorderBtn.text = if (showBorders) "隐藏边框" else "显示边框"
         }
 
-        undoBtn.setOnClickListener {
-            if (pixelGrid.undo()) {
+        binding.undoBtn.setOnClickListener {
+            if (binding.pixelGrid.undo()) {
                 Toast.makeText(this, "撤销上一步", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "无法撤销", Toast.LENGTH_SHORT).show()
@@ -126,8 +131,8 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             updateUndoRedoButtons()
         }
 
-        redoBtn.setOnClickListener {
-            if (pixelGrid.redo()) {
+        binding.redoBtn.setOnClickListener {
+            if (binding.pixelGrid.redo()) {
                 Toast.makeText(this, "重做下一步", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "无法重做", Toast.LENGTH_SHORT).show()
@@ -135,18 +140,43 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             updateUndoRedoButtons()
         }
 
+        binding.bitmapBtn.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("选择图片")
+                .setMessage("选择获取图片方式")
+                .setPositiveButton("拍照") { dialog, which ->
+                    openCamera()
+                }
+                .setNegativeButton("从相册选择") { dialog, which ->
+                    startImageCapture()
+                }
+                .setNeutralButton("取消") { dialog, which ->
+                    dialog.dismiss()
+                }
+                .setOnKeyListener { dialog, keyCode, event ->
+                    if (keyCode == KeyEvent.KEYCODE_BACK && event.action == KeyEvent.ACTION_UP) {
+                        dialog.dismiss()
+                        true
+                    } else {
+                        false
+                    }
+                }
+                .setCancelable(false) // 防止点击外部取消
+                .show()
+        }
+
         val colorChangeListener = object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                 currentColor = Color.rgb(
-                    redSeekBar.progress,
-                    greenSeekBar.progress,
-                    blueSeekBar.progress
+                    binding.redSeekBar.progress,
+                    binding.greenSeekBar.progress,
+                    binding.blueSeekBar.progress
                 )
                 updateColorPreview()
                 // pixelGrid.setDrawingColor(currentColor)
                 // 只有在画笔模式下才更新颜色
-                if (!pixelGrid.getIsErasing()) {
-                    pixelGrid.setDrawingColor(currentColor)
+                if (!binding.pixelGrid.getIsErasing()) {
+                    binding.pixelGrid.setDrawingColor(currentColor)
                 }
             }
 
@@ -154,34 +184,34 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             override fun onStopTrackingTouch(seekBar: SeekBar?) {}
         }
 
-        redSeekBar.setOnSeekBarChangeListener(colorChangeListener)
-        greenSeekBar.setOnSeekBarChangeListener(colorChangeListener)
-        blueSeekBar.setOnSeekBarChangeListener(colorChangeListener)
+        binding.redSeekBar.setOnSeekBarChangeListener(colorChangeListener)
+        binding.greenSeekBar.setOnSeekBarChangeListener(colorChangeListener)
+        binding.blueSeekBar.setOnSeekBarChangeListener(colorChangeListener)
 
-        exportBtn.setOnClickListener { exportArray() }
-        importBtn.setOnClickListener { importArray() }
-        gifBtn.setOnClickListener { exportGif() }
+        binding.exportBtn.setOnClickListener { exportArray() }
+        binding.importBtn.setOnClickListener { importArray() }
+        binding.gifBtn.setOnClickListener { exportGif() }
     }
 
     private fun updateColorPreview() {
-        colorPreview.setBackgroundColor(currentColor)
+        binding.colorPreview.setBackgroundColor(currentColor)
     }
 
     private fun updateButtonStates() {
-        brushBtn.isActivated = !pixelGrid.getIsErasing()
-        eraseBtn.isActivated = pixelGrid.getIsErasing()
+        binding.brushBtn.isActivated = !binding.pixelGrid.getIsErasing()
+        binding.eraseBtn.isActivated = binding.pixelGrid.getIsErasing()
 
         // 更新按钮背景色以显示状态
         val activeColor = ContextCompat.getColor(this, android.R.color.holo_blue_light)
         val inactiveColor = ContextCompat.getColor(this, android.R.color.transparent)
 
-        brushBtn.setBackgroundColor(if (!pixelGrid.getIsErasing()) activeColor else inactiveColor)
-        eraseBtn.setBackgroundColor(if (pixelGrid.getIsErasing()) activeColor else inactiveColor)
+        binding.brushBtn.setBackgroundColor(if (!binding.pixelGrid.getIsErasing()) activeColor else inactiveColor)
+        binding.eraseBtn.setBackgroundColor(if (binding.pixelGrid.getIsErasing()) activeColor else inactiveColor)
 
     }
 
     private fun exportArray() {
-        val colors = pixelGrid.getPixelColors()
+        val colors = binding.pixelGrid.getPixelColors()
         val arrayString = StringBuilder()
         arrayString.append("[\n")
 
@@ -218,9 +248,9 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         Toast.makeText(this, "导入功能待实现", Toast.LENGTH_SHORT).show()
 
         // 示例：创建一个测试数组
-        val testArray = Array(12) { Array(12) { IntArray(3) } }
-        for (i in 0 until 12) {
-            for (j in 0 until 12) {
+        val testArray = Array(rows) { Array(cols) { IntArray(3) } }
+        for (i in 0 until rows) {
+            for (j in 0 until cols) {
                 testArray[i][j] = intArrayOf(
                     (i * 20) % 256,
                     (j * 20) % 256,
@@ -229,15 +259,15 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             }
         }
 
-        pixelGrid.setPixelColors(testArray)
+        binding.pixelGrid.setPixelColors(testArray)
     }
 
     private fun exportGif() {
-        val colors = pixelGrid.getPixelColors()
-        val bitmap = Bitmap.createBitmap(12, 12, Bitmap.Config.ARGB_8888)
+        val colors = binding.pixelGrid.getPixelColors()
+        val bitmap = Bitmap.createBitmap(rows, cols, Bitmap.Config.ARGB_8888)
 
-        for (x in 0 until 12) {
-            for (y in 0 until 12) {
+        for (x in 0 until rows) {
+            for (y in 0 until cols) {
                 val rgb = colors[y][x]
                 bitmap.setPixel(x, y, Color.rgb(rgb[0], rgb[1], rgb[2]))
             }
@@ -256,12 +286,117 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
     private fun updateUndoRedoButtons() {
         // 更新撤销和重做按钮状态
-        undoBtn.isEnabled = pixelGrid.canUndo()
-        redoBtn.isEnabled = pixelGrid.canRedo()
+        binding.undoBtn.isEnabled = binding.pixelGrid.canUndo()
+        binding.redoBtn.isEnabled = binding.pixelGrid.canRedo()
 
         // 设置按钮透明度以显示可用状态
-        undoBtn.alpha = if (pixelGrid.canUndo()) 1.0f else 0.5f
-        redoBtn.alpha = if (pixelGrid.canRedo()) 1.0f else 0.5f
+        binding.undoBtn.alpha = if (binding.pixelGrid.canUndo()) 1.0f else 0.5f
+        binding.redoBtn.alpha = if (binding.pixelGrid.canRedo()) 1.0f else 0.5f
+    }
+
+    /**
+     *注册ActivityResultLauncher来处理结果,选择图片/拍照
+     * 这个要在activity的onCreate中创建
+     */
+    private fun initSelectPicLaunch() {
+        selectImageLauncher = registerForActivityResult<Intent, ActivityResult>(
+            ActivityResultContracts.StartActivityForResult(),
+        ) { result: ActivityResult ->
+            if (result.resultCode == Activity.RESULT_OK && result.data != null) {
+                var imgFile: File? = null
+                if (selectOpenCamera) {
+                    val photo: Bitmap? = result.data!!.getParcelableExtra<Bitmap>("data")
+                    val img = FileUtil.getFileFromBitmap(this, photo)
+                    imgFile = img
+                } else {
+                    // 图片的Uri
+                    val imageUri = result.data!!.data
+                    imageUri?.let {
+                        val path = FileUtil.getFileAbsolutePath(this, it)
+                        imgFile = File(path)
+                        if (!FileSizeUtil.isSatisfyUpload(imgFile)) {
+                            val bitmap = BitmapUtil.getBitmapFormUri(this, it)
+                            imgFile = FileUtil.getFileFromBitmap(this, bitmap)
+                        }
+                        //resultBitmap = BitmapFactory.decodeFile(path)
+                    } ?: let {
+                        toast("图片有误")
+                        return@registerForActivityResult
+                    }
+                }
+                if (imgFile == null) {
+                    toast("没找到文件")
+                    return@registerForActivityResult
+                }
+
+                val pixelArray = BitmapToArrayConverter.processCameraPhoto(this, imgFile!!, rows, cols)
+                binding.pixelGrid.setPixelColors(pixelArray)
+
+                // this.onImageObtain(imgFile!!)
+            } else {
+                toast("没找到图片")
+            }
+        }
+    }
+
+
+    fun toast(msg: String?) {
+        Toast.makeText(this, "${msg}", Toast.LENGTH_SHORT).show()
+    }
+
+
+    /**
+     * 打开相机
+     */
+    protected fun openCamera() {
+        checkRequestPermission(getOpenCameraPermission(), "相机") { agreeList: List<String?>, isAllAgree: Boolean ->
+            if (!isAllAgree) {
+            }
+            if (agreeList.contains(Manifest.permission.CAMERA)) {
+                selectOpenCamera = true
+                val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+                selectImageLauncher?.launch(intent)
+            }
+        }
+    }
+
+
+    /**
+     * 开始图片选择
+     */
+    protected fun startImageCapture() {
+        checkRequestPermission(getReadWriteImagePermission(), "相册") { agreeList: List<String?>?, isAllAgree: Boolean ->
+            val intent = Intent(Intent.ACTION_PICK)
+            intent.setDataAndType(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image/*")
+            try {
+                selectOpenCamera = false
+                selectImageLauncher?.launch(intent)
+            } catch (e: Exception) {
+            }
+        }
+    }
+
+    /**
+     * 请求权限入口
+     * permissionSpec：权限说明，申请时可以展示在顶部弹框中
+     */
+    protected fun checkRequestPermission(permissions: Array<String>?, permissionSpec: String?, callback: OnRequestPermissionCallback) {
+        XXPermissions.with(this)
+            .unchecked() // 设置不触发错误检测机制（局部设置），全部设置了，避免报错
+            //.interceptor(PermissionInterceptor(permissionSpec)) // 权限使用说明的描述
+            .permission(permissions)
+            .request(
+                object : OnPermissionCallback {
+                    override fun onGranted(list: List<String>, isAllAgree: Boolean) {
+                        callback.onGranted(list, isAllAgree)
+                    }
+
+                    override fun onDenied(permissions: List<String>, doNotAskAgain: Boolean) {
+                        super.onDenied(permissions, doNotAskAgain)
+                        callback.onDenied(permissions, doNotAskAgain)
+                    }
+                },
+            )
     }
 
 }

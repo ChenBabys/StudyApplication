@@ -67,24 +67,24 @@
 
         <Button
             android:id="@+id/undoBtn"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:text="撤销"
             android:textSize="12sp" />
 
         <Button
             android:id="@+id/redoBtn"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
             android:text="重做"
             android:textSize="12sp" />
 
-        <Space
-            android:layout_width="0dp"
+        <Button
+            android:id="@+id/bitmapBtn"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="2" />
+            android:text="图片映射"
+            android:textSize="12sp" />
 
     </LinearLayout>
 

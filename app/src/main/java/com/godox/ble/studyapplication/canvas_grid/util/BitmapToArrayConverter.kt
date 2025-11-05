@@ -1,4 +1,4 @@
-package com.godox.ble.studyapplication.util
+package com.godox.ble.studyapplication.canvas_grid.util
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -7,6 +7,7 @@ import android.os.Build
 import android.view.Surface
 import android.view.WindowManager
 import androidx.exifinterface.media.ExifInterface
+import com.godox.ble.studyapplication.util.BitmapUtils
 import java.io.File
 
 object BitmapToArrayConverter {
@@ -256,7 +257,7 @@ object BitmapToArrayConverter {
         val finalRotation = calculateFinalRotation(rotation, exifRotation)
 
         val bitmap = BitmapUtils.fileToBitmapCompressed(photoFile, 1024)
-        return BitmapToArrayConverter.convertBitmapToColorArray(bitmap!!, frameWidth, frameHeight, finalRotation)
+        return convertBitmapToColorArray(bitmap!!, frameWidth, frameHeight, finalRotation)
     }
 
 }

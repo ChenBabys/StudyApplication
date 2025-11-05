@@ -3,6 +3,7 @@ package com.godox.ble.studyapplication.canvas_grid.manager
 import android.content.Context
 import android.graphics.Color
 import com.godox.ble.studyapplication.canvas_grid.util.BitmapBarrameGenerator
+import com.godox.ble.studyapplication.canvas_grid.util.FullScreenCharGenerator
 
 /**
  * Author: ChenBabys
@@ -11,7 +12,7 @@ import com.godox.ble.studyapplication.canvas_grid.util.BitmapBarrameGenerator
  */
 class SimpleBarrameManager(private val context: Context) {
 
-    private val generator = BitmapBarrameGenerator(context)
+    private val generator = FullScreenCharGenerator(context)
     private var currentFrames: List<Array<Array<IntArray>>> = emptyList()
     private var gridSize = 12
 
@@ -26,7 +27,7 @@ class SimpleBarrameManager(private val context: Context) {
      * 生成弹幕帧序列
      */
     fun generateFrames(text: String): List<Array<Array<IntArray>>> {
-        currentFrames = generator.textToFrames(
+        currentFrames = generator.textToFullScreenFrames(
             text = text,
             gridSize = gridSize,
             textColor = Color.WHITE,

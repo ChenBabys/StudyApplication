@@ -35,7 +35,7 @@ import com.godox.ble.studyapplication.canvas_grid.manager.SimpleBarrameManager
 import com.godox.ble.studyapplication.canvas_grid.util.FrameRecordHelper
 import com.godox.ble.studyapplication.databinding.ActivityCanvasGridRgbBinding
 import com.godox.ble.studyapplication.impl.OnRequestPermissionCallback
-import com.godox.ble.studyapplication.util.BitmapToArrayConverter
+import com.godox.ble.studyapplication.canvas_grid.util.BitmapToArrayConverter
 import com.godox.ble.studyapplication.util.BitmapUtil
 import com.godox.ble.studyapplication.util.FileSizeUtil
 import com.godox.ble.studyapplication.util.FileUtil
@@ -64,8 +64,8 @@ class CanvasGridRgbActivity : AppCompatActivity() {
     private var currentColor = Color.BLACK
     private var showBorders = true
 
-    private val rows = 120
-    private val cols = 120
+    private val rows = 12
+    private val cols = 12
 
     private lateinit var flashManager: FlashEffectManager
     private lateinit var breathManager: BreathEffectManager

@@ -315,6 +315,55 @@ class ChunkedPixelGridView @JvmOverloads constructor(
         invalidate()
     }
 
+    /**
+     * 设置单个像素颜色
+     */
+    override fun setPixelColor(row: Int, col: Int, color: Int) {
+        if (row in 0 until rows && col in 0 until cols) {
+            val index = row * cols + col
+            pixelColors[index] = color
+            invalidate()
+        }
+    }
+
+    /**
+     * 获取单个像素颜色
+     */
+    override fun getPixelColor(row: Int, col: Int): Int {
+        return if (row in 0 until rows && col in 0 until cols) {
+            val index = row * cols + col
+            pixelColors[index]
+        } else {
+            Color.WHITE
+        }
+    }
+
+    override fun getColFromX(x: Float): Int {
+        if (cellSize <= 0f) return -1
+        val col = (x / cellSize).toInt()
+        return if (col in 0 until cols) col else -1
+    }
+
+    override fun getRowFromY(y: Float): Int {
+        if (cellSize <= 0f) return -1
+        val row = (y / cellSize).toInt()
+        return if (row in 0 until rows) row else -1
+    }
+
+    /**
+     * 获取单元格宽度
+     */
+    override fun getCellWidth(): Float {
+        return cellSize
+    }
+
+    /**
+     * 获取单元格高度
+     */
+    override fun getCellHeight(): Float {
+        return cellSize
+    }
+
     override fun clearPixelGrid() {
         savePixelState()
         pixelColors.fill(Color.WHITE)

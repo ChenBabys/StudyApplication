@@ -203,6 +203,10 @@ class GLPixelGridView @JvmOverloads constructor(
     // )
     /**
      * 改为y轴向下
+     * 左下 (纹理坐标：Y=1在底部)
+     * 左上 (纹理坐标：Y=0在顶部)
+     * 右上 (纹理坐标：Y=0在顶部)
+     * 右下 (纹理坐标：Y=1在底部)
      */
     private val texCoords = floatArrayOf(
         0.0f, 1.0f,  // 左下 (注意：OpenGL纹理坐标Y轴向下)
@@ -597,6 +601,79 @@ class GLPixelGridView @JvmOverloads constructor(
         }
         needsTextureUpdate = true
         requestRender()
+    }
+
+    /**
+     * 设置单个像素颜色
+     */
+    override fun setPixelColor(row: Int, col: Int, color: Int) {
+        if (row in 0 until rows && col in 0 until cols) {
+            val index = row * cols + col
+            pixelColors[index] = color
+            requestRender()
+        }
+    }
+
+    /**
+     * 获取单个像素颜色
+     */
+    override fun getPixelColor(row: Int, col: Int): Int {
+        return if (row in 0 until rows && col in 0 until cols) {
+            val index = row * cols + col
+            pixelColors[index]
+        } else {
+            Color.WHITE
+        }
+    }
+
+    /**
+     * 根据Y坐标获取行索引
+     * OpenGL纹理坐标：Y=0在顶部，Y=1在底部
+     * Android触摸坐标：Y=0在顶部，Y=height在底部
+     * 所以需要反转Y轴
+     */
+    override fun getRowFromY(y: Float): Int {
+        if (viewportHeight == 0) return -1
+
+        // 需要反转Y轴
+        val normalizedY = 1.0f - (y / viewportHeight)
+        val row = (normalizedY * rows).toInt()
+
+        return if (row in 0 until rows) row else -1
+    }
+
+    /**
+     * 根据X坐标获取列索引
+     */
+    override fun getColFromX(x: Float): Int {
+        if (viewportWidth == 0) return -1
+
+        val normalizedX = x / viewportWidth
+        val col = (normalizedX * cols).toInt()
+
+        return if (col in 0 until cols) col else -1
+    }
+
+    /**
+     * 获取单元格宽度（基于视口）
+     */
+    override fun getCellWidth(): Float {
+        return if (viewportWidth > 0 && cols > 0) {
+            viewportWidth.toFloat() / cols
+        } else {
+            0f
+        }
+    }
+
+    /**
+     * 获取单元格高度（基于视口）
+     */
+    override fun getCellHeight(): Float {
+        return if (viewportHeight > 0 && rows > 0) {
+            viewportHeight.toFloat() / rows
+        } else {
+            0f
+        }
     }
 
     override fun clearPixelGrid() {

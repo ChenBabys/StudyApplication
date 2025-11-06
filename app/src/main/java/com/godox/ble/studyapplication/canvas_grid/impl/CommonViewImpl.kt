@@ -10,6 +10,12 @@ interface CommonViewImpl {
     fun getCols(): Int
     fun getPixelColors(): Array<Array<IntArray>>
     fun setPixelColors(colors: Array<Array<IntArray>>)
+    fun setPixelColor(row: Int, col: Int, color: Int)
+    fun getPixelColor(row: Int, col: Int): Int
+    fun getColFromX(x: Float): Int
+    fun getRowFromY(y: Float): Int
+    fun getCellWidth(): Float
+    fun getCellHeight(): Float
     fun clearPixelGrid()
     fun savePixelState()
 }

@@ -12,6 +12,7 @@ import android.view.View
  * Date: 2025/10/20
  * Description: 单个格子
  */
+@Deprecated("")
 class PixelView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,

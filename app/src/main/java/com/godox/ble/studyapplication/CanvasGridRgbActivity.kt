@@ -11,6 +11,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.view.KeyEvent
+import android.view.View
 import android.widget.EditText
 import android.widget.SeekBar
 import android.widget.Toast
@@ -125,6 +126,14 @@ class CanvasGridRgbActivity : AppCompatActivity() {
                         updateUndoRedoButtons()
                     }
                 }
+
+                override fun onPixelsMoved() {
+
+                }
+
+                override fun onSelectionChanged(hasSelection: Boolean) {
+
+                }
             }
         )
 
@@ -195,6 +204,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         binding.stopEffectBtn.setOnClickListener {
             flashManager.stopFlash()
             breathManager.stopBreath()
+            clearSelection()
         }
 
         binding.flashBtn.setOnClickListener {
@@ -247,6 +257,10 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             showSimpleInputDialog()
         }
 
+        binding.boxFrameBtn.setOnClickListener {
+            toggleSelectionMode()
+        }
+
         //*********************************其他通用配置******************************//
 
         val colorChangeListener = object : SeekBar.OnSeekBarChangeListener {
@@ -294,6 +308,17 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         binding.exportBtn.setOnClickListener { exportArray() }
         binding.importBtn.setOnClickListener { importArray() }
         binding.gifBtn.setOnClickListener { exportGif() }
+    }
+
+    // 切换选择模式
+    fun toggleSelectionMode() {
+        val isSelectionMode = !binding.pixelGrid.isInSelectionMode()
+        binding.pixelGrid.setSelectionMode(isSelectionMode)
+    }
+
+    // 清除选择
+    fun clearSelection() {
+        binding.pixelGrid.clearSelection()
     }
 
     private fun startExportProgressMonitor() {

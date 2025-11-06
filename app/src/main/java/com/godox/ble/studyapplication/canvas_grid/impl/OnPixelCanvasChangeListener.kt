@@ -7,4 +7,6 @@ package com.godox.ble.studyapplication.canvas_grid.impl
  */
 interface OnPixelCanvasChangeListener : CommonStateImpl {
     fun onHistoryChanged(undoAvailable: Boolean, redoAvailable: Boolean)
+    fun onPixelsMoved()  // 像素移动完成回调
+    fun onSelectionChanged(hasSelection: Boolean)  // 选择状态变化
 }

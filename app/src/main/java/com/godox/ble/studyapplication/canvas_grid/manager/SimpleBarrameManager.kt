@@ -2,8 +2,10 @@ package com.godox.ble.studyapplication.canvas_grid.manager
 
 import android.content.Context
 import android.graphics.Color
-import com.godox.ble.studyapplication.canvas_grid.util.BitmapBarrameGenerator
 import com.godox.ble.studyapplication.canvas_grid.util.FullScreenCharGenerator
+import com.godox.ble.studyapplication.canvas_grid.util.FullScreenCharGenerator1
+import com.godox.ble.studyapplication.canvas_grid.util.FullScreenCharGenerator2
+import com.godox.ble.studyapplication.canvas_grid.util.SVGCharGenerator
 
 /**
  * Author: ChenBabys

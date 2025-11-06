@@ -14,6 +14,7 @@ import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
  * Date: 2025/10/20
  * Description: 绘制所有格子，并且管理touch事件,这种方式是viewGroup包裹着每个格子View,稍微有点消耗性能，若是只有50*50以下的格子需求，那么可以使用，更多则用另一个
  */
+@Deprecated("")
 class PixelGridView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -28,6 +29,7 @@ class PixelGridView @JvmOverloads constructor(
     private var cols = 12
     private val pixelViews = mutableListOf<PixelView>()
     private var pixelChangeListener: OnPixelChangeListener? = null
+    private var cellSize =0
 
     init {
         setupGrid()
@@ -63,7 +65,7 @@ class PixelGridView @JvmOverloads constructor(
 
         // 确保网格是正方形的
         val size = minOf(widthSize, heightSize)
-        val cellSize = size / maxOf(rows, cols)
+        cellSize = size / maxOf(rows, cols)
 
         // 测量所有子视图
         for (child in getChildren()) {
@@ -78,7 +80,7 @@ class PixelGridView @JvmOverloads constructor(
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val width = r - l
         val height = b - t
-        val cellSize = minOf(width, height) / maxOf(rows, cols)
+        cellSize = minOf(width, height) / maxOf(rows, cols)
 
         for (i in 0 until rows) {
             for (j in 0 until cols) {
@@ -211,6 +213,54 @@ class PixelGridView @JvmOverloads constructor(
                 }
             }
         }
+    }
+
+    /**
+     * 设置单个像素颜色
+     */
+    override fun setPixelColor(row: Int, col: Int, color: Int) {
+        if (row in 0 until rows && col in 0 until cols) {
+            val index = row * cols + col
+            pixelViews[index].setColor(color)
+        }
+    }
+
+    /**
+     * 获取单个像素颜色
+     */
+    override fun getPixelColor(row: Int, col: Int): Int {
+        return if (row in 0 until rows && col in 0 until cols) {
+            val index = row * cols + col
+            pixelViews[index].getColor()
+        } else {
+            Color.WHITE
+        }
+    }
+
+    override fun getColFromX(x: Float): Int {
+        if (cellSize <= 0f) return -1
+        val col = (x / cellSize).toInt()
+        return if (col in 0 until cols) col else -1
+    }
+
+    override fun getRowFromY(y: Float): Int {
+        if (cellSize <= 0f) return -1
+        val row = (y / cellSize).toInt()
+        return if (row in 0 until rows) row else -1
+    }
+
+    /**
+     * 获取单元格宽度
+     */
+    override fun getCellWidth(): Float {
+        return cellSize.toFloat()
+    }
+
+    /**
+     * 获取单元格高度
+     */
+    override fun getCellHeight(): Float {
+        return cellSize.toFloat()
     }
 
     override fun clearPixelGrid() {

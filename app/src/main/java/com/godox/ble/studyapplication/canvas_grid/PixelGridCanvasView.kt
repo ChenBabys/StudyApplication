@@ -16,13 +16,28 @@ import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.PixelCanvasViewImpl
 import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.GLPixelGridView
+import com.godox.ble.studyapplication.canvas_grid.modeByOther.PixelGridView
+import com.godox.ble.studyapplication.canvas_grid.modeByOther.TexturePixelGridView
 import java.util.Stack
+import kotlin.math.max
+import kotlin.math.min
 
 /**
  * Author: ChenBabys
  * Date: 2025/10/30
  * Description: 可以绘制、编辑的格子布局
  * GLPixelGridView和TexturePixelGridView以及PixelGridView都可以用
+ *
+ * 一些注意点：
+ * setWillNotDraw(true)：告诉系统这个View不需要调用onDraw()，可以优化性能
+ * setWillNotDraw(false)：告诉系统需要调用onDraw()进行自定义绘制
+ * 另：ViewGroup默认行为：ViewGroup默认不会调用onDraw()，但会调用dispatchDraw()
+ *
+ * 使用dispatchDraw而不是onDraw，可以自定义绘制顺序了
+ * dispatchDraw在子View绘制之后调用，
+ *
+ * 若在onDraw绘制：这个绘制会直接绘制在ViewGroup层面。会比pixelGridView还下层
+ *
  */
 class PixelGridCanvasView @JvmOverloads constructor(
     context: Context,
@@ -40,12 +55,23 @@ class PixelGridCanvasView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeWidth = 3f
         pathEffect = DashPathEffect(floatArrayOf(10f, 5f), 0f) // 虚线效果
+        isAntiAlias = true
+        alpha = 255
     }
 
     private val selectionFillPaint = Paint().apply {
-        color = Color.argb(50, 255, 255, 0) // 半透明黄色填充
+        color = Color.argb(80, 255, 255, 0) // 半透明黄色填充
         style = Paint.Style.FILL
+        isAntiAlias = true
     }
+
+    // 添加拖拽时的临时绘制
+    private val dragPaint = Paint().apply {
+        color = Color.argb(120, 255, 255, 0)  // 拖拽时的半透明效果
+        style = Paint.Style.FILL
+        isAntiAlias = true
+    }
+
 
     // 撤销和重做栈
     private val undoStack = Stack<Array<Array<IntArray>>>()
@@ -56,10 +82,15 @@ class PixelGridCanvasView @JvmOverloads constructor(
     // 选择模式
     private var isSelectionMode = false
     private var selectedPixels: Array<Array<IntArray>>? = null
+    private var isHandlingSelection = false
 
     init {
+        // 尝试关闭硬件加速
+        // setLayerType(LAYER_TYPE_SOFTWARE, null)
+
         // 让ViewGroup调用onDraw
-        setWillNotDraw(false)
+        // 但使用 dispatchDraw 时，setWillNotDraw(false) 是多余的
+        //setWillNotDraw(false)
 
         pixelGridView.setRowAndCols(12, 12)
         pixelGridView.setTouchDrawEnable(true)
@@ -73,94 +104,161 @@ class PixelGridCanvasView @JvmOverloads constructor(
             }
         })
 
-        // 设置触摸监听来处理选择
-        setupTouchListener()
-
         // 添加到父布局
         addView(pixelGridView)
     }
 
     /**
-     * 设置触摸监听
+     * 分发事件
      */
-    @SuppressLint("ClickableViewAccessibility")
-    private fun setupTouchListener() {
-        pixelGridView.setOnTouchListener { _, event ->
-            if (!isSelectionMode) return@setOnTouchListener false
-
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (isSelectionMode) {
             val row = pixelGridView.getRowFromY(event.y)
             val col = pixelGridView.getColFromX(event.x)
 
+            // 确保坐标在有效范围内
+            val isValidPosition = row in 0 until getRow() && col in 0 until getCols()
+
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    if (selectionManager.hasSelection() && isInSelection(row, col)) {
-                        // 在选区内开始拖动
-                        selectionManager.startDrag(row, col)
-                    } else {
-                        // 开始新的选择
-                        selectionManager.startSelection(row, col)
-                        selectedPixels = null
+                    if (isValidPosition) {
+                        if (selectionManager.hasSelection() && isInSelection(row, col)) {
+                            // 在选区内开始拖动
+                            selectionManager.startDrag(row, col)
+                        } else {
+                            // 开始新的选择
+                            selectionManager.startSelection(row, col)
+                            selectedPixels = null
+                        }
+                        invalidate()
+                        //pixelGridView.invalidateSelf()
+                        return true
                     }
-                    invalidate()
-                    return@setOnTouchListener true
                 }
 
                 MotionEvent.ACTION_MOVE -> {
-                    if (selectionManager.isSelecting) {
-                        // 更新选择区域
-                        selectionManager.updateSelection(row, col)
-                        invalidate()
-                    } else if (selectionManager.isDragging) {
-                        // 更新拖动位置
-                        handleDragMove(row, col)
-                        invalidate()
+                    if (isValidPosition) {
+                        if (selectionManager.isSelecting) {
+                            // 更新选择区域
+                            selectionManager.updateSelection(row, col)
+                            // 立即重绘，确保跟手
+                            postInvalidateOnAnimation() // 使用这个实现更流畅的动画
+                            //pixelGridView.invalidateSelf()
+                        } else if (selectionManager.isDragging) {
+                            // 更新拖动位置
+                            handleDragMove(row, col)
+                            // 立即重绘
+                            postInvalidateOnAnimation()
+                            //pixelGridView.invalidateSelf()
+                        }
+                        return true
                     }
-                    return@setOnTouchListener true
                 }
 
 
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    if (selectionManager.isSelecting) {
-                        // 结束选择
-                        selectionManager.endSelection()
-                        selectedPixels = selectionManager.getSelectedPixels(getPixelColors())
-                        invalidate()
-                    } else if (selectionManager.isDragging) {
-                        // 结束拖动
-                        handleDragEnd(row, col)
-                        selectionManager.clear()
-                        selectedPixels = null
-                        invalidate()
+                    when {
+                        selectionManager.isSelecting && isValidPosition -> {
+                            // 结束选择
+                            selectionManager.endSelection()
+                            selectedPixels = selectionManager.getSelectedPixels(getPixelColors())
+                            isHandlingSelection = false
+                            // 立即重绘
+                            postInvalidateOnAnimation()
+                            //pixelGridView.invalidateSelf()
+                            return true
+                        }
+
+                        selectionManager.isDragging && isValidPosition -> {
+                            // 结束拖动
+                            handleDragEnd(row, col)
+                            selectionManager.clear()
+                            selectedPixels = null
+                            isHandlingSelection = false
+                            // 立即重绘
+                            postInvalidateOnAnimation()
+                            //pixelGridView.invalidateSelf()
+                            return true
+                        }
+
+                        selectionManager.isSelecting -> {
+                            // 如果移动过程中超出边界，也结束选择
+                            selectionManager.endSelection()
+                            if (selectionManager.hasSelection()) {
+                                selectedPixels = selectionManager.getSelectedPixels(getPixelColors())
+                            }
+                            isHandlingSelection = false
+                            // 立即重绘
+                            postInvalidateOnAnimation()
+                            //pixelGridView.invalidateSelf()
+                            return true
+                        }
                     }
-                    return@setOnTouchListener true
                 }
             }
-            false
         }
+
+        return super.dispatchTouchEvent(event)
     }
 
     /**
      * 检查是否在选区内
      */
+//    private fun isInSelection(row: Int, col: Int): Boolean {
+//        return row in selectionManager.startRow..selectionManager.endRow &&
+//                col in selectionManager.startCol..selectionManager.endCol
+//    }
+
+    /**
+     * 检查是否在选区内（支持任意方向的框选）
+     */
     private fun isInSelection(row: Int, col: Int): Boolean {
-        return row in selectionManager.startRow..selectionManager.endRow &&
-                col in selectionManager.startCol..selectionManager.endCol
+        val startRow = min(selectionManager.startRow, selectionManager.endRow)
+        val endRow = max(selectionManager.startRow, selectionManager.endRow)
+        val startCol = min(selectionManager.startCol, selectionManager.endCol)
+        val endCol = max(selectionManager.startCol, selectionManager.endCol)
+
+        return row in startRow..endRow && col in startCol..endCol
     }
+
 
     /**
      * 处理拖动移动
      */
     private fun handleDragMove(row: Int, col: Int) {
         // 计算新的选择区域位置
+//        val newStartRow = row - selectionManager.dragOffsetY
+//        val newStartCol = col - selectionManager.dragOffsetX
+//        val rows = selectionManager.endRow - selectionManager.startRow
+//        val cols = selectionManager.endCol - selectionManager.startCol
+//
+//        selectionManager.startRow = newStartRow
+//        selectionManager.startCol = newStartCol
+//        selectionManager.endRow = newStartRow + rows
+//        selectionManager.endCol = newStartCol + cols
+
+
+        // 计算新的选择区域位置
         val newStartRow = row - selectionManager.dragOffsetY
         val newStartCol = col - selectionManager.dragOffsetX
-        val rows = selectionManager.endRow - selectionManager.startRow
-        val cols = selectionManager.endCol - selectionManager.startCol
 
+        // 获取原选择区域尺寸
+        val startRow = min(selectionManager.startRow, selectionManager.endRow)
+        val endRow = max(selectionManager.startRow, selectionManager.endRow)
+        val startCol = min(selectionManager.startCol, selectionManager.endCol)
+        val endCol = max(selectionManager.startCol, selectionManager.endCol)
+
+        val rows = endRow - startRow
+        val cols = endCol - startCol
+
+        // 更新选择区域位置（不限制在格子边沿）
         selectionManager.startRow = newStartRow
         selectionManager.startCol = newStartCol
         selectionManager.endRow = newStartRow + rows
         selectionManager.endCol = newStartCol + cols
+
+
+        Log.d(TAG, "Drag moving: ($newStartRow, $newStartCol) to (${newStartRow + rows}, ${newStartCol + cols})")
     }
 
     /**
@@ -173,6 +271,12 @@ class PixelGridCanvasView @JvmOverloads constructor(
         val newStartCol = col - selectionManager.dragOffsetX
         val selected = selectedPixels ?: return
 
+        // 获取原选择区域边界
+//        val originalStartRow = min(selectionManager.originalStartRow, selectionManager.originalEndRow)
+//        val originalEndRow = max(selectionManager.originalStartRow, selectionManager.originalEndRow)
+//        val originalStartCol = min(selectionManager.originalStartCol, selectionManager.originalEndCol)
+//        val originalEndCol = max(selectionManager.originalStartCol, selectionManager.originalEndCol)
+//
         // 清除原区域
         clearSelectionArea()
 
@@ -224,21 +328,10 @@ class PixelGridCanvasView @JvmOverloads constructor(
      */
     private fun clearSelectionArea() {
         for (r in selectionManager.startRow..selectionManager.endRow) {
-            if (r !in 0 until getRow()) {
-                Log.w(TAG, "Clear row out of bounds: $r")
-                continue
-            }
-
             for (c in selectionManager.startCol..selectionManager.endCol) {
-                if (c !in 0 until getCols()) {
-                    Log.w(TAG, "Clear col out of bounds: $c")
-                    continue
-                }
-
-
-               // if (r in 0 until getRow() && c in 0 until getCols()) {
+                if (r in 0 until getRow() && c in 0 until getCols()) {
                     pixelGridView.setPixelColor(r, c, Color.TRANSPARENT)
-                // }
+                }
             }
         }
     }
@@ -263,13 +356,51 @@ class PixelGridCanvasView @JvmOverloads constructor(
         //   }
     }
 
-    override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
+    /**
+     * 这边只负责绘制背景即可，但目前pixelView是覆盖全部的，所以估计绘制不了什么背景了
+     * 这个绘制会直接绘制在ViewGroup层面。会比pixelGridView还下层
+     */
+    // override fun onDraw(canvas: Canvas) {
+    //     super.onDraw(canvas)
+    // }
 
-        // 绘制选择框
+    /**
+     * 使用dispatchDraw而不是onDraw，可以自定义绘制顺序了
+     * dispatchDraw在子View绘制之后调用
+     */
+    override fun dispatchDraw(canvas: Canvas) {
+        // 先绘制所有子View（包括pixelGridView）
+        super.dispatchDraw(canvas)
+        // 然后在最顶层绘制选择框
         if (selectionManager.hasSelection()) {
             drawSelection(canvas)
         }
+    }
+
+    /**
+     * 设置选择模式
+     */
+    fun setSelectionMode(enabled: Boolean) {
+        isSelectionMode = enabled
+
+        // 在选择模式下完全禁用GLPixelGridView的触摸处理
+        // pixelGridView.isEnabled = !enabled
+        pixelGridView.setTouchDrawEnable(!enabled)
+
+        if (!enabled) {
+            selectionManager.clear()
+            selectedPixels = null
+            // invalidate()
+        }
+        // 强制重绘以显示/隐藏选择框
+        postInvalidateOnAnimation()
+    }
+
+    /**
+     * 是否在选择模式
+     */
+    fun isInSelectionMode(): Boolean {
+        return isSelectionMode
     }
 
     /**
@@ -292,30 +423,18 @@ class PixelGridCanvasView @JvmOverloads constructor(
         val right = (bounds.right + 1) * cellWidth
         val bottom = (bounds.bottom + 1) * cellHeight
 
+        val fillPaint = if (selectionManager.isDragging) dragPaint else selectionFillPaint
         // 绘制半透明填充
-        canvas.drawRect(left, top, right, bottom, selectionFillPaint)
+        canvas.drawRect(left, top, right, bottom, fillPaint)
 
         // 绘制虚线边框
         canvas.drawRect(left, top, right, bottom, selectionPaint)
-    }
 
-    /**
-     * 设置选择模式
-     */
-    fun setSelectionMode(enabled: Boolean) {
-        isSelectionMode = enabled
-        if (!enabled) {
-            selectionManager.clear()
-            selectedPixels = null
-            invalidate()
-        }
-    }
 
-    /**
-     * 是否在选择模式
-     */
-    fun isInSelectionMode(): Boolean {
-        return isSelectionMode
+        // 绘制角标（增强视觉效果）,四个角要好看些
+        drawSelectionCorners(canvas, left, top, right, bottom)
+
+        Log.d(TAG, "绘制选框完成 drawing selection at: ($left, $top, $right, $bottom)")
     }
 
     /**
@@ -326,6 +445,32 @@ class PixelGridCanvasView @JvmOverloads constructor(
         selectedPixels = null
         invalidate()
     }
+
+    /**
+     * 绘制选择框角标
+     */
+    private fun drawSelectionCorners(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
+        val cornerPaint = Paint().apply {
+            color = Color.YELLOW
+            style = Paint.Style.FILL
+            isAntiAlias = true
+        }
+
+        val cornerSize = 12f
+        // 四个角
+        canvas.drawRect(left - 2, top - 2, left + cornerSize, top + 2, cornerPaint) // 左上横
+        canvas.drawRect(left - 2, top - 2, left + 2, top + cornerSize, cornerPaint) // 左上竖
+
+        canvas.drawRect(right - cornerSize, top - 2, right + 2, top + 2, cornerPaint) // 右上横
+        canvas.drawRect(right - 2, top - 2, right + 2, top + cornerSize, cornerPaint) // 右上竖
+
+        canvas.drawRect(left - 2, bottom - 2, left + cornerSize, bottom + 2, cornerPaint) // 左下横
+        canvas.drawRect(left - 2, bottom - cornerSize, left + 2, bottom + 2, cornerPaint) // 左下竖
+
+        canvas.drawRect(right - cornerSize, bottom - 2, right + 2, bottom + 2, cornerPaint) // 右下横
+        canvas.drawRect(right - 2, bottom - cornerSize, right + 2, bottom + 2, cornerPaint) // 右下竖
+    }
+
 
     /**
      * 获取选择区域像素

@@ -568,6 +568,14 @@ class GLPixelGridView @JvmOverloads constructor(
         )
     }
 
+    /**
+     * 刷新自己
+     * 不要用[invalidate]
+     */
+    fun invalidateSelf() {
+        requestRender()
+    }
+
     override fun getRow(): Int {
         return rows
     }
@@ -635,8 +643,13 @@ class GLPixelGridView @JvmOverloads constructor(
     override fun getRowFromY(y: Float): Int {
         if (viewportHeight == 0) return -1
 
-        // 需要反转Y轴
-        val normalizedY = 1.0f - (y / viewportHeight)
+        // 需要反转Y轴？
+        // val normalizedY = 1.0f - (y / viewportHeight)
+
+        // 应该是这里面touch时翻转了，这里不再需要翻转了
+
+        // 这里给外用的不需要翻转，TODO 这个待确定，目前是不翻转外部使用时对的
+        val normalizedY = y / viewportHeight
         val row = (normalizedY * rows).toInt()
 
         return if (row in 0 until rows) row else -1

@@ -96,7 +96,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
     private var originalSelectionPixels: Array<Array<IntArray>>? = null
     private var originalSelectionBounds: Rect? = null
     private var previousDragBounds: Rect? = null
-
+    private var isOriginalBounds = false
 
     init {
         // 让ViewGroup调用onDraw
@@ -146,6 +146,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
                             // 保存原始选择区域和像素
                             originalSelectionBounds = selectionManager.getSelectionBounds()
                             originalSelectionPixels = selectionManager.getSelectedPixels(getPixelColors())
+                            isOriginalBounds = true
                             previousDragBounds = null
                             Log.d(TAG, "Drag started - mode: $dragMode, bounds: $originalSelectionBounds")
                             selectedPixels = null
@@ -285,7 +286,9 @@ class PixelGridCanvasView @JvmOverloads constructor(
     ) {
         //  恢复原位置像素（确保原位置内容不变）
         //  restoreOriginalPixels(originalBounds)
-        clearPreviousDragPosition()
+        if (!isOriginalBounds) {
+            clearPreviousDragPosition()
+        }
 
         //  在新位置绘制像素（不透明，立即显示）
         for (r in selected.indices) {
@@ -315,6 +318,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
         //      newStartRow + selected.size - 1
         //  )
         previousDragBounds = selectionManager.getSelectionBounds()
+        isOriginalBounds = false
     }
 
     /**

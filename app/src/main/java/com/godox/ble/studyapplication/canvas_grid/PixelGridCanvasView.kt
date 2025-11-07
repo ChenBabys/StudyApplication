@@ -16,6 +16,7 @@ import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.PixelCanvasViewImpl
 import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.GLPixelGridView
+import com.godox.ble.studyapplication.canvas_grid.util.deepCopy
 import com.godox.ble.studyapplication.canvas_grid.util.flipHorizontal
 import com.godox.ble.studyapplication.canvas_grid.util.flipVertical
 import com.godox.ble.studyapplication.canvas_grid.util.rotateClockwise
@@ -52,7 +53,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
     private val selectionManager = SelectionManager()
 
     // 空白时颜色
-    private var emptyCanvasColor = Color.WHITE
+    private var backgroundColor = Color.WHITE
 
     // 选择框绘制相关
     private val selectionPaint = Paint().apply {
@@ -94,6 +95,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
     private var dragMode = DragMode.COPY
     private var originalSelectionPixels: Array<Array<IntArray>>? = null
     private var originalSelectionBounds: Rect? = null
+    private var previousDragBounds: Rect? = null
 
 
     init {
@@ -128,12 +130,24 @@ class PixelGridCanvasView @JvmOverloads constructor(
 
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
+                    // 检查是否是双击取消选择
+                    if (isDoubleTap() && selectionManager.hasSelection()) {
+                        clearSelection()
+                        return true
+                    }
+
                     if (isValidPosition) {
                         if (selectionManager.hasSelection() && isInSelection(row, col)) {
-                            handleDragStart(row, col)
+                            // 在选区内开始拖动
+                            selectionManager.startDrag(row, col)
                         } else {
                             // 开始新的选择
                             selectionManager.startSelection(row, col)
+                            // 保存原始选择区域和像素
+                            originalSelectionBounds = selectionManager.getSelectionBounds()
+                            originalSelectionPixels = selectionManager.getSelectedPixels(getPixelColors())
+                            previousDragBounds = null
+                            Log.d(TAG, "Drag started - mode: $dragMode, bounds: $originalSelectionBounds")
                             selectedPixels = null
                         }
                         requestSelfInvalidate()
@@ -150,7 +164,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
                             requestSelfInvalidate()
                         } else if (selectionManager.isDragging) {
                             // 更新拖动位置
-                            handleDragMove(row, col)
+                            handleDragMoveImmediate(row, col)
                             requestSelfInvalidate()
                         }
                         return true
@@ -161,8 +175,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     when {
                         selectionManager.isSelecting && isValidPosition -> {
-                            // 结束选择
-                            selectionManager.endSelection()
+                            selectionManager.endSelection() // 结束选择
                             selectedPixels = selectionManager.getSelectedPixels(getPixelColors())
                             isHandlingSelection = false
                             requestSelfInvalidate()
@@ -170,10 +183,10 @@ class PixelGridCanvasView @JvmOverloads constructor(
                         }
 
                         selectionManager.isDragging && isValidPosition -> {
-                            // 结束拖动
-                            handleDragEnd(row, col)
-                            selectionManager.clear()
-                            selectedPixels = null
+                            // 拖拽结束，保持选择状态
+                            handleDragEndImmediate(row, col)
+                            // 不清理选择状态，保持框选
+                            selectionManager.isDragging = false
                             isHandlingSelection = false
                             requestSelfInvalidate()
                             return true
@@ -182,9 +195,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
                         selectionManager.isSelecting -> {
                             // 如果移动过程中超出边界，也结束选择
                             selectionManager.endSelection()
-                            if (selectionManager.hasSelection()) {
-                                selectedPixels = selectionManager.getSelectedPixels(getPixelColors())
-                            }
+                            selectedPixels = selectionManager.getSelectedPixels(getPixelColors())
                             isHandlingSelection = false
                             requestSelfInvalidate()
                             return true
@@ -218,25 +229,9 @@ class PixelGridCanvasView @JvmOverloads constructor(
     }
 
     /**
-     * 处理拖动开始 - 保存原始选择区域
-     */
-    private fun handleDragStart(row: Int, col: Int) {
-        // 在选区内开始拖动
-        selectionManager.startDrag(row, col)
-
-        if (selectionManager.hasSelection()) {
-            // 保存原始选择区域和像素
-            originalSelectionBounds = selectionManager.getSelectionBounds()
-            originalSelectionPixels = selectionManager.getSelectedPixels(getPixelColors())
-
-            Log.d(TAG, "Drag started - mode: $dragMode, bounds: $originalSelectionBounds")
-        }
-    }
-
-    /**
      * 处理拖动移动
      */
-    private fun handleDragMove(row: Int, col: Int) {
+    private fun handleDragMoveImmediate(row: Int, col: Int) {
         // 计算新的选择区域位置
         val newStartRow = row - selectionManager.dragOffsetY
         val newStartCol = col - selectionManager.dragOffsetX
@@ -256,195 +251,94 @@ class PixelGridCanvasView @JvmOverloads constructor(
         selectionManager.endRow = newStartRow + rows
         selectionManager.endCol = newStartCol + cols
 
-        // 实时预览效果
-        showDragPreview(newStartRow, newStartCol)
+        // 立即应用拖拽效果
+        applyDragImmediate(newStartRow, newStartCol)
 
-        Log.d(TAG, "Drag moving: ($newStartRow, $newStartCol) to (${newStartRow + rows}, ${newStartCol + cols})")
+        Log.d(TAG, "Drag moving immediate : ($newStartRow, $newStartCol) to (${newStartRow + rows}, ${newStartCol + cols})")
     }
 
     /**
-     * 处理拖动结束
+     * 立即应用拖拽效果
      */
-    private fun handleDragEnd(row: Int, col: Int) {
-        savePixelState()
-
-        val newStartRow = row - selectionManager.dragOffsetY
-        val newStartCol = col - selectionManager.dragOffsetX
+    private fun applyDragImmediate(newStartRow: Int, newStartCol: Int) {
         val selected = selectedPixels ?: return
         val originalBounds = originalSelectionBounds ?: return
 
         when (dragMode) {
             DragMode.COPY -> {
-                handleCopyOperation(newStartRow, newStartCol, selected)
+                applyCopyImmediate(newStartRow, newStartCol, selected, originalBounds)
             }
 
             DragMode.MOVE -> {
-                handleMoveOperation(newStartRow, newStartCol, selected, originalBounds)
-            }
-        }
-
-        // 清除原区域
-        clearSelectionArea()
-
-        // 在新位置绘制选中的像素
-        for (r in selected.indices) {
-            // 检查行边界
-            val targetRow = newStartRow + r
-            if (targetRow !in 0 until getRow()) {
-                Log.w(TAG, "Target row out of bounds: $targetRow")
-                continue
-            }
-
-            for (c in selected[r].indices) {
-                // 检查列边界
-                val targetCol = newStartCol + c
-                if (targetCol !in 0 until getCols()) {
-                    Log.w(TAG, "Target col out of bounds: $targetCol")
-                    continue
-                }
-
-                // 检查颜色数组长度
-                val color = selected[r][c]
-                if (color.size < 3) {
-                    Log.w(TAG, "Invalid color array at ($r, $c): size=${color.size}")
-                    continue
-                }
-
-                // 安全设置像素颜色
-                val alpha = if (color.size >= 4) color[3] else 255
-                val finalColor = Color.argb(alpha, color[0], color[1], color[2])
-                pixelGridView.setPixelColor(targetRow, targetCol, finalColor)
-
-//                if (targetRow in 0 until getRow() && targetCol in 0 until getCols()) {
-//                    val color = selected[r][c]
-//                    pixelGridView.setPixelColor(
-//                        targetRow, targetCol,
-//                        Color.argb(color[3], color[0], color[1], color[2])
-//                    )
-//                }
-
-            }
-        }
-
-        pixelCanvasChangeListener?.onPixelsMoved()
-        cleanupAfterDrag()
-    }
-
-
-    /**
-     * 显示拖拽预览 - 简化版本，不使用灰色
-     */
-    private fun showDragPreview(newStartRow: Int, newStartCol: Int) {
-        val selected = selectedPixels ?: return
-        val originalBounds = originalSelectionBounds ?: return
-
-        // 保存当前状态用于恢复
-        val currentState = getPixelColors()
-
-        when (dragMode) {
-            DragMode.MOVE -> {
-                // 移动模式：原位置半透明，新位置预览
-                showMovePreview(newStartRow, newStartCol, selected, originalBounds, currentState)
-            }
-            DragMode.COPY -> {
-                // 复制模式：只在新位置显示预览
-                showCopyPreview(newStartRow, newStartCol, selected)
+                applyMoveImmediate(newStartRow, newStartCol, selected, originalBounds)
             }
         }
     }
 
     /**
-     * 复制模式预览 - 简化
+     * 立即应用复制效果
      */
-    private fun showCopyPreview(newStartRow: Int, newStartCol: Int,
-                                selected: Array<Array<IntArray>>) {
-        // 复制模式：只在新位置显示半透明预览
-        showNewPositionPreview(newStartRow, newStartCol, selected, 0.7f)
-    }
-
-//    /**
-//     * 显示拖拽移动预览
-//     */
-//    private fun showMovePreview(newStartRow: Int, newStartCol: Int) {
-//        val selected = selectedPixels ?: return
-//        val originalBounds = originalSelectionBounds ?: return
-//
-//        // 临时绘制预览效果
-//        for (r in selected.indices) {
-//            for (c in selected[r].indices) {
-//                val targetRow = newStartRow + r
-//                val targetCol = newStartCol + c
-//
-//                // 在原位置显示半透明效果
-//                val originalRow = originalBounds.top + r
-//                val originalCol = originalBounds.left + c
-//
-//                if (originalRow in 0 until getRow() && originalCol in 0 until getCols()) {
-//                    // val originalColor = pixelGridView.getPixelColor(originalRow, originalCol)
-//                    // val previewColor = blendColor(originalColor, Color.TRANSPARENT, 0.5f) // TODO 先不用透明的，后面看看合不合用先
-//                    // val previewColor = blendColor(originalColor, emptyCanvasColor, 0.5f) // 不混合，直接还原颜色
-//                    pixelGridView.setPixelColor(originalRow, originalCol, emptyCanvasColor)
-//                }
-//
-//                // 在新位置显示预览
-//                if (targetRow in 0 until getRow() && targetCol in 0 until getCols()) {
-//                    val color = selected[r][c]
-//                    if (color.size >= 3) {
-//                        val alpha = if (color.size >= 4) color[3] else 255
-//                        val finalColor = Color.argb((alpha * 0.7f).toInt(), color[0], color[1], color[2])
-//                        pixelGridView.setPixelColor(targetRow, targetCol, finalColor)
-//                    }
-//                }
-//            }
-//        }
-//    }
-
-    /**
-     * 移动模式预览 - 移除灰色
-     */
-    private fun showMovePreview(
+    private fun applyCopyImmediate(
         newStartRow: Int, newStartCol: Int,
-        selected: Array<Array<IntArray>>, originalBounds: Rect,
-        currentState: Array<Array<IntArray>>
+        selected: Array<Array<IntArray>>,
+        originalBounds: Rect
     ) {
-        //  在原位置显示半透明效果（使用原颜色变透明）
+        //  恢复原位置像素（确保原位置内容不变）
+        //  restoreOriginalPixels(originalBounds)
+        clearPreviousDragPosition()
+
+        //  在新位置绘制像素（不透明，立即显示）
         for (r in selected.indices) {
             for (c in selected[r].indices) {
-                val originalRow = originalBounds.top + r
-                val originalCol = originalBounds.left + c
+                val targetRow = newStartRow + r
+                val targetCol = newStartCol + c
 
-                if (originalRow in 0 until getRow() && originalCol in 0 until getCols()) {
-                    val originalColorArray = currentState[originalRow][originalCol]
-                    val originalColor = if (originalColorArray.size >= 3) {
-                        Color.rgb(originalColorArray[0], originalColorArray[1], originalColorArray[2])
-                    } else {
-                        emptyCanvasColor
+                // 跳过原位置，避免覆盖
+                val isOriginalPosition = targetRow in originalBounds.top..originalBounds.bottom &&
+                        targetCol in originalBounds.left..originalBounds.right
+
+                if (!isOriginalPosition && targetRow in 0 until getRow() && targetCol in 0 until getCols()) {
+                    val color = selected[r][c]
+                    if (color.size >= 3) {
+                        val alpha = if (color.size >= 4) color[3] else 255
+                        val finalColor = Color.argb(alpha, color[0], color[1], color[2])
+                        pixelGridView.setPixelColor(targetRow, targetCol, finalColor)
                     }
-                    // 直接使用原颜色但降低透明度
-                    val previewColor = Color.argb(
-                        80,
-                        Color.red(originalColor),
-                        Color.green(originalColor),
-                        Color.blue(originalColor)
-                    )
-                    pixelGridView.setPixelColor(originalRow, originalCol, previewColor)
                 }
             }
         }
 
-        // 在新位置显示预览（半透明）
-        showNewPositionPreview(newStartRow, newStartCol, selected, 0.7f)
+        //  保存当前拖拽位置，用于下次清除
+        //  previousDragBounds = Rect(
+        //      newStartCol, newStartRow,
+        //      newStartCol + selected[0].size - 1,
+        //      newStartRow + selected.size - 1
+        //  )
+        previousDragBounds = selectionManager.getSelectionBounds()
     }
 
     /**
-     * 在新位置显示预览（共用逻辑）
+     * 立即应用移动效果
      */
-    private fun showNewPositionPreview(
-        newStartRow: Int,
-        newStartCol: Int,
-        selected: Array<Array<IntArray>>,
-        alphaMultiplier: Float
+    private fun applyMoveImmediate(
+        newStartRow: Int, newStartCol: Int,
+        selected: Array<Array<IntArray>>, originalBounds: Rect
     ) {
+        // 清除原位置像素
+        for (r in originalBounds.top..originalBounds.bottom) {
+            for (c in originalBounds.left..originalBounds.right) {
+                if (r in 0 until getRow() && c in 0 until getCols()) {
+                    val relRow = r - originalBounds.top
+                    val relCol = c - originalBounds.left
+
+                    if (relRow in selected.indices && relCol in selected[relRow].indices) {
+                        pixelGridView.setPixelColor(r, c, backgroundColor)
+                    }
+                }
+            }
+        }
+
+        // 在新位置绘制像素（不透明，立即显示）
         for (r in selected.indices) {
             for (c in selected[r].indices) {
                 val targetRow = newStartRow + r
@@ -454,13 +348,82 @@ class PixelGridCanvasView @JvmOverloads constructor(
                     val color = selected[r][c]
                     if (color.size >= 3) {
                         val alpha = if (color.size >= 4) color[3] else 255
-                        // 使用半透明显示预览
-                        val finalColor = Color.argb((alpha * alphaMultiplier).toInt(), color[0], color[1], color[2])
+                        val finalColor = Color.argb(alpha, color[0], color[1], color[2])
                         pixelGridView.setPixelColor(targetRow, targetCol, finalColor)
                     }
                 }
             }
         }
+    }
+
+    /**
+     * 恢复原位置像素
+     */
+    private fun restoreOriginalPixels(originalBounds: Rect) {
+        val originalPixels = originalSelectionPixels ?: return
+
+        for (r in originalPixels.indices) {
+            for (c in originalPixels[r].indices) {
+                val originalRow = originalBounds.top + r
+                val originalCol = originalBounds.left + c
+
+                if (originalRow in 0 until getRow() && originalCol in 0 until getCols()) {
+                    val color = originalPixels[r][c]
+                    if (color.size >= 3) {
+                        val alpha = if (color.size >= 4) color[3] else 255
+                        val finalColor = Color.argb(alpha, color[0], color[1], color[2])
+                        pixelGridView.setPixelColor(originalRow, originalCol, finalColor)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 清除之前拖拽位置的内容
+     */
+    private fun clearPreviousDragPosition() {
+        val previousBounds = previousDragBounds ?: return
+
+        for (r in previousBounds.top..previousBounds.bottom) {
+            for (c in previousBounds.left..previousBounds.right) {
+                if (r in 0 until getRow() && c in 0 until getCols()) {
+                    // 检查是否在原选择区域内，如果是则跳过（保持原内容）
+                    val isInOriginalSelection = originalSelectionBounds?.let { bounds ->
+                        r in bounds.top..bounds.bottom && c in bounds.left..bounds.right
+                    } ?: false
+
+                    if (!isInOriginalSelection) {
+                        pixelGridView.setPixelColor(r, c, backgroundColor)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * 处理拖动结束
+     */
+    private fun handleDragEndImmediate(row: Int, col: Int) {
+        savePixelState()
+
+        val newStartRow = row - selectionManager.dragOffsetY
+        val newStartCol = col - selectionManager.dragOffsetX
+
+        // 应用最终位置（与实时拖拽逻辑相同）
+        applyDragImmediate(newStartRow, newStartCol)
+
+        // 更新选择区域为最终位置
+        val selected = selectedPixels ?: return
+        val rows = selected.size
+        val cols = if (rows > 0) selected[0].size else 0
+
+        selectionManager.startRow = newStartRow
+        selectionManager.startCol = newStartCol
+        selectionManager.endRow = newStartRow + rows - 1
+        selectionManager.endCol = newStartCol + cols - 1
+
+        pixelCanvasChangeListener?.onPixelsMoved()
     }
 
     /**
@@ -475,59 +438,59 @@ class PixelGridCanvasView @JvmOverloads constructor(
         return Color.argb(a, r, g, b)
     }
 
-    /**
-     * 复制操作
-     */
-    private fun handleCopyOperation(newStartRow: Int, newStartCol: Int, selected: Array<Array<IntArray>>) {
-        // 直接在新位置绘制选中的像素
-        for (r in selected.indices) {
-            for (c in selected[r].indices) {
-                val targetRow = newStartRow + r
-                val targetCol = newStartCol + c
-
-                if (targetRow in 0 until getRow() && targetCol in 0 until getCols()) {
-                    val color = selected[r][c]
-                    if (color.size >= 3) {
-                        val alpha = if (color.size >= 4) color[3] else 255
-                        val finalColor = Color.argb(alpha, color[0], color[1], color[2])
-                        pixelGridView.setPixelColor(targetRow, targetCol, finalColor)
-                    }
-                }
-            }
-        }
-    }
-
-    /**
-     * 移动操作
-     */
-    private fun handleMoveOperation(newStartRow: Int, newStartCol: Int, selected: Array<Array<IntArray>>, originalBounds: Rect) {
-        //清除原区域
-        for (r in originalBounds.top..originalBounds.bottom) {
-            for (c in originalBounds.left..originalBounds.right) {
-                if (r in 0 until getRow() && c in 0 until getCols()) {
-                    // pixelGridView.setPixelColor(r, c, Color.TRANSPARENT) // TODO 先不用透明的，后面看看合不合用先
-                    pixelGridView.setPixelColor(r, c, emptyCanvasColor)
-                }
-            }
-        }
-
-        // 在新位置绘制像素
-        for (r in selected.indices) {
-            for (c in selected[r].indices) {
-                val targetRow = newStartRow + r
-                val targetCol = newStartCol + c
-
-                if (targetRow in 0 until getRow() && targetCol in 0 until getCols()) {
-                    val color = selected[r][c]
-                    if (color.size >= 3) {
-                        val alpha = if (color.size >= 4) color[3] else 255
-                        val finalColor = Color.argb(alpha, color[0], color[1], color[2])
-                        pixelGridView.setPixelColor(targetRow, targetCol, finalColor)
-                    }
-                }
-            }
-        }
-    }
+//    /**
+//     * 复制操作
+//     */
+//    private fun handleCopyOperation(newStartRow: Int, newStartCol: Int, selected: Array<Array<IntArray>>) {
+//        // 直接在新位置绘制选中的像素
+//        for (r in selected.indices) {
+//            for (c in selected[r].indices) {
+//                val targetRow = newStartRow + r
+//                val targetCol = newStartCol + c
+//
+//                if (targetRow in 0 until getRow() && targetCol in 0 until getCols()) {
+//                    val color = selected[r][c]
+//                    if (color.size >= 3) {
+//                        val alpha = if (color.size >= 4) color[3] else 255
+//                        val finalColor = Color.argb(alpha, color[0], color[1], color[2])
+//                        pixelGridView.setPixelColor(targetRow, targetCol, finalColor)
+//                    }
+//                }
+//            }
+//        }
+//    }
+//
+//    /**
+//     * 移动操作
+//     */
+//    private fun handleMoveOperation(newStartRow: Int, newStartCol: Int, selected: Array<Array<IntArray>>, originalBounds: Rect) {
+//        //清除原区域
+//        for (r in originalBounds.top..originalBounds.bottom) {
+//            for (c in originalBounds.left..originalBounds.right) {
+//                if (r in 0 until getRow() && c in 0 until getCols()) {
+//                    // pixelGridView.setPixelColor(r, c, Color.TRANSPARENT) // TODO 先不用透明的，后面看看合不合用先
+//                    pixelGridView.setPixelColor(r, c, emptyCanvasColor)
+//                }
+//            }
+//        }
+//
+//        // 在新位置绘制像素
+//        for (r in selected.indices) {
+//            for (c in selected[r].indices) {
+//                val targetRow = newStartRow + r
+//                val targetCol = newStartCol + c
+//
+//                if (targetRow in 0 until getRow() && targetCol in 0 until getCols()) {
+//                    val color = selected[r][c]
+//                    if (color.size >= 3) {
+//                        val alpha = if (color.size >= 4) color[3] else 255
+//                        val finalColor = Color.argb(alpha, color[0], color[1], color[2])
+//                        pixelGridView.setPixelColor(targetRow, targetCol, finalColor)
+//                    }
+//                }
+//            }
+//        }
+//    }
 
     /**
      * 清除选择区域（设置为背景色）
@@ -537,7 +500,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
             for (c in selectionManager.startCol..selectionManager.endCol) {
                 if (r in 0 until getRow() && c in 0 until getCols()) {
                     // pixelGridView.setPixelColor(r, c, Color.TRANSPARENT) // TODO 先不用透明的，后面看看合不合用先
-                    pixelGridView.setPixelColor(r, c, emptyCanvasColor)
+                    pixelGridView.setPixelColor(r, c, backgroundColor)
                 }
             }
         }
@@ -658,7 +621,8 @@ class PixelGridCanvasView @JvmOverloads constructor(
     fun clearSelection() {
         selectionManager.clear()
         selectedPixels = null
-        invalidate()
+        cleanupAfterDrag()
+        requestSelfInvalidate()
     }
 
     /**
@@ -904,4 +868,17 @@ class PixelGridCanvasView @JvmOverloads constructor(
         FLIP_VERTICAL         // 垂直翻转
     }
 
+
+    /**
+     * 检测双击
+     */
+    // 双击检测相关
+    private var lastTapTime: Long = 0
+    private val doubleTapInterval = 300L // 双击间隔300毫秒
+    private fun isDoubleTap(): Boolean {
+        val currentTime = System.currentTimeMillis()
+        val isDoubleTap = currentTime - lastTapTime < doubleTapInterval
+        lastTapTime = currentTime
+        return isDoubleTap
+    }
 }

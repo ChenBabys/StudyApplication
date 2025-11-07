@@ -292,18 +292,22 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             when (currentTransformType) {
                 PixelGridCanvasView.TransformType.ROTATE_CLOCKWISE -> {
                     currentTransformType = PixelGridCanvasView.TransformType.ROTATE_COUNTERCLOCKWISE
+                    binding.boxDireBtn.text = "顺时针旋转90度"
                 }
 
                 PixelGridCanvasView.TransformType.ROTATE_COUNTERCLOCKWISE -> {
                     currentTransformType = PixelGridCanvasView.TransformType.FLIP_HORIZONTAL
+                    binding.boxDireBtn.text = "逆时针旋转90度"
                 }
 
                 PixelGridCanvasView.TransformType.FLIP_HORIZONTAL -> {
                     currentTransformType = PixelGridCanvasView.TransformType.FLIP_VERTICAL
+                    binding.boxDireBtn.text = "水平翻转"
                 }
 
                 PixelGridCanvasView.TransformType.FLIP_VERTICAL -> {
                     currentTransformType = PixelGridCanvasView.TransformType.ROTATE_CLOCKWISE
+                    binding.boxDireBtn.text = "垂直翻转"
                 }
             }
         }

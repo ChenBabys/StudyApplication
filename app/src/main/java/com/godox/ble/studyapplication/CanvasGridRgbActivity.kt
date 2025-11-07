@@ -24,6 +24,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.godox.ble.studyapplication.canvas_grid.PixelGridCanvasView
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
 import com.godox.ble.studyapplication.canvas_grid.manager.BreathEffectManager
 import com.godox.ble.studyapplication.canvas_grid.manager.BreathEffectManager.BreathMode
@@ -134,6 +135,10 @@ class CanvasGridRgbActivity : AppCompatActivity() {
                 override fun onSelectionChanged(hasSelection: Boolean) {
 
                 }
+
+                override fun onCanvasTransformed(transformType: PixelGridCanvasView.TransformType) {
+
+                }
             }
         )
 
@@ -207,6 +212,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             clearSelection()
         }
 
+        // 闪烁
         binding.flashBtn.setOnClickListener {
             binding.stopEffectBtn.performClick()
 
@@ -230,6 +236,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             flashManager.startFlash(binding.pixelGrid.getPixelColors(), flashModeNext, 100L)
         }
 
+        // 呼吸
         binding.breathBtn.setOnClickListener {
             binding.stopEffectBtn.performClick()
 
@@ -257,9 +264,50 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             showSimpleInputDialog()
         }
 
+        //框选
         binding.boxFrameBtn.setOnClickListener {
             toggleSelectionMode()
         }
+
+        // 复制
+        binding.boxCopyBtn.setOnClickListener {
+            when (binding.pixelGrid.getDragMode()) {
+                PixelGridCanvasView.DragMode.COPY -> {
+                    binding.pixelGrid.setDragMode(PixelGridCanvasView.DragMode.MOVE)
+                }
+
+                PixelGridCanvasView.DragMode.MOVE -> {
+                    binding.pixelGrid.setDragMode(PixelGridCanvasView.DragMode.COPY)
+                }
+            }
+            boxCopyOrMoveShowText()
+        }
+        // 默认展示
+        boxCopyOrMoveShowText()
+
+        // 方向
+        var currentTransformType = PixelGridCanvasView.TransformType.ROTATE_CLOCKWISE
+        binding.boxDireBtn.setOnClickListener {
+            binding.pixelGrid.transformCanvas(currentTransformType)
+            when (currentTransformType) {
+                PixelGridCanvasView.TransformType.ROTATE_CLOCKWISE -> {
+                    currentTransformType = PixelGridCanvasView.TransformType.ROTATE_COUNTERCLOCKWISE
+                }
+
+                PixelGridCanvasView.TransformType.ROTATE_COUNTERCLOCKWISE -> {
+                    currentTransformType = PixelGridCanvasView.TransformType.FLIP_HORIZONTAL
+                }
+
+                PixelGridCanvasView.TransformType.FLIP_HORIZONTAL -> {
+                    currentTransformType = PixelGridCanvasView.TransformType.FLIP_VERTICAL
+                }
+
+                PixelGridCanvasView.TransformType.FLIP_VERTICAL -> {
+                    currentTransformType = PixelGridCanvasView.TransformType.ROTATE_CLOCKWISE
+                }
+            }
+        }
+
 
         //*********************************其他通用配置******************************//
 
@@ -314,11 +362,21 @@ class CanvasGridRgbActivity : AppCompatActivity() {
     fun toggleSelectionMode() {
         val isSelectionMode = !binding.pixelGrid.isInSelectionMode()
         binding.pixelGrid.setSelectionMode(isSelectionMode)
+        binding.boxFrameBtn.text = if (isSelectionMode) "框选" else "非框选"
     }
 
     // 清除选择
     fun clearSelection() {
         binding.pixelGrid.clearSelection()
+    }
+
+    // 框选时是复制还是移动
+    fun boxCopyOrMoveShowText() {
+        if (binding.pixelGrid.getDragMode() == PixelGridCanvasView.DragMode.COPY) {
+            binding.boxCopyBtn.text = "复制"
+        } else {
+            binding.boxCopyBtn.text = "移动"
+        }
     }
 
     private fun startExportProgressMonitor() {

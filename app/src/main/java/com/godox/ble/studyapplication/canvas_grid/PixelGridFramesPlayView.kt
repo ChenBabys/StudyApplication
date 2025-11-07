@@ -6,6 +6,7 @@ import android.os.Looper
 import android.util.AttributeSet
 import android.view.ViewGroup
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
+import com.godox.ble.studyapplication.canvas_grid.modeByOther.GLPixelGridView
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.TexturePixelGridView
 
 
@@ -21,7 +22,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 ) : ViewGroup(context, attrs, defStyleAttr), CommonConfigImpl {
     private val TAG = "PixelGridFramesPlayView"
 
-    private val pixelGridView = TexturePixelGridView(context)
+    private val pixelGridView = GLPixelGridView(context)
     private var frames: List<Array<Array<IntArray>>> = emptyList()
     private var currentFrame = 0
     private var isPlaying = false

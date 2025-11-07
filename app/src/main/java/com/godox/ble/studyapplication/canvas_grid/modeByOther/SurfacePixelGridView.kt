@@ -357,6 +357,14 @@ class SurfacePixelGridView @JvmOverloads constructor(
         return cellSize
     }
 
+    /**
+     * 绘制自己
+     * 使用 postInvalidateOnAnimation() 实现流畅重绘，解决拖拽过程中跟手问题
+     */
+    override fun requestSelfInvalidate(){
+        postInvalidateOnAnimation()
+    }
+
     fun setOnPixelChangeListener(listener: OnPixelChangeListener) {
         pixelChangeListener = listener
     }

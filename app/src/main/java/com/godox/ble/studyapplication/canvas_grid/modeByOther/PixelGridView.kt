@@ -398,6 +398,14 @@ class PixelGridView @JvmOverloads constructor(
     }
 
     /**
+     * 绘制自己
+     * 使用 postInvalidateOnAnimation() 实现流畅重绘，解决拖拽过程中跟手问题
+     */
+    override fun requestSelfInvalidate() {
+        postInvalidateOnAnimation()
+    }
+
+    /**
      * 监听事件回调
      */
     fun setOnPixelChangeListener(listener: OnPixelChangeListener) {

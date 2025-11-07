@@ -16,3 +16,75 @@ fun Array<Array<IntArray>>.deepCopy(): Array<Array<IntArray>> {
         }
     }
 }
+
+/**
+ * 顺时针旋转90度
+ */
+fun Array<Array<IntArray>>.rotateClockwise(): Array<Array<IntArray>> {
+    val rows = this.size
+    val cols = this[0].size
+    val rotated = Array(cols) { Array(rows) { IntArray(3) } }
+
+    for (i in 0 until rows) {
+        for (j in 0 until cols) {
+            rotated[j][rows - 1 - i] = this[i][j].copyOf()
+        }
+    }
+
+    return rotated
+}
+
+/**
+ * 逆时针旋转90度
+ */
+fun Array<Array<IntArray>>.rotateCounterClockwise(): Array<Array<IntArray>> {
+    val rows = this.size
+    val cols = this[0].size
+    val rotated = Array(cols) { Array(rows) { IntArray(3) } }
+
+    for (i in 0 until rows) {
+        for (j in 0 until cols) {
+            rotated[cols - 1 - j][i] = this[i][j].copyOf()
+        }
+    }
+
+    return rotated
+}
+
+
+/**
+ * 水平翻转
+ */
+fun Array<Array<IntArray>>.flipHorizontal(): Array<Array<IntArray>> {
+    val rows = this.size
+    val cols = this[0].size
+    val flipped = Array(rows) { Array(cols) { IntArray(3) } }
+
+    for (i in 0 until rows) {
+        for (j in 0 until cols) {
+            flipped[i][cols - 1 - j] = this[i][j].copyOf()
+        }
+    }
+
+    return flipped
+}
+
+/**
+ * 垂直翻转
+ */
+fun Array<Array<IntArray>>.flipVertical(): Array<Array<IntArray>> {
+    val rows = this.size
+    val cols = this[0].size
+    val flipped = Array(rows) { Array(cols) { IntArray(3) } }
+
+    for (i in 0 until rows) {
+        for (j in 0 until cols) {
+            flipped[rows - 1 - i][j] = this[i][j].copyOf()
+        }
+    }
+
+    return flipped
+}
+
+
+

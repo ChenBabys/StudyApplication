@@ -263,6 +263,14 @@ class PixelGridView @JvmOverloads constructor(
         return cellSize.toFloat()
     }
 
+    /**
+     * 绘制自己
+     * 使用 postInvalidateOnAnimation() 实现流畅重绘，解决拖拽过程中跟手问题
+     */
+    override fun requestSelfInvalidate(){
+        postInvalidateOnAnimation()
+    }
+
     override fun clearPixelGrid() {
         // 清空前保存状态
         savePixelState()

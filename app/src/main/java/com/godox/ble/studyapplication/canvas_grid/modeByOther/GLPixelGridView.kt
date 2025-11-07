@@ -202,7 +202,8 @@ class GLPixelGridView @JvmOverloads constructor(
     //     1.0f, 0.0f   // 右下
     // )
     /**
-     * 改为y轴向下
+     * 改为y轴向下的纹理坐标系，然后再在bitmap.setPixel时翻转一下y轴像素即可，其他地方就都不用翻转了
+     *
      * 左下 (纹理坐标：Y=1在底部)
      * 左上 (纹理坐标：Y=0在顶部)
      * 右上 (纹理坐标：Y=0在顶部)
@@ -350,11 +351,14 @@ class GLPixelGridView @JvmOverloads constructor(
 
         // 将像素数据转换为Bitmap
         val bitmap = Bitmap.createBitmap(cols, rows, Bitmap.Config.ARGB_8888)
-        for (i in 0 until rows) {
-            for (j in 0 until cols) {
-                val index = i * cols + j
+        for (row in 0 until rows) {
+            for (col in 0 until cols) {
+                val index = row * cols + col
                 if (index < pixelColors.size) {
-                    bitmap.setPixel(j, i, pixelColors[index])
+                    // 直接在这里翻转看看，其他地方就不用翻转了吧
+                    // 明确反转Y轴：让 row=0 对应底部，row=rows-1 对应顶部
+                    val bitmapY = (rows - 1) - row
+                    bitmap.setPixel(col, bitmapY, pixelColors[index])
                 }
             }
         }
@@ -432,7 +436,11 @@ class GLPixelGridView @JvmOverloads constructor(
 
         // 将触摸坐标转换为OpenGL纹理坐标
         val normalizedX = x / viewportWidth
-        val normalizedY = 1.0f - (y / viewportHeight) // 反转Y轴
+        // 反转Y轴（不需要了）
+        // val normalizedY = 1.0f - (y / viewportHeight)
+
+        // setPixel处处理了，这里不用翻转了
+        val normalizedY = y / viewportHeight
 
         // 转换为像素坐标
         val col = (normalizedX * cols).toInt()
@@ -568,14 +576,6 @@ class GLPixelGridView @JvmOverloads constructor(
         )
     }
 
-    /**
-     * 刷新自己
-     * 不要用[invalidate]
-     */
-    fun invalidateSelf() {
-        requestRender()
-    }
-
     override fun getRow(): Int {
         return rows
     }
@@ -613,17 +613,25 @@ class GLPixelGridView @JvmOverloads constructor(
 
     /**
      * 设置单个像素颜色
+     * 不更新到本地的currentColor,和[updatePixel]有所不同，即此
      */
     override fun setPixelColor(row: Int, col: Int, color: Int) {
         if (row in 0 until rows && col in 0 until cols) {
+
+            // 反转行索引，不再需要了，在setPixel处处理了其他都不用了
+            // val correctedRow = (rows - 1) - row
+
             val index = row * cols + col
+
             pixelColors[index] = color
+            pixelChangeListener?.onPixelChanged(row, col, color)
+            needsTextureUpdate = true
             requestRender()
         }
     }
 
     /**
-     * 获取单个像素颜色
+     * 获取单个像素颜色，同样需要修复Y轴反转
      */
     override fun getPixelColor(row: Int, col: Int): Int {
         return if (row in 0 until rows && col in 0 until cols) {
@@ -635,20 +643,13 @@ class GLPixelGridView @JvmOverloads constructor(
     }
 
     /**
-     * 根据Y坐标获取行索引
-     * OpenGL纹理坐标：Y=0在顶部，Y=1在底部
-     * Android触摸坐标：Y=0在顶部，Y=height在底部
-     * 所以需要反转Y轴
+     * 根据Y坐标获取行索引 - 保持原样，不需要反转
+     * 因为我们在像素存储时已经处理了反转
+     * setPixel处处理了，这里不再需要翻转了
      */
     override fun getRowFromY(y: Float): Int {
         if (viewportHeight == 0) return -1
 
-        // 需要反转Y轴？
-        // val normalizedY = 1.0f - (y / viewportHeight)
-
-        // 应该是这里面touch时翻转了，这里不再需要翻转了
-
-        // 这里给外用的不需要翻转，TODO 这个待确定，目前是不翻转外部使用时对的
         val normalizedY = y / viewportHeight
         val row = (normalizedY * rows).toInt()
 
@@ -702,6 +703,10 @@ class GLPixelGridView @JvmOverloads constructor(
 
     override fun savePixelState() {
         pixelChangeListener?.onSavePixelState()
+    }
+
+    override fun requestSelfInvalidate() {
+        requestRender()
     }
 
     fun setOnPixelChangeListener(listener: OnPixelChangeListener) {

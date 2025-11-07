@@ -18,4 +18,5 @@ interface CommonViewImpl {
     fun getCellHeight(): Float
     fun clearPixelGrid()
     fun savePixelState()
+    fun requestSelfInvalidate()
 }

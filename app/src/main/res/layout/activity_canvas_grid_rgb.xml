@@ -114,11 +114,31 @@
             android:text="弹幕生产"
             android:textSize="12sp" />
 
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content">
+
         <Button
             android:id="@+id/boxFrameBtn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="框选"
+            android:text="非框选"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/boxCopyBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="复制"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/boxDireBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="变向"
             android:textSize="12sp" />
 
     </LinearLayout>

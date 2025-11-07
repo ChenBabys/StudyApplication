@@ -1,5 +1,7 @@
 package com.godox.ble.studyapplication.canvas_grid.impl
 
+import com.godox.ble.studyapplication.canvas_grid.PixelGridCanvasView
+
 /**
  * Author: ChenBabys
  * Date: 2025/10/30
@@ -9,4 +11,5 @@ interface OnPixelCanvasChangeListener : CommonStateImpl {
     fun onHistoryChanged(undoAvailable: Boolean, redoAvailable: Boolean)
     fun onPixelsMoved()  // 像素移动完成回调
     fun onSelectionChanged(hasSelection: Boolean)  // 选择状态变化
+    fun onCanvasTransformed(transformType: PixelGridCanvasView.TransformType)
 }

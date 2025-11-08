@@ -31,7 +31,7 @@ class PixelGridView @JvmOverloads constructor(
     private var showBorder: Boolean = true
 
     // 像素数据存储，行*列给指定的大小数组，默认白色
-    private var pixelColors = IntArray(rows * cols) { Color.WHITE }
+    private var pixelColors = IntArray(rows * cols) { getBackgroundColor() }
 
     // 绘制相关
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -149,7 +149,7 @@ class PixelGridView @JvmOverloads constructor(
 
         if (row in 0 until rows && col in 0 until cols) {
             val index = row * cols + col
-            val newColor = if (isErasing) Color.WHITE else currentColor
+            val newColor = if (isErasing) getBackgroundColor() else currentColor
 
             // 只有颜色发生变化时才更新
             if (pixelColors[index] != newColor) {
@@ -190,7 +190,7 @@ class PixelGridView @JvmOverloads constructor(
         this.cols = cols
 
         // 关键，重新创建数组，不然长度可能不一致
-        pixelColors = IntArray(rows * cols) { Color.WHITE }
+        pixelColors = IntArray(rows * cols) { getBackgroundColor() }
 
         // 重新初始化像素数据
         resizePixelData(oldColors)
@@ -204,7 +204,7 @@ class PixelGridView @JvmOverloads constructor(
      * 调整像素数据大小并尝试恢复旧数据
      */
     private fun resizePixelData(oldColors: Array<Array<IntArray>>) {
-        val newPixelColors = Array(rows * cols) { Color.WHITE }
+        val newPixelColors = Array(rows * cols) { getBackgroundColor() }
 
         // 尝试从旧数据恢复
         val minRows = minOf(rows, oldColors.size)
@@ -301,7 +301,7 @@ class PixelGridView @JvmOverloads constructor(
             val index = row * cols + col
             pixelColors[index]
         } else {
-            Color.WHITE
+            getBackgroundColor()
         }
     }
 
@@ -370,7 +370,7 @@ class PixelGridView @JvmOverloads constructor(
 
         // 清空所有像素
         for (i in pixelColors.indices) {
-            pixelColors[i] = Color.WHITE
+            pixelColors[i] = getBackgroundColor()
         }
         invalidate()  // 要更新
     }
@@ -395,6 +395,10 @@ class PixelGridView @JvmOverloads constructor(
      */
     override fun getCols(): Int {
         return cols
+    }
+
+    override fun getBackgroundColor(): Int {
+        return Color.WHITE
     }
 
     /**

@@ -33,7 +33,9 @@ import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessNormalMan
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessOrdinaryManager
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager.FlashMode
+import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager.DragMode
 import com.godox.ble.studyapplication.canvas_grid.manager.SimpleBarrameManager
+import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager.TransformType
 import com.godox.ble.studyapplication.canvas_grid.util.FrameRecordHelper
 import com.godox.ble.studyapplication.databinding.ActivityCanvasGridRgbBinding
 import com.godox.ble.studyapplication.impl.OnRequestPermissionCallback
@@ -136,7 +138,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
                 }
 
-                override fun onCanvasTransformed(transformType: PixelGridCanvasView.TransformType) {
+                override fun onCanvasTransformed(transformType: TransformType) {
 
                 }
             }
@@ -272,12 +274,12 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         // 复制
         binding.boxCopyBtn.setOnClickListener {
             when (binding.pixelGrid.getDragMode()) {
-                PixelGridCanvasView.DragMode.COPY -> {
-                    binding.pixelGrid.setDragMode(PixelGridCanvasView.DragMode.MOVE)
+                DragMode.COPY -> {
+                    binding.pixelGrid.setDragMode(DragMode.MOVE)
                 }
 
-                PixelGridCanvasView.DragMode.MOVE -> {
-                    binding.pixelGrid.setDragMode(PixelGridCanvasView.DragMode.COPY)
+                DragMode.MOVE -> {
+                    binding.pixelGrid.setDragMode(DragMode.COPY)
                 }
             }
             boxCopyOrMoveShowText()
@@ -286,27 +288,27 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         boxCopyOrMoveShowText()
 
         // 方向
-        var currentTransformType = PixelGridCanvasView.TransformType.ROTATE_CLOCKWISE
+        var currentTransformType = TransformType.ROTATE_CLOCKWISE
         binding.boxDireBtn.setOnClickListener {
             binding.pixelGrid.transformCanvas(currentTransformType)
             when (currentTransformType) {
-                PixelGridCanvasView.TransformType.ROTATE_CLOCKWISE -> {
-                    currentTransformType = PixelGridCanvasView.TransformType.ROTATE_COUNTERCLOCKWISE
+                TransformType.ROTATE_CLOCKWISE -> {
+                    currentTransformType = TransformType.ROTATE_COUNTERCLOCKWISE
                     binding.boxDireBtn.text = "顺时针旋转90度"
                 }
 
-                PixelGridCanvasView.TransformType.ROTATE_COUNTERCLOCKWISE -> {
-                    currentTransformType = PixelGridCanvasView.TransformType.FLIP_HORIZONTAL
+                TransformType.ROTATE_COUNTERCLOCKWISE -> {
+                    currentTransformType = TransformType.FLIP_HORIZONTAL
                     binding.boxDireBtn.text = "逆时针旋转90度"
                 }
 
-                PixelGridCanvasView.TransformType.FLIP_HORIZONTAL -> {
-                    currentTransformType = PixelGridCanvasView.TransformType.FLIP_VERTICAL
+                TransformType.FLIP_HORIZONTAL -> {
+                    currentTransformType = TransformType.FLIP_VERTICAL
                     binding.boxDireBtn.text = "水平翻转"
                 }
 
-                PixelGridCanvasView.TransformType.FLIP_VERTICAL -> {
-                    currentTransformType = PixelGridCanvasView.TransformType.ROTATE_CLOCKWISE
+                TransformType.FLIP_VERTICAL -> {
+                    currentTransformType = TransformType.ROTATE_CLOCKWISE
                     binding.boxDireBtn.text = "垂直翻转"
                 }
             }
@@ -376,7 +378,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
     // 框选时是复制还是移动
     fun boxCopyOrMoveShowText() {
-        if (binding.pixelGrid.getDragMode() == PixelGridCanvasView.DragMode.COPY) {
+        if (binding.pixelGrid.getDragMode() == DragMode.COPY) {
             binding.boxCopyBtn.text = "复制"
         } else {
             binding.boxCopyBtn.text = "移动"

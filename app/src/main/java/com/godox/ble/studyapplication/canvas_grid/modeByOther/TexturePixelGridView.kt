@@ -32,7 +32,7 @@ class TexturePixelGridView @JvmOverloads constructor(
     private var cellSize = 0f
     private var showBorder = true
 
-    private var pixelColors = IntArray(rows * cols) { Color.WHITE }
+    private var pixelColors = IntArray(rows * cols) { getBackgroundColor() }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
@@ -94,7 +94,7 @@ class TexturePixelGridView @JvmOverloads constructor(
 
     private fun drawToCanvas(canvas: Canvas) {
         // 清除画布为白色
-        canvas.drawColor(Color.WHITE)
+        canvas.drawColor(getBackgroundColor())
 
         // 绘制所有像素
         for (i in 0 until rows) {
@@ -172,7 +172,7 @@ class TexturePixelGridView @JvmOverloads constructor(
 
         if (row in 0 until rows && col in 0 until cols) {
             val index = row * cols + col
-            val newColor = if (isErasing) Color.WHITE else currentColor
+            val newColor = if (isErasing) getBackgroundColor() else currentColor
 
             if (pixelColors[index] != newColor) {
                 pixelColors[index] = newColor
@@ -205,7 +205,7 @@ class TexturePixelGridView @JvmOverloads constructor(
         this.cols = cols
 
         // 关键，重新创建数组，不然长度可能不一致
-        pixelColors = IntArray(rows * cols) { Color.WHITE }
+        pixelColors = IntArray(rows * cols) { getBackgroundColor() }
 
         // 重新初始化像素数据
         resizePixelData(oldColors)
@@ -219,7 +219,7 @@ class TexturePixelGridView @JvmOverloads constructor(
      * 调整像素数据大小并尝试恢复旧数据
      */
     private fun resizePixelData(oldColors: Array<Array<IntArray>>) {
-        val newPixelColors = Array(rows * cols) { Color.WHITE }
+        val newPixelColors = Array(rows * cols) { getBackgroundColor() }
 
         // 尝试从旧数据恢复
         val minRows = minOf(rows, oldColors.size)
@@ -316,7 +316,7 @@ class TexturePixelGridView @JvmOverloads constructor(
             val index = row * cols + col
             pixelColors[index]
         } else {
-            Color.WHITE
+            getBackgroundColor()
         }
     }
 
@@ -376,6 +376,10 @@ class TexturePixelGridView @JvmOverloads constructor(
         return cellSize
     }
 
+    override fun getBackgroundColor(): Int {
+        return Color.WHITE
+    }
+
     /**
      * 绘制自己
      * 使用 postInvalidateOnAnimation() 实现流畅重绘，解决拖拽过程中跟手问题
@@ -393,7 +397,7 @@ class TexturePixelGridView @JvmOverloads constructor(
 
         // 清空所有像素
         for (i in pixelColors.indices) {
-            pixelColors[i] = Color.WHITE
+            pixelColors[i] = getBackgroundColor()
         }
         invalidate()  // 要更新
     }

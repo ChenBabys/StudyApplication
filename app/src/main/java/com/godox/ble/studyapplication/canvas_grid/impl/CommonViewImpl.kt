@@ -16,6 +16,7 @@ interface CommonViewImpl {
     fun getRowFromY(y: Float): Int
     fun getCellWidth(): Float
     fun getCellHeight(): Float
+    fun getBackgroundColor(): Int
     fun clearPixelGrid()
     fun savePixelState()
     fun requestSelfInvalidate()

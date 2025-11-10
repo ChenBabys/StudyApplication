@@ -142,7 +142,7 @@ class PixelGridView @JvmOverloads constructor(
             val pixel = pixelViews[index]
 
             if (isErasing) {
-                pixel.setColor(getBackgroundColor())
+                pixel.setColor(getGridBgColor())
             } else {
                 pixel.setColor(currentColor)
             }
@@ -233,7 +233,7 @@ class PixelGridView @JvmOverloads constructor(
             val index = row * cols + col
             pixelViews[index].getColor()
         } else {
-            getBackgroundColor()
+            getGridBgColor()
         }
     }
 
@@ -264,7 +264,7 @@ class PixelGridView @JvmOverloads constructor(
     }
 
 
-    override fun getBackgroundColor(): Int {
+    override fun getGridBgColor(): Int {
         return Color.WHITE
     }
 
@@ -280,7 +280,7 @@ class PixelGridView @JvmOverloads constructor(
         // 清空前保存状态
         savePixelState()
         for (pixel in pixelViews) {
-            pixel.setColor(getBackgroundColor())
+            pixel.setColor(getGridBgColor())
         }
     }
 

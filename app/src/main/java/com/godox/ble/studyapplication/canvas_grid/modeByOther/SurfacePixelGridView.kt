@@ -30,7 +30,8 @@ class SurfacePixelGridView @JvmOverloads constructor(
     private var cellSize = 0f
     private var showBorder = true
 
-    private var pixelColors = IntArray(rows * cols) { getBackgroundColor() }
+    private var currentGridBgColor = Color.WHITE
+    private var pixelColors = IntArray(rows * cols) { currentGridBgColor }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
@@ -106,7 +107,7 @@ class SurfacePixelGridView @JvmOverloads constructor(
         }
 
         private fun drawFullFrame(canvas: Canvas) {
-            canvas.drawColor(getBackgroundColor())
+            canvas.drawColor(getGridBgColor())
 
             // 绘制所有像素
             for (i in 0 until rows) {
@@ -205,7 +206,7 @@ class SurfacePixelGridView @JvmOverloads constructor(
 
         if (row in 0 until rows && col in 0 until cols) {
             val index = row * cols + col
-            val newColor = if (isErasing) getBackgroundColor() else currentColor
+            val newColor = if (isErasing) getGridBgColor() else currentColor
 
             if (pixelColors[index] != newColor) {
                 pixelColors[index] = newColor
@@ -225,7 +226,7 @@ class SurfacePixelGridView @JvmOverloads constructor(
         this.cols = cols
 
         // 重要，要更新这个数组长度
-        pixelColors = IntArray(rows * cols) { getBackgroundColor()}
+        pixelColors = IntArray(rows * cols) { getGridBgColor()}
 
         val minRows = minOf(rows, oldColors.size)
         for (i in 0 until minRows) {
@@ -264,7 +265,7 @@ class SurfacePixelGridView @JvmOverloads constructor(
         val colors = Array(rows) { i ->
             Array(cols) { j ->
                 val index = i * cols + j
-                val color = if (index < pixelColors.size) pixelColors[index] else getBackgroundColor()
+                val color = if (index < pixelColors.size) pixelColors[index] else getGridBgColor()
                 intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
             }
         }
@@ -288,7 +289,7 @@ class SurfacePixelGridView @JvmOverloads constructor(
 
     override fun clearPixelGrid() {
         savePixelState()
-        pixelColors.fill(getBackgroundColor())
+        pixelColors.fill(getGridBgColor())
         drawingThread?.requestFullRedraw()
     }
 
@@ -327,7 +328,7 @@ class SurfacePixelGridView @JvmOverloads constructor(
             val index = row * cols + col
             pixelColors[index]
         } else {
-            getBackgroundColor()
+            getGridBgColor()
         }
     }
 
@@ -357,8 +358,12 @@ class SurfacePixelGridView @JvmOverloads constructor(
         return cellSize
     }
 
-    override fun getBackgroundColor(): Int {
-        return Color.WHITE
+    override fun getGridBgColor(): Int {
+        return currentGridBgColor
+    }
+
+    override fun setGridBgColor(color: Int) {
+        this.currentGridBgColor = color
     }
 
     /**

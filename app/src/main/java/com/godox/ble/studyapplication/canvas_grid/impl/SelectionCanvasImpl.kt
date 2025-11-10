@@ -15,6 +15,6 @@ interface SelectionCanvasImpl {
     fun setDragScopeType(type: DragScopeType)
     fun getDragScopeType(): DragScopeType
     fun drawSelection(canvas: Canvas)
-    fun getBackgroundColor(): Int
+    fun getGridBgColor(): Int
     fun clearSelection()
 }

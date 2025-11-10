@@ -45,7 +45,8 @@ class GLPixelGridView @JvmOverloads constructor(
     private var borderWidth = 0.02f // 网格线宽度
 
     //主要数据
-    private var pixelColors = IntArray(rows * cols) { getBackgroundColor() }
+    private var currentGridBgColor = Color.WHITE
+    private var pixelColors = IntArray(rows * cols) { currentGridBgColor }
     private var textureId = 0
     private var needsTextureUpdate = true
     private var isInitialized = false
@@ -458,7 +459,7 @@ class GLPixelGridView @JvmOverloads constructor(
     private fun updatePixel(row: Int, col: Int) {
         if (row in 0 until rows && col in 0 until cols) {
             val index = row * cols + col
-            val newColor = if (isErasing) getBackgroundColor() else currentColor
+            val newColor = if (isErasing) getGridBgColor() else currentColor
 
             if (pixelColors[index] != newColor) {
                 pixelColors[index] = newColor
@@ -482,7 +483,7 @@ class GLPixelGridView @JvmOverloads constructor(
         this.cols = cols
 
         //  重要，要更新数组的固定大小
-        pixelColors = IntArray(rows * cols) { getBackgroundColor() }
+        pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
         val minRows = minOf(rows, oldColors.size)
         for (i in 0 until minRows) {
@@ -584,15 +585,23 @@ class GLPixelGridView @JvmOverloads constructor(
         return cols
     }
 
-    override fun getBackgroundColor(): Int {
-        return Color.WHITE
+    override fun getGridBgColor(): Int {
+        return currentGridBgColor
+    }
+
+    override fun setGridBgColor(color: Int) {
+        this.currentGridBgColor = color
+    }
+
+    override fun setBackgroundColor(color: Int) {
+        super.setBackgroundColor(color)
     }
 
     override fun getPixelColors(): Array<Array<IntArray>> {
         val colors = Array(rows) { i ->
             Array(cols) { j ->
                 val index = i * cols + j
-                val color = if (index < pixelColors.size) pixelColors[index] else getBackgroundColor()
+                val color = if (index < pixelColors.size) pixelColors[index] else getGridBgColor()
                 intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
             }
         }
@@ -642,7 +651,7 @@ class GLPixelGridView @JvmOverloads constructor(
             val index = row * cols + col
             pixelColors[index]
         } else {
-            getBackgroundColor()
+            getGridBgColor()
         }
     }
 
@@ -696,7 +705,7 @@ class GLPixelGridView @JvmOverloads constructor(
 
     override fun clearPixelGrid() {
         savePixelState()
-        pixelColors.fill(getBackgroundColor())
+        pixelColors.fill(getGridBgColor())
         needsTextureUpdate = true
         requestRender()
     }

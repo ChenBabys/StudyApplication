@@ -136,7 +136,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                                     this.startDrag(row, col)
                                     // 只能在框选中处理
                                     if (dragMode == DragMode.MOVE) {
-                                        originalPixels = this.getUnSelectedPixels(pixelCanvasView.getPixelColors(), getBackgroundColor())
+                                        originalPixels = this.getUnSelectedPixels(pixelCanvasView.getPixelColors(), getGridBgColor())
                                     }
                                 } else {
                                     // 开始新的选择
@@ -294,7 +294,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                                 currentColorArray[2]
                             )
                         } else {
-                            getBackgroundColor()
+                            getGridBgColor()
                         }
 
                         // 混合颜色：如果选中像素不是背景色，则使用选中像素；否则保持原像素
@@ -461,7 +461,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      * 如果选中像素不是背景色，则使用选中像素；否则保持目标位置的原像素
      */
     private fun blendPixelColors(selectedColorArray: IntArray, currentColor: Int): Int {
-        val backgroundColor = getBackgroundColor()
+        val backgroundColor = getGridBgColor()
 
         // 将选中像素数组转换为颜色值
         val selectedColor = if (selectedColorArray.size >= 3) {
@@ -651,8 +651,8 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         Log.d(TAG, "绘制选框完成 drawing selection at: ($left, $top, $right, $bottom)")
     }
 
-    override fun getBackgroundColor(): Int {
-        return pixelCanvasView.getBackgroundColor()
+    override fun getGridBgColor(): Int {
+        return pixelCanvasView.getGridBgColor()
     }
 
     /**
@@ -697,7 +697,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         }
 
         val pixelColor = pixelCanvasView.getPixelColor(row, col)
-        val backgroundColor = getBackgroundColor()
+        val backgroundColor = getGridBgColor()
 
         return !isBackgroundColor(pixelColor, backgroundColor)
     }
@@ -854,7 +854,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     fun getBlankCanvas(): Array<Array<IntArray>> {
         val totalRows = pixelCanvasView.getRow()
         val totalCols = pixelCanvasView.getCols()
-        val backgroundColor = getBackgroundColor()
+        val backgroundColor = getGridBgColor()
 
         return Array(totalRows) {
             Array(totalCols) {

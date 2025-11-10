@@ -32,7 +32,9 @@ class ChunkedPixelGridView @JvmOverloads constructor(
     private var cellSize = 0f
     private var showBorder = true
 
-    private var pixelColors = IntArray(rows * cols) { getBackgroundColor() }
+    private var currentGridBgColor = Color.WHITE
+
+    private var pixelColors = IntArray(rows * cols) { currentGridBgColor }
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -90,7 +92,7 @@ class ChunkedPixelGridView @JvmOverloads constructor(
         val startCol = coord.chunkX * chunkSize
 
         // 清空块
-        canvas.drawColor(getBackgroundColor())
+        canvas.drawColor(getGridBgColor())
 
         // 绘制块内的像素
         for (i in 0 until chunkSize) {
@@ -100,7 +102,7 @@ class ChunkedPixelGridView @JvmOverloads constructor(
 
                 if (row < rows && col < cols) {
                     val index = row * cols + col
-                    if (index < pixelColors.size && pixelColors[index] != getBackgroundColor()) {
+                    if (index < pixelColors.size && pixelColors[index] != getGridBgColor()) {
                         paint.color = pixelColors[index]
                         canvas.drawRect(
                             j.toFloat(), i.toFloat(),
@@ -134,7 +136,7 @@ class ChunkedPixelGridView @JvmOverloads constructor(
     }
 
     private fun drawFullFrame(canvas: Canvas) {
-        canvas.drawColor(getBackgroundColor())
+        canvas.drawColor(getGridBgColor())
         chunkBitmaps.forEach { (coord, bitmap) ->
             val left = coord.chunkX * chunkSize * cellSize
             val top = coord.chunkY * chunkSize * cellSize
@@ -193,7 +195,7 @@ class ChunkedPixelGridView @JvmOverloads constructor(
 
         if (row in 0 until rows && col in 0 until cols) {
             val index = row * cols + col
-            val newColor = if (isErasing) getBackgroundColor() else currentColor
+            val newColor = if (isErasing) getGridBgColor() else currentColor
 
             if (pixelColors[index] != newColor) {
                 pixelColors[index] = newColor
@@ -247,7 +249,7 @@ class ChunkedPixelGridView @JvmOverloads constructor(
         this.cols = cols
 
         //  重要，要更新数组的固定大小
-        pixelColors = IntArray(rows * cols) { getBackgroundColor() }
+        pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
         val minRows = minOf(rows, oldColors.size)
         for (i in 0 until minRows) {
@@ -292,7 +294,7 @@ class ChunkedPixelGridView @JvmOverloads constructor(
         val colors = Array(rows) { i ->
             Array(cols) { j ->
                 val index = i * cols + j
-                val color = if (index < pixelColors.size) pixelColors[index] else getBackgroundColor()
+                val color = if (index < pixelColors.size) pixelColors[index] else getGridBgColor()
                 intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
             }
         }
@@ -334,7 +336,7 @@ class ChunkedPixelGridView @JvmOverloads constructor(
             val index = row * cols + col
             pixelColors[index]
         } else {
-            getBackgroundColor()
+            getGridBgColor()
         }
     }
 
@@ -364,21 +366,25 @@ class ChunkedPixelGridView @JvmOverloads constructor(
         return cellSize
     }
 
-    override fun getBackgroundColor(): Int {
-        return Color.WHITE
+    override fun getGridBgColor(): Int {
+        return currentGridBgColor
+    }
+
+    override fun setGridBgColor(color: Int) {
+        this.currentGridBgColor = color
     }
 
     /**
      * 绘制自己
      * 使用 postInvalidateOnAnimation() 实现流畅重绘，解决拖拽过程中跟手问题
      */
-    override fun requestSelfInvalidate(){
+    override fun requestSelfInvalidate() {
         postInvalidateOnAnimation()
     }
 
     override fun clearPixelGrid() {
         savePixelState()
-        pixelColors.fill(getBackgroundColor())
+        pixelColors.fill(getGridBgColor())
         // 重新绘制所有块
         chunkBitmaps.keys.forEach { coord ->
             redrawChunk(coord)

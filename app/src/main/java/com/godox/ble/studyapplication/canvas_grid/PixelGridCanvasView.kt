@@ -3,7 +3,6 @@ package com.godox.ble.studyapplication.canvas_grid
 import android.content.Context
 import android.graphics.Canvas
 import android.util.AttributeSet
-import android.util.Log
 import android.view.MotionEvent
 import android.view.ViewGroup
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
@@ -183,8 +182,12 @@ class PixelGridCanvasView @JvmOverloads constructor(
         selectionManager.drawSelection(canvas)
     }
 
-    override fun getBackgroundColor(): Int {
-        return pixelGridView.getBackgroundColor()
+    override fun getGridBgColor(): Int {
+        return pixelGridView.getGridBgColor()
+    }
+
+    override fun setGridBgColor(color: Int) {
+        pixelGridView.setGridBgColor(color)
     }
 
     override fun clearSelection() {

@@ -20,7 +20,7 @@ class TransformManager(private val pixelCanvasView: PixelGridCanvasView) {
     /**
      * 变换类型
      */
-    enum class TransformType {
+    enum class TransformDetailType {
         ROTATE_CLOCKWISE,     // 顺时针旋转90度
         ROTATE_COUNTERCLOCKWISE, // 逆时针旋转90度
         FLIP_HORIZONTAL,      // 水平翻转
@@ -31,15 +31,15 @@ class TransformManager(private val pixelCanvasView: PixelGridCanvasView) {
     /**
      * 画布变换
      */
-    fun transformCanvas(transformType: TransformType) {
+    fun transformCanvas(transformType: TransformDetailType) {
         pixelCanvasView.savePixelState()
 
         val currentColors = pixelCanvasView.getPixelColors()
         val transformedColors = when (transformType) {
-            TransformType.ROTATE_CLOCKWISE -> currentColors.rotateClockwise()
-            TransformType.ROTATE_COUNTERCLOCKWISE -> currentColors.rotateCounterClockwise()
-            TransformType.FLIP_HORIZONTAL -> currentColors.flipHorizontal()
-            TransformType.FLIP_VERTICAL -> currentColors.flipVertical()
+            TransformDetailType.ROTATE_CLOCKWISE -> currentColors.rotateClockwise()
+            TransformDetailType.ROTATE_COUNTERCLOCKWISE -> currentColors.rotateCounterClockwise()
+            TransformDetailType.FLIP_HORIZONTAL -> currentColors.flipHorizontal()
+            TransformDetailType.FLIP_VERTICAL -> currentColors.flipVertical()
         }
 
         pixelCanvasView.setPixelColors(transformedColors)
@@ -54,7 +54,7 @@ class TransformManager(private val pixelCanvasView: PixelGridCanvasView) {
     }
 
     interface ActionListener {
-        fun onCanvasTransformed(transformType: TransformType)
+        fun onCanvasTransformed(transformType: TransformDetailType)
     }
 
 }

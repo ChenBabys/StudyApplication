@@ -135,10 +135,17 @@
             android:textSize="12sp" />
 
         <Button
+            android:id="@+id/boxCycleBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="循环填充"
+            android:textSize="12sp" />
+
+        <Button
             android:id="@+id/boxCopyBtn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="复制"
+            android:text="移动"
             android:textSize="12sp" />
 
         <Button

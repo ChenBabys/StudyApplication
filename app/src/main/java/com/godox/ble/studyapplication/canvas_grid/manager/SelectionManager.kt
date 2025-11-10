@@ -10,6 +10,7 @@ import android.view.MotionEvent
 import com.godox.ble.studyapplication.canvas_grid.PixelGridCanvasView
 import com.godox.ble.studyapplication.canvas_grid.impl.SelectionCanvasImpl
 import com.godox.ble.studyapplication.canvas_grid.util.deepCopy
+import com.godox.ble.studyapplication.canvas_grid.util.normalize
 import kotlin.math.max
 import kotlin.math.min
 
@@ -25,22 +26,17 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     private var isSelectionMode: Boolean = false
     private var selectedPixels: Array<Array<IntArray>>? = null
 
-    // 拖拽模式
-    private var dragMode = DragMode.COPY
-
     // 拖拽类型是整体还是区域
     private var dragScopeType = DragScopeType.WHOLE
 
+    // 拖拽模式
+    private var dragMode = DragMode.MOVE
+
+    // 变换模式
+    private var transformType = TransformType.SCALE
+
     // 添加循环边界标志
     private var enableLoopBoundary = true
-
-    /**
-     * 拖拽类型
-     */
-    enum class DragMode {
-        COPY,    // 复制模式
-        MOVE     // 移动模式
-    }
 
     /**
      * 拖拽范围类型
@@ -49,6 +45,38 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         AREA,    // 区域拖拽（框选区域）
         WHOLE    // 整体拖拽（整个画布）
     }
+
+    /**
+     * 拖拽类型
+     */
+    enum class DragMode {
+        COPY,    // 复制模式
+        MOVE,     // 移动模式
+        TRANSFORM  // 自由变换模式
+    }
+
+    /**
+     * 自由变换类型
+     */
+    enum class TransformType {
+        SCALE,      // 缩放变换
+        ROTATE      // 旋转变换
+    }
+
+    /**
+     * 变换控制点
+     */
+    enum class TransformHandle {
+        TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT,
+        TOP, BOTTOM, LEFT, RIGHT
+    }
+
+    private var transformHandle: TransformHandle? = null
+    private var originalTransformBounds: Rect? = null
+
+    // 判断是否在变换模式中
+    private val isTransforming: Boolean
+        get() = dragMode == DragMode.TRANSFORM && transformHandle != null
 
     // 上一帧，用了setPixelColors方法了，是一个整体填充的刷新，也就用不到保留上一帧来清除了，这个性能消耗不小
     // private var previousDragBounds: Rect? = null
@@ -135,9 +163,20 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                                 if (this.hasSelection() && isInSelection(row, col)) {
                                     this.startDrag(row, col)
                                     // 只能在框选中处理
-                                    if (dragMode == DragMode.MOVE) {
+                                    if (dragMode == DragMode.MOVE || dragMode == DragMode.TRANSFORM) {
                                         originalPixels = this.getUnSelectedPixels(pixelCanvasView.getPixelColors(), getGridBgColor())
                                     }
+
+                                    // 在变换模式下，检查是否点击在控制点上
+                                    if (dragMode == DragMode.TRANSFORM) {
+                                        val handle = getTransformHandleAt(row, col)
+                                        if (handle != null) {
+                                            transformHandle = handle
+                                            originalTransformBounds = getSelectionBounds()
+                                            Log.d(TAG, "Started transform drag with handle: $handle")
+                                        }
+                                    }
+
                                 } else {
                                     // 开始新的选择
                                     this.startSelection(row, col)
@@ -247,6 +286,19 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     private fun applyDragImmediate(newStartRow: Int, newStartCol: Int) {
         val selected = selectedPixels ?: return
         applyImmediate(newStartRow, newStartCol, selected)
+
+        when (dragMode) {
+            DragMode.COPY, DragMode.MOVE -> {
+                // 复制和移动模式使用原有逻辑
+                applyImmediate(newStartRow, newStartCol, selected)
+            }
+
+            DragMode.TRANSFORM -> {
+                // 变换模式应用缩放
+                applyTransformImmediate(newStartRow, newStartCol, selected)
+            }
+        }
+
         //  最后保存当前拖拽位置，用于下次清除
         // previousDragBounds = this.getSelectionBounds()
     }
@@ -341,6 +393,21 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         return Pair(adjustedRow, adjustedCol)
     }
 
+
+    /**
+     * 应用变换效果
+     */
+    private fun applyTransformImmediate(newStartRow: Int, newStartCol: Int, selected: Array<Array<IntArray>>) {
+        val handle = transformHandle ?: return
+        val originalBounds = originalTransformBounds ?: return
+
+        // 计算新的边界
+        val newBounds = calculateScaleBounds(originalBounds, handle, newStartRow + dragOffsetY, newStartCol + dragOffsetX)
+
+        // 应用缩放变换
+        applyScaleTransform(newBounds)
+    }
+
     /**
      * 检查目标位置是否在原始选择区域内
      */
@@ -417,8 +484,8 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         // 应用最终位置（与实时拖拽逻辑相同）
         applyDragImmediate(newStartRow, newStartCol)
 
-        // 如果是整体拖拽，结束后清除选区
-        if (dragScopeType == DragScopeType.WHOLE) {
+        // 如果是整体拖拽，结束后清除选区,注意自由变换不能走这，正常走下面去
+        if (dragScopeType == DragScopeType.WHOLE && dragMode != DragMode.TRANSFORM) {
             clearSelection()
         } else {
             // 区域拖拽：更新选择区域为最终位置
@@ -546,7 +613,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     /**
      * 设置是否启用循环边界
      */
-    fun setLoopBoundaryEnabled(enabled: Boolean) {
+    override fun setLoopBoundaryEnabled(enabled: Boolean) {
         enableLoopBoundary = enabled
         Log.d(TAG, "Loop boundary enabled: $enabled")
     }
@@ -554,7 +621,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     /**
      * 获取循环边界启用状态
      */
-    fun isLoopBoundaryEnabled(): Boolean {
+    override fun isLoopBoundaryEnabled(): Boolean {
         return enableLoopBoundary
     }
 
@@ -648,11 +715,12 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         // 绘制角标（增强视觉效果）,四个角要好看些
         drawSelectionCorners(canvas, left, top, right, bottom)
 
-        Log.d(TAG, "绘制选框完成 drawing selection at: ($left, $top, $right, $bottom)")
-    }
+        // 在变换模式下绘制控制点
+        if (dragMode == DragMode.TRANSFORM && hasSelection() && !isDragging) {
+            drawTransformHandles(canvas, left, top, right, bottom)
+        }
 
-    override fun getGridBgColor(): Int {
-        return pixelCanvasView.getGridBgColor()
+        Log.d(TAG, "绘制选框完成 drawing selection at: ($left, $top, $right, $bottom)")
     }
 
     /**
@@ -674,6 +742,145 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         canvas.drawRect(right - 2, bottom - cornerSize, right + 2, bottom + 2, cornerPaint) // 右下竖
     }
 
+    private fun calculateScaleBounds(original: Rect, handle: TransformHandle, currentRow: Int, currentCol: Int): Rect {
+        return when (handle) {
+            TransformHandle.TOP_LEFT -> Rect(currentCol, currentRow, original.right, original.bottom)
+            TransformHandle.TOP_RIGHT -> Rect(original.left, currentRow, currentCol, original.bottom)
+            TransformHandle.BOTTOM_LEFT -> Rect(currentCol, original.top, original.right, currentRow)
+            TransformHandle.BOTTOM_RIGHT -> Rect(original.left, original.top, currentCol, currentRow)
+            else -> original
+        }.normalize()
+    }
+
+    private fun applyScaleTransform(newBounds: Rect) {
+        val selected = selectedPixels ?: return
+        val originalBounds = originalTransformBounds ?: return
+
+        val originalWidth = originalBounds.width() + 1
+        val originalHeight = originalBounds.height() + 1
+        val newWidth = newBounds.width() + 1
+        val newHeight = newBounds.height() + 1
+
+        val safeWidth = newWidth.coerceAtLeast(1)
+        val safeHeight = newHeight.coerceAtLeast(1)
+
+        val transformed = Array(safeHeight) {
+            Array(safeWidth) {
+                intArrayOf(Color.red(getGridBgColor()), Color.green(getGridBgColor()), Color.blue(getGridBgColor()))
+            }
+        }
+
+        for (newRow in 0 until safeHeight) {
+            for (newCol in 0 until safeWidth) {
+                val originalRow = (newRow * originalHeight / safeHeight.toFloat()).toInt().coerceIn(0, originalHeight - 1)
+                val originalCol = (newCol * originalWidth / safeWidth.toFloat()).toInt().coerceIn(0, originalWidth - 1)
+                transformed[newRow][newCol] = selected[originalRow][originalCol].copyOf()
+            }
+        }
+
+        applyTransformToCanvas(newBounds, transformed)
+        updateSelectionBounds(newBounds)
+        selectedPixels = transformed
+    }
+
+    /**
+     * 应用变换到画布 - 复用现有的像素绘制逻辑
+     */
+    private fun applyTransformToCanvas(newBounds: Rect, transformed: Array<Array<IntArray>>) {
+        // 先恢复原始画布
+        originalPixels?.let { backup ->
+            pixelCanvasView.setPixelColors(backup)
+        }
+
+        // 复用像素绘制逻辑
+        for (row in transformed.indices) {
+            for (col in transformed[row].indices) {
+                val canvasRow = newBounds.top + row
+                val canvasCol = newBounds.left + col
+
+                if (canvasRow in 0 until pixelCanvasView.getRow() &&
+                    canvasCol in 0 until pixelCanvasView.getCols()
+                ) {
+
+                    val colorArray = transformed[row][col]
+                    if (colorArray.size >= 3) {
+                        val alpha = if (colorArray.size >= 4) colorArray[3] else 255
+                        val color = Color.argb(alpha, colorArray[0], colorArray[1], colorArray[2])
+                        pixelCanvasView.setPixelColor(canvasRow, canvasCol, color)
+                    }
+                }
+            }
+        }
+    }
+
+
+    /**
+     * 检查是否点击在变换控制点上
+     */
+    private fun getTransformHandleAt(row: Int, col: Int): TransformHandle? {
+        if (!hasSelection()) return null
+
+        val bounds = getSelectionBounds()
+        val handleSize = 1 // 控制点的大小（格子数）
+
+        return when {
+            // 左上角
+            row in bounds.top..(bounds.top + handleSize) &&
+                    col in bounds.left..(bounds.left + handleSize) -> TransformHandle.TOP_LEFT
+
+            // 右上角
+            row in bounds.top..(bounds.top + handleSize) &&
+                    col in (bounds.right - handleSize)..bounds.right -> TransformHandle.TOP_RIGHT
+
+            // 左下角
+            row in (bounds.bottom - handleSize)..bounds.bottom &&
+                    col in bounds.left..(bounds.left + handleSize) -> TransformHandle.BOTTOM_LEFT
+
+            // 右下角
+            row in (bounds.bottom - handleSize)..bounds.bottom &&
+                    col in (bounds.right - handleSize)..bounds.right -> TransformHandle.BOTTOM_RIGHT
+
+            else -> null
+        }
+    }
+
+    /**
+     * 绘制变换控制点
+     */
+    private fun drawTransformHandles(canvas: Canvas, left: Float, top: Float, right: Float, bottom: Float) {
+        val handleSize = 24f
+
+        // 绘制四个角的控制点
+        drawTransformHandle(canvas, left, top, handleSize, Color.BLUE)
+        drawTransformHandle(canvas, right, top, handleSize, Color.BLUE)
+        drawTransformHandle(canvas, left, bottom, handleSize, Color.BLUE)
+        drawTransformHandle(canvas, right, bottom, handleSize, Color.BLUE)
+    }
+
+    /**
+     * 绘制单个变换控制点
+     */
+    private fun drawTransformHandle(canvas: Canvas, x: Float, y: Float, size: Float, color: Int) {
+        val halfSize = size / 2
+        val handlePaint = Paint().apply {
+            this.color = color
+            style = Paint.Style.FILL
+            isAntiAlias = true
+        }
+        val strokePaint = Paint().apply {
+            this.color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 10f
+            isAntiAlias = true
+        }
+
+        canvas.drawRect(x - halfSize, y - halfSize, x + halfSize, y + halfSize, handlePaint)
+        canvas.drawRect(x - halfSize, y - halfSize, x + halfSize, y + halfSize, strokePaint)
+    }
+
+    override fun getGridBgColor(): Int {
+        return pixelCanvasView.getGridBgColor()
+    }
 
     /**
      * 清除选择
@@ -726,7 +933,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                 pixelCanvasView.getPixelColors().deepCopy()
             }
 
-            DragMode.MOVE -> {
+            DragMode.MOVE, DragMode.TRANSFORM -> {
                 getBlankCanvas()
             }
         }
@@ -759,10 +966,23 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         Log.d(TAG, "Started selection at ($row, $col)")
     }
 
+    /**
+     * 根据末尾行和列更新
+     */
     fun updateSelection(row: Int, col: Int) {
         endRow = row
         endCol = col
         Log.d(TAG, "Updated selection to ($row, $col), bounds: ${getSelectionBounds()}")
+    }
+
+    /**
+     * 根据选框更新选择区域边界，适合自由变换
+     */
+    fun updateSelectionBounds(newBounds: Rect) {
+        startRow = newBounds.top
+        startCol = newBounds.left
+        endRow = newBounds.bottom
+        endCol = newBounds.right
     }
 
     fun endSelection() {

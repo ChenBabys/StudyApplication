@@ -14,8 +14,8 @@ import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
  * Date: 2025/10/20
  * Description: 绘制所有格子，并且管理touch事件,这种方式是viewGroup包裹着每个格子View,稍微有点消耗性能，若是只有50*50以下的格子需求，那么可以使用，更多则用另一个
  */
-@Deprecated("")
-class PixelGridView @JvmOverloads constructor(
+@Deprecated("放弃了的，设置为抽象，不再管理")
+abstract class PixelGridView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
@@ -266,6 +266,10 @@ class PixelGridView @JvmOverloads constructor(
 
     override fun getGridBgColor(): Int {
         return Color.WHITE
+    }
+
+    override fun setGridBgColor(color: Int) {
+
     }
 
     /**

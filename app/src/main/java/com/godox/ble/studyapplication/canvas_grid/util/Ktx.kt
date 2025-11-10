@@ -1,5 +1,9 @@
 package com.godox.ble.studyapplication.canvas_grid.util
 
+import android.graphics.Rect
+import kotlin.math.max
+import kotlin.math.min
+
 /**
  * Author: ChenBabys
  * Date: 2025/11/4
@@ -16,6 +20,19 @@ fun Array<Array<IntArray>>.deepCopy(): Array<Array<IntArray>> {
         }
     }
 }
+
+/**
+ * Rect扩展函数 - 规范化矩形
+ */
+fun Rect.normalize(): Rect {
+    return Rect(
+        min(left, right),
+        min(top, bottom),
+        max(left, right),
+        max(top, bottom)
+    )
+}
+
 
 /**
  * 顺时针旋转90度

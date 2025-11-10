@@ -16,5 +16,7 @@ interface SelectionCanvasImpl {
     fun getDragScopeType(): DragScopeType
     fun drawSelection(canvas: Canvas)
     fun getGridBgColor(): Int
+    fun setLoopBoundaryEnabled(enabled: Boolean)
+    fun isLoopBoundaryEnabled(): Boolean
     fun clearSelection()
 }

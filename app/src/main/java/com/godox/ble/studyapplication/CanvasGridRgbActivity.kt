@@ -11,7 +11,6 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
 import android.view.KeyEvent
-import android.view.View
 import android.widget.EditText
 import android.widget.SeekBar
 import android.widget.Toast
@@ -24,7 +23,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.godox.ble.studyapplication.canvas_grid.PixelGridCanvasView
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
 import com.godox.ble.studyapplication.canvas_grid.manager.BreathEffectManager
 import com.godox.ble.studyapplication.canvas_grid.manager.BreathEffectManager.BreathMode
@@ -36,7 +34,7 @@ import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager.Fla
 import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager
 import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager.DragMode
 import com.godox.ble.studyapplication.canvas_grid.manager.SimpleBarrameManager
-import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager.TransformType
+import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager.TransformDetailType
 import com.godox.ble.studyapplication.canvas_grid.util.FrameRecordHelper
 import com.godox.ble.studyapplication.databinding.ActivityCanvasGridRgbBinding
 import com.godox.ble.studyapplication.impl.OnRequestPermissionCallback
@@ -139,7 +137,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
                 }
 
-                override fun onCanvasTransformed(transformType: TransformType) {
+                override fun onCanvasTransformed(transformType: TransformDetailType) {
 
                 }
             }
@@ -288,15 +286,30 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             }
         }
 
-        // 复制
+        // 是否循环填充
+        binding.boxCycleBtn.setOnClickListener {
+            val isLoop = binding.pixelGrid.isLoopBoundaryEnabled()
+            binding.pixelGrid.setLoopBoundaryEnabled(!isLoop)
+            if (binding.pixelGrid.isLoopBoundaryEnabled()) {
+                binding.boxCycleBtn.text = "循环填充"
+            } else {
+                binding.boxCycleBtn.text = "不循环填充"
+            }
+        }
+
+        // 复制、移动
         binding.boxCopyBtn.setOnClickListener {
             when (binding.pixelGrid.getDragMode()) {
-                DragMode.COPY -> {
-                    binding.pixelGrid.setDragMode(DragMode.MOVE)
-                }
-
                 DragMode.MOVE -> {
                     binding.pixelGrid.setDragMode(DragMode.COPY)
+                }
+
+                DragMode.COPY -> {
+                    binding.pixelGrid.setDragMode(DragMode.TRANSFORM)
+                }
+
+                DragMode.TRANSFORM -> {
+                    binding.pixelGrid.setDragMode(DragMode.MOVE)
                 }
             }
             boxCopyOrMoveShowText()
@@ -305,27 +318,27 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         boxCopyOrMoveShowText()
 
         // 方向
-        var currentTransformType = TransformType.ROTATE_CLOCKWISE
+        var currentTransformType = TransformDetailType.ROTATE_CLOCKWISE
         binding.boxDireBtn.setOnClickListener {
             binding.pixelGrid.transformCanvas(currentTransformType)
             when (currentTransformType) {
-                TransformType.ROTATE_CLOCKWISE -> {
-                    currentTransformType = TransformType.ROTATE_COUNTERCLOCKWISE
+                TransformDetailType.ROTATE_CLOCKWISE -> {
+                    currentTransformType = TransformDetailType.ROTATE_COUNTERCLOCKWISE
                     binding.boxDireBtn.text = "顺时针旋转90度"
                 }
 
-                TransformType.ROTATE_COUNTERCLOCKWISE -> {
-                    currentTransformType = TransformType.FLIP_HORIZONTAL
+                TransformDetailType.ROTATE_COUNTERCLOCKWISE -> {
+                    currentTransformType = TransformDetailType.FLIP_HORIZONTAL
                     binding.boxDireBtn.text = "逆时针旋转90度"
                 }
 
-                TransformType.FLIP_HORIZONTAL -> {
-                    currentTransformType = TransformType.FLIP_VERTICAL
+                TransformDetailType.FLIP_HORIZONTAL -> {
+                    currentTransformType = TransformDetailType.FLIP_VERTICAL
                     binding.boxDireBtn.text = "水平翻转"
                 }
 
-                TransformType.FLIP_VERTICAL -> {
-                    currentTransformType = TransformType.ROTATE_CLOCKWISE
+                TransformDetailType.FLIP_VERTICAL -> {
+                    currentTransformType = TransformDetailType.ROTATE_CLOCKWISE
                     binding.boxDireBtn.text = "垂直翻转"
                 }
             }
@@ -395,10 +408,18 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
     // 框选时是复制还是移动
     fun boxCopyOrMoveShowText() {
-        if (binding.pixelGrid.getDragMode() == DragMode.COPY) {
-            binding.boxCopyBtn.text = "复制"
-        } else {
-            binding.boxCopyBtn.text = "移动"
+        when (binding.pixelGrid.getDragMode()) {
+            DragMode.MOVE -> {
+                binding.boxCopyBtn.text = "移动"
+            }
+
+            DragMode.COPY -> {
+                binding.boxCopyBtn.text = "复制"
+            }
+
+            DragMode.TRANSFORM -> {
+                binding.boxCopyBtn.text = "自由变换"
+            }
         }
     }
 

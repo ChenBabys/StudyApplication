@@ -20,8 +20,8 @@ import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
  *
  * 但目前这个不完整，有问题，没展示到位，暂不启用
  */
-@Deprecated("但目前这个不完整，有问题，没展示到位，暂不启用")
-class ChunkedPixelGridView @JvmOverloads constructor(
+@Deprecated("但目前这个不完整，有问题，没展示到位，暂不启用，设置为抽象类好不用管理")
+abstract class ChunkedPixelGridView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0

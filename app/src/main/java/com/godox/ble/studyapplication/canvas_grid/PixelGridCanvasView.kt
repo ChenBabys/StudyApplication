@@ -16,7 +16,7 @@ import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager.DragM
 import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager.DragScopeType
 import com.godox.ble.studyapplication.canvas_grid.manager.StackHistoryManager
 import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager
-import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager.TransformType
+import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager.TransformDetailType
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.GLPixelGridView
 
 /**
@@ -79,7 +79,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
             }
         })
         transformManager.setActionListener(object : TransformManager.ActionListener {
-            override fun onCanvasTransformed(transformType: TransformType) {
+            override fun onCanvasTransformed(transformType: TransformDetailType) {
                 pixelCanvasChangeListener?.onCanvasTransformed(transformType)
             }
         })
@@ -142,7 +142,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
     /**
      * 画布变换
      */
-    fun transformCanvas(transformType: TransformType) {
+    fun transformCanvas(transformType: TransformDetailType) {
         transformManager.transformCanvas(transformType)
     }
 
@@ -184,6 +184,14 @@ class PixelGridCanvasView @JvmOverloads constructor(
 
     override fun getGridBgColor(): Int {
         return pixelGridView.getGridBgColor()
+    }
+
+    override fun setLoopBoundaryEnabled(enabled: Boolean) {
+        selectionManager.setLoopBoundaryEnabled(enabled)
+    }
+
+    override fun isLoopBoundaryEnabled(): Boolean {
+        return selectionManager.isLoopBoundaryEnabled()
     }
 
     override fun setGridBgColor(color: Int) {

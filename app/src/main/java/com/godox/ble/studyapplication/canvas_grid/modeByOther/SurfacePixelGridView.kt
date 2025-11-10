@@ -18,8 +18,8 @@ import java.util.concurrent.ConcurrentLinkedQueue
  * Date: 2025/10/30
  * Description: 性能也相对优秀,但有个缺点还没优化，即会闪烁,这个方案是不完整的
  */
-@Deprecated("但目前这个不完整，有问题，没展示到位，暂不启用")
-class SurfacePixelGridView @JvmOverloads constructor(
+@Deprecated("但目前这个不完整，有问题，没展示到位，暂不启用，设置为抽象类好不用管理")
+abstract class SurfacePixelGridView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0

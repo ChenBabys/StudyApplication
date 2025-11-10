@@ -33,6 +33,7 @@ import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessNormalMan
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessOrdinaryManager
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager.FlashMode
+import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager
 import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager.DragMode
 import com.godox.ble.studyapplication.canvas_grid.manager.SimpleBarrameManager
 import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager.TransformType
@@ -266,9 +267,25 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             showSimpleInputDialog()
         }
 
-        //框选
+        //自由整体变动或者框选变动
         binding.boxFrameBtn.setOnClickListener {
             toggleSelectionMode()
+        }
+
+        // 整体或者区域框选
+        binding.boxChangeBtn.setOnClickListener {
+            val currentDragScopeType = binding.pixelGrid.getDragScopeType()
+            when (currentDragScopeType) {
+                SelectionManager.DragScopeType.WHOLE -> {
+                    binding.pixelGrid.setDragScopeType(SelectionManager.DragScopeType.AREA)
+                    binding.boxChangeBtn.text = "框选"
+                }
+
+                SelectionManager.DragScopeType.AREA -> {
+                    binding.pixelGrid.setDragScopeType(SelectionManager.DragScopeType.WHOLE)
+                    binding.boxChangeBtn.text = "整体"
+                }
+            }
         }
 
         // 复制
@@ -368,7 +385,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
     fun toggleSelectionMode() {
         val isSelectionMode = !binding.pixelGrid.isInSelectionMode()
         binding.pixelGrid.setSelectionMode(isSelectionMode)
-        binding.boxFrameBtn.text = if (isSelectionMode) "框选" else "非框选"
+        binding.boxFrameBtn.text = if (isSelectionMode) "可变动" else "可绘制"
     }
 
     // 清除选择

@@ -124,7 +124,14 @@
             android:id="@+id/boxFrameBtn"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="非框选"
+            android:text="可绘制"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/boxChangeBtn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="整体"
             android:textSize="12sp" />
 
         <Button

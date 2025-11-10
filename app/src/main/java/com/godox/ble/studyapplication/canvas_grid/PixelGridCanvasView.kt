@@ -14,6 +14,7 @@ import com.godox.ble.studyapplication.canvas_grid.impl.SelectionCanvasImpl
 import com.godox.ble.studyapplication.canvas_grid.impl.StackHistoryImpl
 import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager
 import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager.DragMode
+import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager.DragScopeType
 import com.godox.ble.studyapplication.canvas_grid.manager.StackHistoryManager
 import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager
 import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager.TransformType
@@ -132,7 +133,9 @@ class PixelGridCanvasView @JvmOverloads constructor(
         // 先绘制所有子View（包括pixelGridView）
         super.dispatchDraw(canvas)
         // 然后在最顶层绘制选择框
-        if (selectionManager.hasSelection()) {
+        if (selectionManager.hasSelection() &&
+            getDragScopeType() == DragScopeType.AREA
+        ) {
             drawSelection(canvas)
         }
     }
@@ -166,6 +169,14 @@ class PixelGridCanvasView @JvmOverloads constructor(
 
     override fun getDragMode(): DragMode {
         return selectionManager.getDragMode()
+    }
+
+    override fun setDragScopeType(type: DragScopeType) {
+        selectionManager.setDragScopeType(type)
+    }
+
+    override fun getDragScopeType(): DragScopeType {
+        return selectionManager.getDragScopeType()
     }
 
     override fun drawSelection(canvas: Canvas) {

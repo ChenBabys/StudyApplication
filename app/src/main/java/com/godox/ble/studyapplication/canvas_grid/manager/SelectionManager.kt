@@ -22,11 +22,14 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     private var mActionListener: ActionListener? = null
 
     // 选择模式
-    private var isSelectionMode : Boolean = false
+    private var isSelectionMode: Boolean = false
     private var selectedPixels: Array<Array<IntArray>>? = null
 
     // 拖拽模式
     private var dragMode = DragMode.COPY
+
+    // 添加循环边界标志
+    private var enableLoopBoundary = true
 
     /**
      * 拖拽类型
@@ -126,7 +129,6 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 
                             // previousDragBounds = null
                             Log.d(TAG, "Drag started - mode: $dragMode, bounds: $originalPixels")
-                            selectedPixels = null
                         }
                         pixelCanvasView.requestSelfInvalidate()
                         return true
@@ -230,25 +232,15 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      */
     private fun applyDragImmediate(newStartRow: Int, newStartCol: Int) {
         val selected = selectedPixels ?: return
-
-        when (dragMode) {
-            DragMode.COPY -> {
-                applyCopyImmediate(newStartRow, newStartCol, selected)
-            }
-
-            DragMode.MOVE -> {
-                applyMoveImmediate(newStartRow, newStartCol, selected)
-            }
-        }
-
+        applyImmediate(newStartRow, newStartCol, selected)
         //  最后保存当前拖拽位置，用于下次清除
         // previousDragBounds = this.getSelectionBounds()
     }
 
     /**
-     * 立即应用复制效果
+     * 立即应用效果
      */
-    private fun applyCopyImmediate(
+    private fun applyImmediate(
         newStartRow: Int, newStartCol: Int,
         selected: Array<Array<IntArray>>,
     ) {
@@ -263,18 +255,36 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         //  在新位置绘制像素（不透明，立即显示）
         for (r in selected.indices) {
             for (c in selected[r].indices) {
-                val targetRow = newStartRow + r
-                val targetCol = newStartCol + c
+                val startRow = newStartRow + r
+                val startCol = newStartCol + c
 
-                //  // 跳过原位置，避免覆盖
-                //  val isOriginalPosition = targetRow in originalBounds.top..originalBounds.bottom &&
-                //          targetCol in originalBounds.left..originalBounds.right
+                // 使用循环边界计算目标位置
+                val (targetRow, targetCol) = getLoopAdjustedPosition(startRow, startCol)
 
                 if (targetRow in 0 until pixelCanvasView.getRow() && targetCol in 0 until pixelCanvasView.getCols()) {
-                    val color = selected[r][c]
-                    if (color.size >= 3) {
-                        val alpha = if (color.size >= 4) color[3] else 255
-                        val finalColor = Color.argb(alpha, color[0], color[1], color[2])
+                    val selectedColor = selected[r][c]
+                    if (selectedColor.size >= 3) {
+                        val currentTargetColor = pixelCanvasView.getPixelColor(targetRow, targetCol)
+                        // 获取目标位置当前的颜色
+                        val currentColorArray = intArrayOf(
+                            Color.red(currentTargetColor),
+                            Color.red(currentTargetColor),
+                            Color.red(currentTargetColor),
+                            255
+                        )
+                        val currentColor = if (currentColorArray.size >= 3) {
+                            Color.argb(
+                                if (currentColorArray.size >= 4) currentColorArray[3] else 255,
+                                currentColorArray[0],
+                                currentColorArray[1],
+                                currentColorArray[2]
+                            )
+                        } else {
+                            getBackgroundColor()
+                        }
+
+                        // 混合颜色：如果选中像素不是背景色，则使用选中像素；否则保持原像素
+                        val finalColor = blendPixelColors(selectedColor, currentColor)
                         pixelCanvasView.setPixelColor(targetRow, targetCol, finalColor)
                     }
                 }
@@ -283,37 +293,75 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     }
 
     /**
-     * 立即应用移动效果
+     * 获取循环调整后的位置（实现循环边界）
      */
-    private fun applyMoveImmediate(
-        newStartRow: Int, newStartCol: Int,
-        selected: Array<Array<IntArray>>,
-    ) {
-        // 清除原位置像素
-        // clearPreviousDragPosition()
-
-        // setPixelColors调用了，都不用再处理clearPreviousDragPosition了
-        originalPixels?.let { backup ->
-            pixelCanvasView.setPixelColors(backup)
+    private fun getLoopAdjustedPosition(row: Int, col: Int): Pair<Int, Int> {
+        if (!enableLoopBoundary) {
+            return Pair(row, col)
         }
 
-        // 在新位置绘制像素（不透明，立即显示）
-        for (r in selected.indices) {
-            for (c in selected[r].indices) {
-                val targetRow = newStartRow + r
-                val targetCol = newStartCol + c
+        val totalRows = pixelCanvasView.getRow()
+        val totalCols = pixelCanvasView.getCols()
 
-                if (targetRow in 0 until pixelCanvasView.getRow() && targetCol in 0 until pixelCanvasView.getCols()) {
-                    val color = selected[r][c]
-                    if (color.size >= 3) {
-                        val alpha = if (color.size >= 4) color[3] else 255
-                        val finalColor = Color.argb(alpha, color[0], color[1], color[2])
-                        pixelCanvasView.setPixelColor(targetRow, targetCol, finalColor)
-                    }
-                }
-            }
+        var adjustedRow = row
+        var adjustedCol = col
+
+        // 水平循环
+        if (adjustedCol < 0) {
+            adjustedCol = totalCols + (adjustedCol % totalCols)
+        } else if (adjustedCol >= totalCols) {
+            adjustedCol %= totalCols
         }
+
+        // 垂直循环
+        if (adjustedRow < 0) {
+            adjustedRow = totalRows + (adjustedRow % totalRows)
+        } else if (adjustedRow >= totalRows) {
+            adjustedRow %= totalRows
+        }
+
+        // 确保在有效范围内
+        adjustedRow = adjustedRow.coerceIn(0, totalRows - 1)
+        adjustedCol = adjustedCol.coerceIn(0, totalCols - 1)
+
+        return Pair(adjustedRow, adjustedCol)
     }
+
+    /**
+     * 检查目标位置是否在原始选择区域内
+     */
+//    private fun isInOriginalSelection(row: Int, col: Int): Boolean {
+//        val originalBounds = getOriginalSelectionBounds() ?: return false
+//
+//        return row in originalBounds.top..originalBounds.bottom &&
+//                col in originalBounds.left..originalBounds.right
+//    }
+
+    /**
+     * 获取原始选择区域边界
+     */
+//    private fun getOriginalSelectionBounds(): Rect? {
+//        if (originalPixels == null || selectedPixels == null) {
+//            return null
+//        }
+//
+//        // 计算原始选择区域的位置（基于当前选择区域和偏移量）
+//        val currentBounds = getSelectionBounds()
+//        val selected = selectedPixels!!
+//
+//        // 原始位置应该是当前选择区域减去拖拽偏移量
+//        val originalStartRow = currentBounds.top - (currentBounds.top - startRow)
+//        val originalStartCol = currentBounds.left - (currentBounds.left - startCol)
+//        val originalEndRow = originalStartRow + selected.size - 1
+//        val originalEndCol = originalStartCol + (if (selected.isNotEmpty()) selected[0].size - 1 else 0)
+//
+//        return Rect(
+//            min(originalStartCol, originalEndCol),
+//            min(originalStartRow, originalEndRow),
+//            max(originalStartCol, originalEndCol),
+//            max(originalStartRow, originalEndRow)
+//        )
+//    }
 
     /**
      * 清除之前拖拽位置的内容
@@ -365,20 +413,112 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         this.endRow = newStartRow + rows - 1
         this.endCol = newStartCol + cols - 1
 
+        // 使用循环调整后的位置更新选择区域(TODO 先看看要不要调整startRow和endRow之类的四个参数,大概率不用的，这样会导致框选框位置跳变不合理)
+        // val (adjustedStartRow, adjustedStartCol) = getLoopAdjustedPosition(newStartRow, newStartCol)
+        // val (adjustedEndRow, adjustedEndCol) = getLoopAdjustedPosition(newStartRow + rows - 1, newStartCol + cols - 1)
+        //
+        // this.startRow = adjustedStartRow
+        // this.startCol = adjustedStartCol
+        // this.endRow = adjustedEndRow
+        // this.endCol = adjustedEndCol
+
         mActionListener?.onPixelsMoved()
     }
 
     /**
      * 颜色混合
      */
-    private fun blendColor(color1: Int, color2: Int, ratio: Float): Int {
-        val inverseRatio = 1f - ratio
-        val a = (Color.alpha(color1) * inverseRatio + Color.alpha(color2) * ratio).toInt()
-        val r = (Color.red(color1) * inverseRatio + Color.red(color2) * ratio).toInt()
-        val g = (Color.green(color1) * inverseRatio + Color.green(color2) * ratio).toInt()
-        val b = (Color.blue(color1) * inverseRatio + Color.blue(color2) * ratio).toInt()
+//    private fun blendColor(color1: Int, color2: Int, ratio: Float): Int {
+//        val inverseRatio = 1f - ratio
+//        val a = (Color.alpha(color1) * inverseRatio + Color.alpha(color2) * ratio).toInt()
+//        val r = (Color.red(color1) * inverseRatio + Color.red(color2) * ratio).toInt()
+//        val g = (Color.green(color1) * inverseRatio + Color.green(color2) * ratio).toInt()
+//        val b = (Color.blue(color1) * inverseRatio + Color.blue(color2) * ratio).toInt()
+//        return Color.argb(a, r, g, b)
+//    }
+
+    /**
+     * 像素颜色混合逻辑
+     * 如果选中像素不是背景色，则使用选中像素；否则保持目标位置的原像素
+     */
+    private fun blendPixelColors(selectedColorArray: IntArray, currentColor: Int): Int {
+        val backgroundColor = getBackgroundColor()
+
+        // 将选中像素数组转换为颜色值
+        val selectedColor = if (selectedColorArray.size >= 3) {
+            Color.argb(
+                if (selectedColorArray.size >= 4) selectedColorArray[3] else 255,
+                selectedColorArray[0],
+                selectedColorArray[1],
+                selectedColorArray[2]
+            )
+        } else {
+            backgroundColor
+        }
+
+        // 检查选中像素是否是背景色
+        val isSelectedBackground = isBackgroundColor(selectedColor, backgroundColor)
+
+        return if (isSelectedBackground) {
+            // 如果选中像素是背景色，保持目标位置的原像素
+            currentColor
+        } else {
+            // TODO 暂时不考虑颜色混合变色，先保留原选中色
+
+            // 如果选中像素不是背景色，使用选中像素（可以考虑alpha混合）
+            //if (Color.alpha(selectedColor) < 255) {
+            //    // 如果选中像素有透明度，进行alpha混合
+            //    blendColorsWithAlpha(selectedColor, currentColor)
+
+            //} else {
+
+            // 完全不透明，直接使用选中像素
+            selectedColor
+
+            //}
+        }
+    }
+
+    /**
+     * 检查颜色是否是背景色
+     */
+    private fun isBackgroundColor(color: Int, backgroundColor: Int): Boolean {
+        return Color.red(color) == Color.red(backgroundColor) &&
+                Color.green(color) == Color.green(backgroundColor) &&
+                Color.blue(color) == Color.blue(backgroundColor) &&
+                Color.alpha(color) == Color.alpha(backgroundColor)
+    }
+
+    /**
+     * 带alpha通道的颜色混合
+     */
+    private fun blendColorsWithAlpha(foreground: Int, background: Int): Int {
+        val alpha = Color.alpha(foreground) / 255.0f
+        val inverseAlpha = 1.0f - alpha
+
+        val r = (Color.red(foreground) * alpha + Color.red(background) * inverseAlpha).toInt()
+        val g = (Color.green(foreground) * alpha + Color.green(background) * inverseAlpha).toInt()
+        val b = (Color.blue(foreground) * alpha + Color.blue(background) * inverseAlpha).toInt()
+        val a = (Color.alpha(foreground) * alpha + Color.alpha(background) * inverseAlpha).toInt()
+
         return Color.argb(a, r, g, b)
     }
+
+    /**
+     * 设置是否启用循环边界
+     */
+    fun setLoopBoundaryEnabled(enabled: Boolean) {
+        enableLoopBoundary = enabled
+        Log.d(TAG, "Loop boundary enabled: $enabled")
+    }
+
+    /**
+     * 获取循环边界启用状态
+     */
+    fun isLoopBoundaryEnabled(): Boolean {
+        return enableLoopBoundary
+    }
+
 
     // 设置拖拽模式
     override fun setDragMode(mode: DragMode) {

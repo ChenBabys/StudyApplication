@@ -218,8 +218,10 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
         }
     }
 
-    fun setRowAndCols(rows: Int, cols: Int) {
-        if (this.rows == rows && this.cols == cols) return
+    override fun setRowAndCols(rows: Int, cols: Int) {
+        if (this.rows == rows && this.cols == cols) {
+            return
+        }
 
         val oldColors = getPixelColors()
         this.rows = rows

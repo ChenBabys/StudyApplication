@@ -96,7 +96,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 
     // 选中区域填充
     private val selectionFillPaint = Paint().apply {
-        color = Color.LTGRAY
+        color = getGridBgColor()
         style = Paint.Style.FILL
         isAntiAlias = true
         alpha = 128
@@ -104,7 +104,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 
     // 添加拖拽时的临时绘制
     private val dragPaint = Paint().apply {
-        color = Color.LTGRAY
+        color = getGridBgColor()
         style = Paint.Style.FILL
         isAntiAlias = true
         alpha = 64
@@ -162,33 +162,9 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                                 // 在选区内开始拖动
                                 if (this.hasSelection() && isInSelection(row, col)) {
                                     this.startDrag(row, col)
-                                    // 只能在框选中处理
-                                    if (dragMode == DragMode.MOVE || dragMode == DragMode.TRANSFORM) {
-                                        originalPixels = this.getUnSelectedPixels(pixelCanvasView.getPixelColors(), getGridBgColor())
-                                    }
-
-                                    // 在变换模式下，检查是否点击在控制点上
-                                    if (dragMode == DragMode.TRANSFORM) {
-                                        val handle = getTransformHandleAt(row, col)
-                                        if (handle != null) {
-                                            transformHandle = handle
-                                            originalTransformBounds = getSelectionBounds()
-                                            Log.d(TAG, "Started transform drag with handle: $handle")
-                                        }
-                                    }
-
                                 } else {
                                     // 开始新的选择
                                     this.startSelection(row, col)
-
-                                    // 保存原始选择区域和像素，只有在复制模式下，
-                                    // 这个就得在框选前做了，框选是不可做
-                                    if (dragMode == DragMode.COPY) {
-                                        originalPixels = pixelCanvasView.getPixelColors().deepCopy()
-                                    }
-
-                                    // previousDragBounds = null
-                                    Log.d(TAG, "Drag started - mode: $dragMode, bounds: $originalPixels")
                                 }
                             }
                         }
@@ -704,13 +680,18 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         val right = (bounds.right + 1) * cellWidth
         val bottom = (bounds.bottom + 1) * cellHeight
 
-        val fillPaint = if (isDragging) dragPaint else selectionFillPaint
+        val fillPaint = if (isDragging) {
+            dragPaint.color = getGridBgColor()
+            dragPaint
+        } else {
+            selectionFillPaint.color = getGridBgColor()
+            selectionFillPaint
+        }
         // 绘制半透明填充
         canvas.drawRect(left, top, right, bottom, fillPaint)
 
         // 绘制虚线边框
         canvas.drawRect(left, top, right, bottom, selectionPaint)
-
 
         // 绘制角标（增强视觉效果）,四个角要好看些
         drawSelectionCorners(canvas, left, top, right, bottom)
@@ -964,6 +945,15 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         endRow = row
         endCol = col
         Log.d(TAG, "Started selection at ($row, $col)")
+
+        // 保存原始选择区域和像素，只有在复制模式下，
+        // 这个就得在框选前做了，框选是不可做
+        if (dragMode == DragMode.COPY) {
+            originalPixels = pixelCanvasView.getPixelColors().deepCopy()
+        }
+
+        // previousDragBounds = null
+        Log.d(TAG, "Drag started - mode: $dragMode, bounds: $originalPixels")
     }
 
     /**
@@ -1011,6 +1001,21 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         dragOffsetX = col - min(startCol, endCol)
         dragOffsetY = row - min(startRow, endRow)
 
+        // 只能在框选中处理
+        if (dragMode == DragMode.MOVE || dragMode == DragMode.TRANSFORM) {
+            originalPixels = this.getUnSelectedPixels(pixelCanvasView.getPixelColors())
+        }
+
+        // 在变换模式下，检查是否点击在控制点上
+        if (dragMode == DragMode.TRANSFORM) {
+            val handle = getTransformHandleAt(row, col)
+            if (handle != null) {
+                transformHandle = handle
+                originalTransformBounds = getSelectionBounds()
+                Log.d(TAG, "Started transform drag with handle: $handle")
+            }
+        }
+
         Log.d(TAG, "Started drag from ($row, $col), offset=($dragOffsetX, $dragOffsetY)")
     }
 
@@ -1044,11 +1049,11 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      */
     fun getUnSelectedPixels(
         pixelColors: Array<Array<IntArray>>,
-        backgroundColor: Int = Color.WHITE
     ): Array<Array<IntArray>>? {
         if (!hasSelection()) {
             return pixelColors
         }
+        val backgroundColor = getGridBgColor()
         val unSelectedPixels = pixelColors.deepCopy()
         val bounds = getSelectionBounds()
         for (row in bounds.top..bounds.bottom) {

@@ -48,6 +48,7 @@ import com.hjq.permissions.OnPermissionCallback
 import com.hjq.permissions.XXPermissions
 import com.waynejo.androidndkgif.GifEncoder
 import java.io.File
+import kotlin.random.Random
 
 /**
  * 用于格子画布的操作的
@@ -58,13 +59,22 @@ class CanvasGridRgbActivity : AppCompatActivity() {
      */
     protected var selectImageLauncher: ActivityResultLauncher<Intent>? = null
 
+    // 浅天蓝色
+    val lightSkyBlue = Color.rgb(135, 206, 250)  // #87CEFA
+
+    // 深天蓝色
+    val deepSkyBlue = Color.rgb(0, 191, 255)     // #00BFFF
+
+    // 明亮天蓝色
+    val brightSkyBlue = Color.rgb(118, 215, 234) // #76D7EA
+
     /**
      * 是否是选择了打开相机
      */
     protected var selectOpenCamera: Boolean = false
 
     private lateinit var binding: ActivityCanvasGridRgbBinding
-    private var currentColor = Color.BLACK
+    private var currentColor: Int = deepSkyBlue
     private var showBorders = true
 
     private val rows = 12
@@ -94,7 +104,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         setupListeners()
 
         // 设置初始颜色
-        binding.pixelGrid.setRowAndCols(rows, cols)
+        binding.pixelGrid.setRowAndColsAndBgColor(rows, cols, Color.TRANSPARENT)
         binding.pixelGrid.setDrawingColor(currentColor)
 
         flashManager = FlashEffectManager(binding.pixelGrid)
@@ -344,6 +354,11 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             }
         }
 
+        // 背景色
+        binding.backgroundColorBtn.setOnClickListener {
+            // binding.pixelGrid.setRowAndColsAndBgColor(20, 20, generateRandomColor())
+            binding.pixelGrid.setGridBgColor(generateRandomColor())
+        }
 
         //*********************************其他通用配置******************************//
 
@@ -392,6 +407,17 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         binding.exportBtn.setOnClickListener { exportArray() }
         binding.importBtn.setOnClickListener { importArray() }
         binding.gifBtn.setOnClickListener { exportGif() }
+    }
+
+    /**
+     * 随机生成一个颜色
+     */
+    fun generateRandomColor(): Int {
+        val random = Random
+        val red = random.nextInt(256)
+        val green = random.nextInt(256)
+        val blue = random.nextInt(256)
+        return Color.rgb(red, green, blue)
     }
 
     // 切换选择模式

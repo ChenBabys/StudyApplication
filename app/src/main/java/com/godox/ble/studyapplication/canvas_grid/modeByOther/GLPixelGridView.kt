@@ -464,8 +464,7 @@ class GLPixelGridView @JvmOverloads constructor(
             if (pixelColors[index] != newColor) {
                 pixelColors[index] = newColor
                 pixelChangeListener?.onPixelChanged(row, col, newColor)
-                needsTextureUpdate = true
-                requestRender() // 请求重绘
+                requestSelfInvalidate()
             }
         }
     }
@@ -473,7 +472,7 @@ class GLPixelGridView @JvmOverloads constructor(
     /**
      * 更新行与列
      */
-    fun setRowAndCols(rows: Int, cols: Int) {
+    override fun setRowAndCols(rows: Int, cols: Int) {
         if (this.rows == rows && this.cols == cols) {
             return
         }
@@ -500,8 +499,63 @@ class GLPixelGridView @JvmOverloads constructor(
         // 更新宽高比
         textureAspectRatio = cols.toFloat() / rows.toFloat()
 
-        needsTextureUpdate = true
-        requestRender()
+        requestSelfInvalidate()
+    }
+
+    override fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int) {
+        if (this.rows == rows && this.cols == cols && this.currentGridBgColor == bgColor) {
+            return
+        }
+
+        val oldColors = getPixelColors()
+        val oldBgGridColor = getGridBgColor()
+        this.rows = rows
+        this.cols = cols
+        this.currentGridBgColor = bgColor
+
+        //  重要，要更新数组的固定大小
+        pixelColors = IntArray(rows * cols) { getGridBgColor() }
+
+        val minRows = minOf(rows, oldColors.size)
+        for (i in 0 until minRows) {
+            val minCols = minOf(cols, oldColors[i].size)
+            for (j in 0 until minCols) {
+                val index = i * cols + j
+                if (index < pixelColors.size) {
+                    val colorArray = oldColors[i][j]
+                    val color = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
+                    // 过滤掉旧的背景色填充
+                    if (color != oldBgGridColor) {
+                        pixelColors[index] = color
+                    }
+                }
+            }
+        }
+
+        // 更新宽高比
+        textureAspectRatio = cols.toFloat() / rows.toFloat()
+
+        requestSelfInvalidate()
+    }
+
+    override fun setGridBgColor(color: Int) {
+        if (this.currentGridBgColor == color) {
+            return
+        }
+        for (row in 0 until rows) {
+            for (col in 0 until cols) {
+                val index = row * cols + col
+                if (index < pixelColors.size) {
+                    val currentColor = pixelColors[index]
+                    if (currentColor == currentGridBgColor) {
+                        pixelColors[index] = color
+                    }
+                }
+            }
+        }
+        // 让上面处理了旧的背景色替换了再赋值
+        this.currentGridBgColor = color
+        requestSelfInvalidate()
     }
 
     fun setTouchDrawEnable(enabled: Boolean) {
@@ -589,14 +643,6 @@ class GLPixelGridView @JvmOverloads constructor(
         return currentGridBgColor
     }
 
-    override fun setGridBgColor(color: Int) {
-        this.currentGridBgColor = color
-    }
-
-    override fun setBackgroundColor(color: Int) {
-        super.setBackgroundColor(color)
-    }
-
     override fun getPixelColors(): Array<Array<IntArray>> {
         val colors = Array(rows) { i ->
             Array(cols) { j ->
@@ -620,8 +666,7 @@ class GLPixelGridView @JvmOverloads constructor(
                 }
             }
         }
-        needsTextureUpdate = true
-        requestRender()
+        requestSelfInvalidate()
     }
 
     /**
@@ -638,8 +683,7 @@ class GLPixelGridView @JvmOverloads constructor(
 
             pixelColors[index] = color
             pixelChangeListener?.onPixelChanged(row, col, color)
-            needsTextureUpdate = true
-            requestRender()
+            requestSelfInvalidate()
         }
     }
 
@@ -706,8 +750,7 @@ class GLPixelGridView @JvmOverloads constructor(
     override fun clearPixelGrid() {
         savePixelState()
         pixelColors.fill(getGridBgColor())
-        needsTextureUpdate = true
-        requestRender()
+        requestSelfInvalidate()
     }
 
     fun getIsErasing(): Boolean {
@@ -718,7 +761,11 @@ class GLPixelGridView @JvmOverloads constructor(
         pixelChangeListener?.onSavePixelState()
     }
 
+    /**
+     * 和网格数据有关的绘制再调用，若只是重绘网格先不用设置needsTextureUpdate = true
+     */
     override fun requestSelfInvalidate() {
+        needsTextureUpdate = true
         requestRender()
     }
 

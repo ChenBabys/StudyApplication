@@ -192,7 +192,7 @@ class TexturePixelGridView @JvmOverloads constructor(
     /**
      * 设置行与列个数
      */
-    fun setRowAndCols(rows: Int, cols: Int) {
+    override fun setRowAndCols(rows: Int, cols: Int) {
         if (this.rows == rows && this.cols == cols) {
             return
         }
@@ -207,36 +207,76 @@ class TexturePixelGridView @JvmOverloads constructor(
         pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
         // 重新初始化像素数据
-        resizePixelData(oldColors)
-
-        // 请求重新布局和绘制
-        requestLayout()
-        invalidate()
-    }
-
-    /**
-     * 调整像素数据大小并尝试恢复旧数据
-     */
-    private fun resizePixelData(oldColors: Array<Array<IntArray>>) {
-        val newPixelColors = Array(rows * cols) { getGridBgColor() }
-
-        // 尝试从旧数据恢复
         val minRows = minOf(rows, oldColors.size)
         for (i in 0 until minRows) {
             val minCols = minOf(cols, oldColors[i].size)
             for (j in 0 until minCols) {
-                val newIndex = i * cols + j
-                val colorArray = oldColors[i][j]
-                newPixelColors[newIndex] = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
+                val index = i * cols + j
+                if (index < pixelColors.size) {
+                    val colorArray = oldColors[i][j]
+                    pixelColors[index] = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
+                }
             }
         }
 
-        // 更新像素数据
-        for (i in pixelColors.indices) {
-            if (i < newPixelColors.size) {
-                pixelColors[i] = newPixelColors[i]
+        // 请求重新布局和绘制
+        // requestLayout()
+        invalidate()
+    }
+
+    override fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int) {
+        if (this.rows == rows && this.cols == cols && this.currentGridBgColor == bgColor) {
+            return
+        }
+
+        val oldColors = getPixelColors()
+        val oldBgGridColor = getGridBgColor()
+        this.rows = rows
+        this.cols = cols
+        this.currentGridBgColor = bgColor
+
+        //  重要，要更新数组的固定大小
+        pixelColors = IntArray(rows * cols) { getGridBgColor() }
+
+        val minRows = minOf(rows, oldColors.size)
+        for (i in 0 until minRows) {
+            val minCols = minOf(cols, oldColors[i].size)
+            for (j in 0 until minCols) {
+                val index = i * cols + j
+                if (index < pixelColors.size) {
+                    val colorArray = oldColors[i][j]
+                    val color = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
+                    // 过滤掉旧的背景色填充
+                    if (color != oldBgGridColor) {
+                        pixelColors[index] = color
+                    }
+                }
             }
         }
+
+        // 请求重新布局和绘制
+        // requestLayout()
+        invalidate()
+    }
+
+    override fun setGridBgColor(color: Int) {
+        if (this.currentGridBgColor == color) {
+            return
+        }
+        for (row in 0 until rows) {
+            for (col in 0 until cols) {
+                val index = row * cols + col
+                if (index < pixelColors.size) {
+                    val currentColor = pixelColors[index]
+                    if (currentColor == currentGridBgColor) {
+                        pixelColors[index] = color
+                    }
+                }
+            }
+        }
+        // 让上面处理了旧的背景色替换了再赋值
+        this.currentGridBgColor = color
+        requestSelfInvalidate()
     }
 
     /**
@@ -377,10 +417,6 @@ class TexturePixelGridView @JvmOverloads constructor(
 
     override fun getGridBgColor(): Int {
         return currentGridBgColor
-    }
-
-    override fun setGridBgColor(color: Int) {
-        this.currentGridBgColor = color
     }
 
     /**

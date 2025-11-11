@@ -292,6 +292,10 @@ class PixelGridCanvasView @JvmOverloads constructor(
         pixelGridView.setRowAndCols(rows, cols)
     }
 
+    override fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int) {
+        pixelGridView.setRowAndColsAndBgColor(rows, cols, bgColor)
+    }
+
     override fun showBorders(show: Boolean) {
         pixelGridView.showBorders(show)
     }

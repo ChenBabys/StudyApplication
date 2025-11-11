@@ -241,7 +241,7 @@ abstract class ChunkedPixelGridView @JvmOverloads constructor(
         )
     }
 
-    fun setRowAndCols(rows: Int, cols: Int) {
+    override fun setRowAndCols(rows: Int, cols: Int) {
         if (this.rows == rows && this.cols == cols) return
 
         val oldColors = getPixelColors()

@@ -1,6 +1,10 @@
 package com.godox.ble.studyapplication.canvas_grid.util
 
+import android.annotation.SuppressLint
+import android.graphics.Color
 import android.graphics.Rect
+import androidx.annotation.ColorInt
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -33,6 +37,18 @@ fun Rect.normalize(): Rect {
     )
 }
 
+/**
+ * 仅比较RGB分量，忽略透明度
+ * 不要计算透明度，计算就不准确了，这些
+ */
+@SuppressLint("SupportAnnotationUsage")
+@ColorInt
+fun Int.isSameRgb(color2: Int, tolerance: Int = 0): Boolean {
+    return abs(Color.red(this) - Color.red(color2)) <= tolerance &&
+            abs(Color.green(this) - Color.green(color2)) <= tolerance &&
+            abs(Color.blue(this) - Color.blue(color2)) <= tolerance
+    // 不比较alpha通道
+}
 
 /**
  * 顺时针旋转90度

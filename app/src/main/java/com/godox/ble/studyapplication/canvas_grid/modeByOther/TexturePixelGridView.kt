@@ -12,6 +12,7 @@ import android.view.MotionEvent
 import android.view.TextureView
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonViewImpl
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
+import com.godox.ble.studyapplication.canvas_grid.util.isSameRgb
 
 /**
  * Author: ChenBabys
@@ -247,7 +248,7 @@ class TexturePixelGridView @JvmOverloads constructor(
                     val colorArray = oldColors[i][j]
                     val color = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
                     // 过滤掉旧的背景色填充
-                    if (color != oldBgGridColor) {
+                    if (!color.isSameRgb(oldBgGridColor)) {
                         pixelColors[index] = color
                     }
                 }

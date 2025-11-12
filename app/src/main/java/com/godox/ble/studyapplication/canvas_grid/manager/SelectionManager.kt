@@ -96,7 +96,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 
     // 选中区域填充
     private val selectionFillPaint = Paint().apply {
-        color = getGridBgColor()
+        color = Color.LTGRAY
         style = Paint.Style.FILL
         isAntiAlias = true
         alpha = 128
@@ -104,7 +104,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 
     // 添加拖拽时的临时绘制
     private val dragPaint = Paint().apply {
-        color = getGridBgColor()
+        color = Color.LTGRAY
         style = Paint.Style.FILL
         isAntiAlias = true
         alpha = 64
@@ -310,13 +310,11 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                         // 获取目标位置当前的颜色
                         val currentColorArray = intArrayOf(
                             Color.red(currentTargetColor),
-                            Color.red(currentTargetColor),
-                            Color.red(currentTargetColor),
-                            255
+                            Color.green(currentTargetColor),
+                            Color.blue(currentTargetColor),
                         )
                         val currentColor = if (currentColorArray.size >= 3) {
-                            Color.argb(
-                                if (currentColorArray.size >= 4) currentColorArray[3] else 255,
+                            Color.rgb(
                                 currentColorArray[0],
                                 currentColorArray[1],
                                 currentColorArray[2]
@@ -492,11 +490,11 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      */
 //    private fun blendColor(color1: Int, color2: Int, ratio: Float): Int {
 //        val inverseRatio = 1f - ratio
-//        val a = (Color.alpha(color1) * inverseRatio + Color.alpha(color2) * ratio).toInt()
+//       // val a = (Color.alpha(color1) * inverseRatio + Color.alpha(color2) * ratio).toInt()
 //        val r = (Color.red(color1) * inverseRatio + Color.red(color2) * ratio).toInt()
 //        val g = (Color.green(color1) * inverseRatio + Color.green(color2) * ratio).toInt()
 //        val b = (Color.blue(color1) * inverseRatio + Color.blue(color2) * ratio).toInt()
-//        return Color.argb(a, r, g, b)
+//        return Color.rgb( r, g, b)
 //    }
 
     /**
@@ -508,8 +506,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 
         // 将选中像素数组转换为颜色值
         val selectedColor = if (selectedColorArray.size >= 3) {
-            Color.argb(
-                if (selectedColorArray.size >= 4) selectedColorArray[3] else 255,
+            Color.rgb(
                 selectedColorArray[0],
                 selectedColorArray[1],
                 selectedColorArray[2]
@@ -548,8 +545,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         if (colorArray.size < 3) return true
 
         val color = if (colorArray.size >= 3) {
-            Color.argb(
-                if (colorArray.size >= 4) colorArray[3] else 255,
+            Color.rgb(
                 colorArray[0],
                 colorArray[1],
                 colorArray[2]
@@ -565,10 +561,10 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      * 检查颜色是否是背景色
      */
     private fun isBackgroundColor(color: Int, backgroundColor: Int): Boolean {
-        return Color.red(color) == Color.red(backgroundColor) &&
-                Color.green(color) == Color.green(backgroundColor) &&
-                Color.blue(color) == Color.blue(backgroundColor) &&
-                Color.alpha(color) == Color.alpha(backgroundColor)
+        return Color.red(color) == Color.red(backgroundColor)
+                && Color.green(color) == Color.green(backgroundColor)
+                && Color.blue(color) == Color.blue(backgroundColor)
+                && Color.alpha(color) == Color.alpha(backgroundColor)
     }
 
     /**
@@ -581,9 +577,9 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         val r = (Color.red(foreground) * alpha + Color.red(background) * inverseAlpha).toInt()
         val g = (Color.green(foreground) * alpha + Color.green(background) * inverseAlpha).toInt()
         val b = (Color.blue(foreground) * alpha + Color.blue(background) * inverseAlpha).toInt()
-        val a = (Color.alpha(foreground) * alpha + Color.alpha(background) * inverseAlpha).toInt()
+        // val a = (Color.alpha(foreground) * alpha + Color.alpha(background) * inverseAlpha).toInt()
 
-        return Color.argb(a, r, g, b)
+        return Color.rgb(r, g, b)
     }
 
     /**
@@ -680,15 +676,13 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         val right = (bounds.right + 1) * cellWidth
         val bottom = (bounds.bottom + 1) * cellHeight
 
-        val fillPaint = if (isDragging) {
-            dragPaint.color = getGridBgColor()
-            dragPaint
-        } else {
-            selectionFillPaint.color = getGridBgColor()
-            selectionFillPaint
-        }
+        // val fillPaint = if (isDragging) {
+        //     dragPaint
+        // } else {
+        //     selectionFillPaint
+        // }
         // 绘制半透明填充
-        canvas.drawRect(left, top, right, bottom, fillPaint)
+        // canvas.drawRect(left, top, right, bottom, fillPaint)
 
         // 绘制虚线边框
         canvas.drawRect(left, top, right, bottom, selectionPaint)
@@ -785,8 +779,8 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 
                     val colorArray = transformed[row][col]
                     if (colorArray.size >= 3) {
-                        val alpha = if (colorArray.size >= 4) colorArray[3] else 255
-                        val color = Color.argb(alpha, colorArray[0], colorArray[1], colorArray[2])
+                        // val alpha = if (colorArray.size >= 4) colorArray[3] else 255
+                        val color = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
                         pixelCanvasView.setPixelColor(canvasRow, canvasCol, color)
                     }
                 }
@@ -1111,6 +1105,39 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         return rect
     }
 
+    /**
+     * 将一些缓存数据的背景色更新一波
+     * 注意这个方法要在新的背景色生效之前处理，否则无效的
+     */
+   // fun updateBgColor(newBgColor: Int) {
+//        originalPixels?.apply {
+//            val oldBgColor = getGridBgColor()
+//            for (row in 0 until pixelCanvasView.getRow()) {
+//                for (col in 0 until pixelCanvasView.getCols()) {
+//                    val index = row * pixelCanvasView.getCols() + col
+//                    if (index < this.size) {
+//                        val colorArray = this[row][col]
+//                        val color = Color.rgb(
+//                            colorArray[0],
+//                            colorArray[1],
+//                            colorArray[2]
+//                        )
+//                        if (color == oldBgColor) {
+//                            this[row][col] = intArrayOf(
+//                                Color.red(newBgColor),
+//                                Color.green(newBgColor),
+//                                Color.blue(newBgColor)
+//                            )
+//                        }
+//                    }
+//                }
+//            }
+//        }
+  //  }
+
+    /**
+     * 清除数据退出
+     */
     fun clear() {
         isSelecting = false
         isDragging = false

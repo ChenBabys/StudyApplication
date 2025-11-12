@@ -10,12 +10,14 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonViewImpl
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
+import com.godox.ble.studyapplication.canvas_grid.util.isSameRgb
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import java.nio.ShortBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
+import kotlin.math.abs
 
 /**
  * Author: ChenBabys
@@ -525,7 +527,7 @@ class GLPixelGridView @JvmOverloads constructor(
                     val colorArray = oldColors[i][j]
                     val color = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
                     // 过滤掉旧的背景色填充
-                    if (color != oldBgGridColor) {
+                    if (!color.isSameRgb(oldBgGridColor)) {
                         pixelColors[index] = color
                     }
                 }

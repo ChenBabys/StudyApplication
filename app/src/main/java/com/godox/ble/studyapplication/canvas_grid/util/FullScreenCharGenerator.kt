@@ -11,9 +11,12 @@ import android.os.Build
 import android.view.WindowManager
 
 class FullScreenCharGenerator(private val context: Context) {
+    private val charMatrix = Char12x12MatrixGenerator()
+
 
     /**
      * 将文本转换为字符序列，每个字符填满12x12网格
+     * 注意，文本的点帧只适合12*12,所以只要不是这个，就还是默认走图片映射
      */
     fun textToFullScreenFrames(
         text: String,
@@ -24,7 +27,12 @@ class FullScreenCharGenerator(private val context: Context) {
         val frames = mutableListOf<Array<Array<IntArray>>>()
 
         for (char in text) {
-            val frame = createFullScreenCharFrame(char, gridSize, textColor, backgroundColor)
+            val charFrame = charMatrix.getCharMatrix(char)
+            val frame = if (charFrame == null || gridSize != 12) {
+                createFullScreenCharFrame(char, gridSize, textColor, backgroundColor)
+            } else {
+                charMatrix.matrixToColorArray(charFrame, textColor, backgroundColor)
+            }
             frames.add(frame)
         }
 
@@ -48,7 +56,7 @@ class FullScreenCharGenerator(private val context: Context) {
         // 使用大尺寸渲染然后精确裁剪到12x12
         val largeBitmap = createLargeCharBitmap(char, textColor, backgroundColor)
         val croppedBitmap = cropToExactSize(largeBitmap, gridSize)
-        
+
         val display = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val rotation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             context.display?.rotation ?: 0
@@ -99,19 +107,19 @@ class FullScreenCharGenerator(private val context: Context) {
     private fun getExactTextSize(char: Char, largeSize: Int): Float {
         // 基础大小，确保字符高度接近画布高度
         val baseSize = largeSize * 0.95f
-        
+
         val testPaint = Paint().apply {
             textSize = baseSize
             typeface = Typeface.MONOSPACE
         }
-        
+
         val bounds = Rect()
         testPaint.getTextBounds(char.toString(), 0, 1, bounds)
-        
+
         // 计算当前高度与目标高度的比例
         val currentHeight = bounds.height().toFloat()
         val targetHeight = largeSize * 0.9f  // 留10%的上下边距
-        
+
         // 调整大小确保高度合适
         return if (currentHeight > 0) {
             baseSize * (targetHeight / currentHeight)
@@ -125,19 +133,19 @@ class FullScreenCharGenerator(private val context: Context) {
      */
     private fun calculateExactPosition(char: Char, largeSize: Int, paint: Paint): Pair<Float, Float> {
         val centerX = largeSize / 2f
-        
+
         // 获取文字边界
         val bounds = Rect()
         paint.getTextBounds(char.toString(), 0, 1, bounds)
-        
+
         // 计算垂直位置：让字符上下顶格
         val metrics = paint.fontMetrics
         val textHeight = bounds.height().toFloat()
-        
+
         // 计算基线位置，确保字符顶部从画布顶部开始
         val topMargin = (largeSize - textHeight) * 0.1f  // 留10%的上边距
         val baselineY = -bounds.top + topMargin
-        
+
         return Pair(centerX, baselineY)
     }
 
@@ -147,20 +155,20 @@ class FullScreenCharGenerator(private val context: Context) {
     private fun cropToExactSize(largeBitmap: Bitmap, targetSize: Int): Bitmap {
         val result = Bitmap.createBitmap(targetSize, targetSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(result)
-        
+
         // 绘制背景
         canvas.drawColor(Color.BLACK)
-        
+
         // 找到字符的有效区域
         val charBounds = findCharBounds(largeBitmap)
-        
+
         if (charBounds.width() > 0 && charBounds.height() > 0) {
             // 计算缩放比例，确保字符高度填满目标高度
             val scale = targetSize.toFloat() / charBounds.height().toFloat()
-            
+
             // 计算目标宽度（保持比例，但确保左右只空一格）
             val targetWidth = (charBounds.width() * scale).toInt().coerceAtMost(targetSize - 2)
-            
+
             // 创建缩放后的字符区域
             val scaledChar = Bitmap.createScaledBitmap(
                 Bitmap.createBitmap(largeBitmap, charBounds.left, charBounds.top, charBounds.width(), charBounds.height()),
@@ -168,14 +176,14 @@ class FullScreenCharGenerator(private val context: Context) {
                 targetSize,
                 false
             )
-            
+
             // 计算水平居中位置（左右各空一格）
             val xOffset = (targetSize - targetWidth) / 2
-            
+
             // 绘制到结果Bitmap
             canvas.drawBitmap(scaledChar, xOffset.toFloat(), 0f, null)
         }
-        
+
         return result
     }
 
@@ -185,12 +193,12 @@ class FullScreenCharGenerator(private val context: Context) {
     private fun findCharBounds(bitmap: Bitmap): Rect {
         val width = bitmap.width
         val height = bitmap.height
-        
+
         var left = width
         var top = height
         var right = 0
         var bottom = 0
-        
+
         // 扫描找到字符的边界
         for (y in 0 until height) {
             for (x in 0 until width) {
@@ -203,12 +211,12 @@ class FullScreenCharGenerator(private val context: Context) {
                 }
             }
         }
-        
+
         // 确保边界有效
         if (left > right || top > bottom) {
             return Rect(0, 0, 0, 0)
         }
-        
+
         // 添加一点边距确保字符完整
         val margin = 2
         return Rect(

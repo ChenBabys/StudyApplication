@@ -51,6 +51,17 @@ fun Int.isSameRgb(color2: Int, tolerance: Int = 0): Boolean {
 }
 
 /**
+ * 比较RGBA，包括透明度
+ */
+fun Int.isSameRgba(color2: Int, tolerance: Int = 0): Boolean {
+    return abs(Color.alpha(this) - Color.alpha(color2)) <= tolerance &&
+            abs(Color.red(this) - Color.red(color2)) <= tolerance &&
+            abs(Color.green(this) - Color.green(color2)) <= tolerance &&
+            abs(Color.blue(this) - Color.blue(color2)) <= tolerance
+}
+
+
+/**
  * 顺时针旋转90度
  */
 fun Array<Array<IntArray>>.rotateClockwise(): Array<Array<IntArray>> {

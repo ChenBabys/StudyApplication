@@ -103,8 +103,10 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         initViews()
         setupListeners()
 
-        // 设置初始颜色
-        binding.pixelGrid.setRowAndColsAndBgColor(rows, cols, Color.TRANSPARENT)
+        // 设置初始颜色,TODO 初始颜色若设置为透明的[Color.TRANSPARENT]，则会有拖拽后的bug，注意了，
+        //  TODO 不能使用透明色,因为在getPixelColors获取的颜色不具备透明度的，所以会不准确
+        // 所以若使用Color.rgb构造颜色，则应该自始至终不要使用有透明度的默认颜色
+        binding.pixelGrid.setRowAndColsAndBgColor(rows, cols, Color.BLACK)
         binding.pixelGrid.setDrawingColor(currentColor)
 
         flashManager = FlashEffectManager(binding.pixelGrid)

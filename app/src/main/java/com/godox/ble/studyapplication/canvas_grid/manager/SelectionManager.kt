@@ -383,70 +383,6 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     }
 
     /**
-     * 检查目标位置是否在原始选择区域内
-     */
-//    private fun isInOriginalSelection(row: Int, col: Int): Boolean {
-//        val originalBounds = getOriginalSelectionBounds() ?: return false
-//
-//        return row in originalBounds.top..originalBounds.bottom &&
-//                col in originalBounds.left..originalBounds.right
-//    }
-
-    /**
-     * 获取原始选择区域边界
-     */
-//    private fun getOriginalSelectionBounds(): Rect? {
-//        if (originalPixels == null || selectedPixels == null) {
-//            return null
-//        }
-//
-//        // 计算原始选择区域的位置（基于当前选择区域和偏移量）
-//        val currentBounds = getSelectionBounds()
-//        val selected = selectedPixels!!
-//
-//        // 原始位置应该是当前选择区域减去拖拽偏移量
-//        val originalStartRow = currentBounds.top - (currentBounds.top - startRow)
-//        val originalStartCol = currentBounds.left - (currentBounds.left - startCol)
-//        val originalEndRow = originalStartRow + selected.size - 1
-//        val originalEndCol = originalStartCol + (if (selected.isNotEmpty()) selected[0].size - 1 else 0)
-//
-//        return Rect(
-//            min(originalStartCol, originalEndCol),
-//            min(originalStartRow, originalEndRow),
-//            max(originalStartCol, originalEndCol),
-//            max(originalStartRow, originalEndRow)
-//        )
-//    }
-
-    /**
-     * 清除之前拖拽位置的内容
-     * 若调用了setPixelColors去设置整体的，则不用单独清除了
-     */
-//    private fun clearPreviousDragPosition() {
-//        val previousBounds = previousDragBounds ?: return
-//
-//        for (r in previousBounds.top..previousBounds.bottom) {
-//            for (c in previousBounds.left..previousBounds.right) {
-//                if (r in 0 until pixelCanvasView.getRow() && c in 0 until pixelCanvasView.getCols()) {
-//
-//                    // 检查是否在原选择区域内，如果是则跳过（保持原内容）
-//                    //    val isInOriginalSelection = originalPixels?.let { bounds ->
-//                    //        bounds[c][r] != intArrayOf(
-//                    //            Color.red(backgroundColor),
-//                    //            Color.green(backgroundColor),
-//                    //            Color.blue(backgroundColor)
-//                    //        )
-//                    //    } == true
-//
-//                    //if (!isInOriginalSelection) {
-//                    pixelCanvasView.setPixelColor(r, c, getBackgroundColor())
-//                    //}
-//                }
-//            }
-//        }
-//    }
-
-    /**
      * 处理拖动结束
      */
     private fun handleDragEndImmediate(row: Int, col: Int) {
@@ -485,17 +421,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         mActionListener?.onPixelsMoved()
     }
 
-    /**
-     * 颜色混合
-     */
-//    private fun blendColor(color1: Int, color2: Int, ratio: Float): Int {
-//        val inverseRatio = 1f - ratio
-//       // val a = (Color.alpha(color1) * inverseRatio + Color.alpha(color2) * ratio).toInt()
-//        val r = (Color.red(color1) * inverseRatio + Color.red(color2) * ratio).toInt()
-//        val g = (Color.green(color1) * inverseRatio + Color.green(color2) * ratio).toInt()
-//        val b = (Color.blue(color1) * inverseRatio + Color.blue(color2) * ratio).toInt()
-//        return Color.rgb( r, g, b)
-//    }
+
 
     /**
      * 像素颜色混合逻辑
@@ -727,6 +653,9 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         }.normalize()
     }
 
+    /**
+     * 原始方法
+     */
     private fun applyScaleTransform(newBounds: Rect) {
         val selected = selectedPixels ?: return
         val originalBounds = originalTransformBounds ?: return
@@ -739,16 +668,30 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         val safeWidth = newWidth.coerceAtLeast(1)
         val safeHeight = newHeight.coerceAtLeast(1)
 
+        val backgroundColor = getGridBgColor()
+
         val transformed = Array(safeHeight) {
             Array(safeWidth) {
-                intArrayOf(Color.red(getGridBgColor()), Color.green(getGridBgColor()), Color.blue(getGridBgColor()))
+                intArrayOf(
+                    Color.red(backgroundColor),
+                    Color.green(backgroundColor),
+                    Color.blue(backgroundColor)
+                )
             }
         }
 
         for (newRow in 0 until safeHeight) {
             for (newCol in 0 until safeWidth) {
-                val originalRow = (newRow * originalHeight / safeHeight.toFloat()).toInt().coerceIn(0, originalHeight - 1)
-                val originalCol = (newCol * originalWidth / safeWidth.toFloat()).toInt().coerceIn(0, originalWidth - 1)
+                val originalRow = (newRow * originalHeight / safeHeight.toFloat())
+                    .toInt()
+                    .coerceIn(0, originalHeight - 1)
+                    .coerceIn(0, selected.size - 1)
+
+                val originalCol = (newCol * originalWidth / safeWidth.toFloat())
+                    .toInt()
+                    .coerceIn(0, originalWidth - 1)
+                    .coerceIn(0, selected[originalRow].size - 1)
+
                 transformed[newRow][newCol] = selected[originalRow][originalCol].copyOf()
             }
         }
@@ -863,7 +806,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     override fun clearSelection() {
         this.clear()
         selectedPixels = null
-        originalPixels = null
+        // originalPixels = null
         pixelCanvasView.requestSelfInvalidate()
     }
 
@@ -1109,7 +1052,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      * 将一些缓存数据的背景色更新一波
      * 注意这个方法要在新的背景色生效之前处理，否则无效的
      */
-   // fun updateBgColor(newBgColor: Int) {
+    // fun updateBgColor(newBgColor: Int) {
 //        originalPixels?.apply {
 //            val oldBgColor = getGridBgColor()
 //            for (row in 0 until pixelCanvasView.getRow()) {
@@ -1133,7 +1076,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 //                }
 //            }
 //        }
-  //  }
+    //  }
 
     /**
      * 清除数据退出

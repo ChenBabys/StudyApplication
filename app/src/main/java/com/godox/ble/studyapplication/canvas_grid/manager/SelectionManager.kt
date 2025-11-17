@@ -11,6 +11,7 @@ import com.godox.ble.studyapplication.canvas_grid.PixelGridCanvasView
 import com.godox.ble.studyapplication.canvas_grid.impl.SelectionCanvasImpl
 import com.godox.ble.studyapplication.canvas_grid.util.deepCopy
 import com.godox.ble.studyapplication.canvas_grid.util.normalize
+import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
 
@@ -24,7 +25,6 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 
     // 选择模式
     private var isSelectionMode: Boolean = false
-    private var selectedPixels: Array<Array<IntArray>>? = null
 
     // 拖拽类型是整体还是区域
     private var dragScopeType = DragScopeType.WHOLE
@@ -74,15 +74,17 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     private var transformHandle: TransformHandle? = null
     private var originalTransformBounds: Rect? = null
 
-    // 判断是否在变换模式中
-    private val isTransforming: Boolean
-        get() = dragMode == DragMode.TRANSFORM && transformHandle != null
+    // 用于保存原始画布状态的备份
+    private var originalPixels: Array<Array<IntArray>>? = null
+
+    // 用于区分选中的像素
+    private var selectedPixels: Array<Array<IntArray>>? = null
+
+    // 始终保存用户最初框选的原始像素，变换时用得到
+    private var originalSelectedPixels: Array<Array<IntArray>>? = null
 
     // 上一帧，用了setPixelColors方法了，是一个整体填充的刷新，也就用不到保留上一帧来清除了，这个性能消耗不小
     // private var previousDragBounds: Rect? = null
-
-    // 用于保存原始画布状态的备份
-    private var originalPixels: Array<Array<IntArray>>? = null
 
     // 选择框绘制相关
     private val selectionPaint = Paint().apply {
@@ -198,7 +200,6 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                     when {
                         this.isSelecting && isValidPosition -> {
                             this.endSelection() // 结束选择
-                            selectedPixels = this.getSelectedPixels(pixelCanvasView.getPixelColors())
                             pixelCanvasView.requestSelfInvalidate()
                             return true
                         }
@@ -215,7 +216,6 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                         this.isSelecting -> {
                             // 如果移动过程中超出边界，也结束选择
                             this.endSelection()
-                            selectedPixels = this.getSelectedPixels(pixelCanvasView.getPixelColors())
                             pixelCanvasView.requestSelfInvalidate()
                             return true
                         }
@@ -394,33 +394,37 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         // 应用最终位置（与实时拖拽逻辑相同）
         applyDragImmediate(newStartRow, newStartCol)
 
-        // 如果是整体拖拽，结束后清除选区,注意自由变换不能走这，正常走下面去
-        if (dragScopeType == DragScopeType.WHOLE && dragMode != DragMode.TRANSFORM) {
-            clearSelection()
-        } else {
-            // 区域拖拽：更新选择区域为最终位置
-            val selected = selectedPixels ?: return
-            val rows = selected.size
-            val cols = if (rows > 0) selected[0].size else 0
+        // 如果是变换模式，需要特殊处理
+        when {
+            dragScopeType == DragScopeType.WHOLE && dragMode != DragMode.TRANSFORM -> {
+                // 如果是整体拖拽，结束后清除选区,注意自由变换不能走这，正常走下面去
+                clearSelection()
+            }
 
-            this.startRow = newStartRow
-            this.startCol = newStartCol
-            this.endRow = newStartRow + rows - 1
-            this.endCol = newStartCol + cols - 1
+            else -> {
+                // 区域拖拽：更新选择区域为最终位置
+                val selected = selectedPixels ?: return
+                val rows = selected.size
+                val cols = if (rows > 0) selected[0].size else 0
 
-            // 使用循环调整后的位置更新选择区域(TODO 先看看要不要调整startRow和endRow之类的四个参数,大概率不用的，这样会导致框选框位置跳变不合理)
-            // val (adjustedStartRow, adjustedStartCol) = getLoopAdjustedPosition(newStartRow, newStartCol)
-            // val (adjustedEndRow, adjustedEndCol) = getLoopAdjustedPosition(newStartRow + rows - 1, newStartCol + cols - 1)
-            //
-            // this.startRow = adjustedStartRow
-            // this.startCol = adjustedStartCol
-            // this.endRow = adjustedEndRow
-            // this.endCol = adjustedEndCol
+                this.startRow = newStartRow
+                this.startCol = newStartCol
+                this.endRow = newStartRow + rows - 1
+                this.endCol = newStartCol + cols - 1
+
+                // 使用循环调整后的位置更新选择区域(TODO 先看看要不要调整startRow和endRow之类的四个参数,大概率不用的，这样会导致框选框位置跳变不合理)
+                // val (adjustedStartRow, adjustedStartCol) = getLoopAdjustedPosition(newStartRow, newStartCol)
+                // val (adjustedEndRow, adjustedEndCol) = getLoopAdjustedPosition(newStartRow + rows - 1, newStartCol + cols - 1)
+                //
+                // this.startRow = adjustedStartRow
+                // this.startCol = adjustedStartCol
+                // this.endRow = adjustedEndRow
+                // this.endCol = adjustedEndCol
+            }
         }
 
         mActionListener?.onPixelsMoved()
     }
-
 
 
     /**
@@ -655,9 +659,11 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 
     /**
      * 原始方法
+     * 始终使用originalSelectedPixels来处理，而非selectedPixels
      */
     private fun applyScaleTransform(newBounds: Rect) {
-        val selected = selectedPixels ?: return
+        //val selected = selectedPixels ?: return
+        val selected = originalSelectedPixels ?: return
         val originalBounds = originalTransformBounds ?: return
 
         val originalWidth = originalBounds.width() + 1
@@ -665,8 +671,8 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         val newWidth = newBounds.width() + 1
         val newHeight = newBounds.height() + 1
 
-        val safeWidth = newWidth.coerceAtLeast(1)
-        val safeHeight = newHeight.coerceAtLeast(1)
+        val safeWidth = newWidth.coerceAtLeast(1) // 等同于 maxOf(1, newHeight)
+        val safeHeight = newHeight.coerceAtLeast(1) // 等同于 maxOf(1, newWidth)
 
         val backgroundColor = getGridBgColor()
 
@@ -693,6 +699,13 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                     .coerceIn(0, selected[originalRow].size - 1)
 
                 transformed[newRow][newCol] = selected[originalRow][originalCol].copyOf()
+
+                // 映射到原始图像上的浮点坐标
+                //val srcRowFloat = (newRow + 0.5f) * originalHeight / safeHeight.toFloat() - 0.5f
+                //val srcColFloat = (newCol + 0.5f) * originalWidth / safeWidth.toFloat() - 0.5f
+                // 使用双线性插值采样
+                //transformed[newRow][newCol] = bilinearSample(selected, srcRowFloat, srcColFloat, backgroundColor)
+
             }
         }
 
@@ -700,6 +713,51 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         updateSelectionBounds(newBounds)
         selectedPixels = transformed
     }
+
+    /**
+     * 双线性插值采样像素（抗锯齿，防止缩放失真）
+     */
+    private fun bilinearSample(
+        pixels: Array<Array<IntArray>>,
+        row: Float,
+        col: Float,
+        bgColor: Int
+    ): IntArray {
+        val h = pixels.size
+        val w = if (h > 0) pixels[0].size else 0
+        if (w == 0 || h == 0) return intArrayOf(Color.red(bgColor), Color.green(bgColor), Color.blue(bgColor))
+
+        val rowFloor = row.toInt().coerceIn(0, h - 1)
+        val colFloor = col.toInt().coerceIn(0, w - 1)
+        val rowCeil = min(rowFloor + 1, h - 1)
+        val colCeil = min(colFloor + 1, w - 1)
+
+        val t = row - floor(row).toFloat()
+        val s = col - floor(col).toFloat()
+
+        fun getColor(r: Int, c: Int): FloatArray {
+            val p = pixels[r][c]
+            return floatArrayOf(p[0] / 255f, p[1] / 255f, p[2] / 255f)
+        }
+
+        val c00 = getColor(rowFloor, colFloor)
+        val c10 = getColor(rowCeil, colFloor)
+        val c01 = getColor(rowFloor, colCeil)
+        val c11 = getColor(rowCeil, colCeil)
+
+        val r = lerp(lerp(c00[0], c10[0], t), lerp(c01[0], c11[0], t), s)
+        val g = lerp(lerp(c00[1], c10[1], t), lerp(c01[1], c11[1], t), s)
+        val b = lerp(lerp(c00[2], c10[2], t), lerp(c01[2], c11[2], t), s)
+
+        return intArrayOf(
+            (r * 255f).coerceIn(0f, 255f).toInt(),
+            (g * 255f).coerceIn(0f, 255f).toInt(),
+            (b * 255f).coerceIn(0f, 255f).toInt()
+        )
+    }
+
+    private fun lerp(a: Float, b: Float, t: Float) = a * (1 - t) + b * t
+
 
     /**
      * 应用变换到画布 - 复用现有的像素绘制逻辑
@@ -807,6 +865,12 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         this.clear()
         selectedPixels = null
         // originalPixels = null
+
+        originalSelectedPixels = null
+
+        originalTransformBounds = null
+        transformHandle = null
+
         pixelCanvasView.requestSelfInvalidate()
     }
 
@@ -912,6 +976,9 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         endCol = newBounds.right
     }
 
+    /**
+     * 结束选中
+     */
     fun endSelection() {
         isSelecting = false
         // 确保start在左上角，end在右下角
@@ -921,6 +988,14 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         startCol = left
         endRow = bottom
         endCol = right
+
+        // 获取选择的像素
+        selectedPixels = this.getSelectedPixels(pixelCanvasView.getPixelColors())
+
+        // 只在这里获取一次原始选区数据
+        if (dragMode == DragMode.TRANSFORM) {
+            originalSelectedPixels = getSelectedPixels(pixelCanvasView.getPixelColors())
+        }
 
         Log.d(TAG, "Ended selection, final bounds: ${getSelectionBounds()}")
     }

@@ -116,7 +116,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         brightnessNormalManager = BrightnessNormalManager(binding.pixelGrid)
         brightnessEffectManager = BrightnessEffectManager(binding.pixelGrid)
 
-        barrameManager = SimpleBarrameManager(this)
+        barrameManager = SimpleBarrameManager(this, binding.pixelGrid)
 
         updateUndoRedoButtons()
     }

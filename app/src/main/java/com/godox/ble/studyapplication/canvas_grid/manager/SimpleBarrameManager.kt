@@ -13,7 +13,7 @@ import com.godox.ble.studyapplication.canvas_grid.util.SVGCharGenerator
  * Date: 2025/11/4
  * Description: 弹幕字母转到格子画布上的管理器
  */
-class SimpleBarrameManager(private val context: Context, private val gridViewImpl: CommonViewImpl) {
+class SimpleBarrameManager(private val context: Context, private val backgroundColor: Int = Color.BLACK) {
     private val generator = FullScreenCharGenerator(context)
     private var currentFrames: List<Array<Array<IntArray>>> = emptyList()
     private var gridSize = 12
@@ -33,7 +33,7 @@ class SimpleBarrameManager(private val context: Context, private val gridViewImp
             text = text,
             gridSize = gridSize,
             textColor = Color.WHITE,
-            backgroundColor = gridViewImpl.getGridBgColor()
+            backgroundColor = backgroundColor
         )
         return currentFrames
     }

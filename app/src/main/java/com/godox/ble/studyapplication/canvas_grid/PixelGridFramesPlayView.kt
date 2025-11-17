@@ -1,6 +1,7 @@
 package com.godox.ble.studyapplication.canvas_grid
 
 import android.content.Context
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
@@ -8,6 +9,8 @@ import android.view.ViewGroup
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.GLPixelGridView
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.TexturePixelGridView
+import com.godox.ble.studyapplication.canvas_grid.util.Char12x12MatrixGenerator
+import kotlin.math.min
 
 
 /**
@@ -30,6 +33,20 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     private var frameDelay = 100L
     private val handler = Handler(Looper.getMainLooper())
 
+    enum class PlayMode {
+        FRAME_ANIMATION,  // 原位帧动画播放，默认
+        SCROLLING_TEXT    // 字幕滚动
+    }
+
+    private var playMode = PlayMode.FRAME_ANIMATION
+
+    // 用于字幕滚动的数据
+    private var scrollingTextColors = emptyArray<Array<IntArray>>() // 12 x N
+    private var scrollOffset = 0
+    private val bgColor = Color.BLACK
+
+    private val charGenerator = Char12x12MatrixGenerator()
+
     init {
         pixelGridView.setRowAndCols(12, 12)
         pixelGridView.setTouchDrawEnable(false)
@@ -37,19 +54,59 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         addView(pixelGridView)
     }
 
+    // private val frameRunnable = object : Runnable {
+    //     override fun run() {
+    //         if (isPlaying && frames.isNotEmpty()) {
+    //             showFrame(currentFrame)
+    //             // onFrameChanged?.invoke(currentFrame, frames.size)
+    //             if (currentFrame >= frames.size - 1 && !isRepeatPlay) {
+    //                 return
+    //             }
+    //             currentFrame = (currentFrame + 1) % frames.size
+    //             handler.postDelayed(this, frameDelay)
+    //         }
+    //     }
+    // }
+
     private val frameRunnable = object : Runnable {
         override fun run() {
-            if (isPlaying && frames.isNotEmpty()) {
-                showFrame(currentFrame)
-                // onFrameChanged?.invoke(currentFrame, frames.size)
-                if (currentFrame >= frames.size - 1 && !isRepeatPlay) {
-                    return
+            if (!isPlaying) return
+
+            when (playMode) {
+                PlayMode.FRAME_ANIMATION -> {
+                    if (frames.isNotEmpty()) {
+                        showFrame(currentFrame)
+                        if (currentFrame >= frames.size - 1 && !isRepeatPlay) {
+                            isPlaying = false
+//                        onPlayStateChanged?.invoke(false)
+                            return
+                        }
+                        currentFrame = (currentFrame + 1) % frames.size
+                    }
+                    handler.postDelayed(this, frameDelay)
                 }
-                currentFrame = (currentFrame + 1) % frames.size
-                handler.postDelayed(this, frameDelay)
+
+                PlayMode.SCROLLING_TEXT -> {
+                    drawScrollingFrame()
+                    pixelGridView.requestSelfInvalidate()
+
+                    scrollOffset-- // 向左移动一列
+
+                    // 当完全移出左侧后，重新从右边出现
+                    val textWidth = scrollingTextColors.getOrNull(0)?.size ?: 0
+                    val canvasWidth = pixelGridView.getCols()
+
+                    if (scrollOffset + textWidth < 0) {
+                        scrollOffset = canvasWidth
+                    }
+
+                    handler.postDelayed(this, frameDelay)
+                }
             }
         }
     }
+
+
 
     /**
      * 设置帧数据
@@ -126,6 +183,110 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         }
     }
 
+    //***********************************字幕相关******************************//
+
+    /**
+     * 启动字幕滚动播放
+     * @param text 要显示的文字（支持数字、大小写字母）
+     * @param fps 滚动速度（每秒移动几列）
+     */
+    fun startScrollingText(text: String, fps: Int = 6) {
+        pause() // 先暂停
+
+        playMode = PlayMode.SCROLLING_TEXT
+        scrollingTextColors = buildScrollingTextColors(text)
+        scrollOffset = pixelGridView.getCols() // 从右侧开始进入
+
+        setFrameRate(fps)
+        play()
+    }
+
+    /**
+     * 将字符串转换为一个超宽的 12xN 颜色矩阵（每一列是一个 IntArray[3] RGB 值）
+     */
+    private fun buildScrollingTextColors(text: String): Array<Array<IntArray>> {
+        val height = 12
+        var totalWidth = 0
+        val charDataList = mutableListOf<Pair<Array<Array<IntArray>>, Int>>() // (colors, width)
+
+        val spaceWidth = 2 // 字符间隔宽度
+
+        for (char in text) {
+            val matrix = charGenerator.getCharMatrix(char) ?: continue
+            val colorArray = charGenerator.matrixToColorArray(matrix) // 12x12
+            charDataList.add(Pair(colorArray, 12))
+            totalWidth += 12 + spaceWidth
+        }
+
+        // 减去最后一个字符后的空隙
+        if (totalWidth > 0 && text.length > 0) {
+            totalWidth -= spaceWidth
+        }
+
+        // 创建最终的大矩阵：12 行 × totalWidth 列
+        val bgColor = intArrayOf(0, 0, 0) // Black
+        val result = Array(height) { Array(totalWidth) { bgColor.copyOf() } }
+
+        var xOffset = 0
+        for ((colorArray, width) in charDataList) {
+            for (y in 0 until height) {
+                for (x in 0 until width) {
+                    result[y][xOffset + x] = colorArray[y][x].copyOf()
+                }
+            }
+            xOffset += width + spaceWidth
+        }
+
+        return result
+    }
+
+    /**
+     * 绘制当前滚动帧
+     */
+    private fun drawScrollingFrame() {
+        val canvasRows = pixelGridView.getRow()
+        val canvasCols = pixelGridView.getCols()
+        val height = min(canvasRows, 12)
+
+        // 先清屏为黑底
+        for (r in 0 until canvasRows) {
+            for (c in 0 until canvasCols) {
+                pixelGridView.setPixelColor(r, c, bgColor)
+            }
+        }
+
+        // 绘制当前可见部分
+        for (row in 0 until height) {
+            val rowData = scrollingTextColors.getOrNull(row) ?: continue
+            for (col in rowData.indices) {
+                val screenX = scrollOffset + col
+                if (screenX in 0 until canvasCols) {
+                    val colorArray = rowData[col]
+                    val color = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
+                    pixelGridView.setPixelColor(row, screenX, color)
+                }
+            }
+        }
+    }
+
+    fun switchToFrameAnimation() {
+        pause()
+        playMode = PlayMode.FRAME_ANIMATION
+        clearCanvas()
+        if (frames.isNotEmpty()) {
+            showFrame(0)
+        }
+    }
+
+    private fun clearCanvas() {
+        val blank = Array(pixelGridView.getRow()) { y ->
+            Array(pixelGridView.getCols()) { x ->
+                intArrayOf(0, 0, 0) // 黑色
+            }
+        }
+        pixelGridView.setPixelColors(blank)
+        pixelGridView.requestSelfInvalidate()
+    }
 
     override fun setRowAndCols(rows: Int, cols: Int) {
         pixelGridView.setRowAndCols(rows, cols)

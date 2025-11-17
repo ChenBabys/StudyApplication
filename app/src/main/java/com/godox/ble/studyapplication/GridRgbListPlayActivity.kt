@@ -1,10 +1,15 @@
 package com.godox.ble.studyapplication
 
+import android.graphics.Color
 import android.os.Bundle
+import android.widget.EditText
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import com.godox.ble.studyapplication.canvas_grid.manager.SimpleBarrameManager
 import com.godox.ble.studyapplication.databinding.ActivityGridRgbListPlayBinding
 
 /**
@@ -12,6 +17,8 @@ import com.godox.ble.studyapplication.databinding.ActivityGridRgbListPlayBinding
  */
 class GridRgbListPlayActivity : AppCompatActivity() {
     private lateinit var binding: ActivityGridRgbListPlayBinding
+
+    private lateinit var barrameManager: SimpleBarrameManager
 
     // 一帧的行与列（若是每个格子是一个自定义View（即：modeByViewGroup.PixelGridView）,那么150*150已经有一些手机承受不住了）
     private val rows = 32
@@ -38,6 +45,9 @@ class GridRgbListPlayActivity : AppCompatActivity() {
     }
 
     private fun initView() {
+
+        barrameManager = SimpleBarrameManager(this, Color.BLACK)
+
         // 设置初始帧数据
         val frames = createSampleFrames()
         binding.pgfView.setRowAndCols(rows, cols)
@@ -55,6 +65,9 @@ class GridRgbListPlayActivity : AppCompatActivity() {
             binding.pgfView.stop()
         }
 
+        binding.generateBarrameBtn.setOnClickListener {
+            showSimpleInputDialog()
+        }
     }
 
     /**
@@ -76,6 +89,37 @@ class GridRgbListPlayActivity : AppCompatActivity() {
             frames.add(frameData)
         }
         return frames
+    }
+
+    private fun showSimpleInputDialog() {
+        val input = EditText(this).apply {
+            hint = "输入弹幕文本"
+            setSingleLine(true)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("生成弹幕")
+            .setView(input)
+            .setPositiveButton("生成") { _, _ ->
+                val text = input.text.toString()
+                if (text.isNotEmpty()) {
+                    generateFrames(text)
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun generateFrames(text: String) {
+        barrameManager.setGridSize(rows)
+        val currentFrames = barrameManager.generateFrames(text)
+        // currentFrameIndex = 0
+
+        //binding.pgfView.setFrames(currentFrames)
+        binding.pgfView.startScrollingText(text, fps = 8) // 每秒左移 8 列
+        // showCurrentFrame()
+
+        Toast.makeText(this, "生成 ${currentFrames.size} 帧", Toast.LENGTH_SHORT).show()
     }
 
     override fun onDestroy() {

@@ -30,11 +30,11 @@ class SimpleBarrameManager(private val context: Context, private val pixelViewIm
     /**
      * 生成弹幕帧序列
      */
-    fun generateFrames(text: String): List<Array<Array<IntArray>>> {
+    fun generateFrames(text: String, textColor: Int = Color.WHITE): List<Array<Array<IntArray>>> {
         currentFrames = generator.textToFullScreenFrames(
             text = text,
             gridSize = gridSize,
-            textColor = Color.WHITE,
+            textColor = textColor,
             backgroundColor = pixelViewImpl.getGridBgColor()
         )
         return currentFrames

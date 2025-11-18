@@ -27,8 +27,8 @@ class GridRgbListPlayActivity : AppCompatActivity() {
     // 一共多少帧数据
     private val frame = 60
 
-    // fps
-    private val fps = 8
+    // fps,越高速度越快，直接用它代表速度也可以的
+    private val fps = 24
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -111,15 +111,15 @@ class GridRgbListPlayActivity : AppCompatActivity() {
 
     private fun generateFrames(text: String) {
         barrameManager.setGridSize(rows)
-        val currentFrames = barrameManager.generateFrames(text)
+        //val currentFrames = barrameManager.generateFrames(text, Color.BLUE)
         // currentFrameIndex = 0
 
         // 若是外部做好的滚动字幕，还是用setFrames即可
         //binding.pgfView.setFrames(currentFrames)
 
-        binding.pgfView.startScrollingText(text, fps = fps) // 每秒左移 8 列
+        binding.pgfView.startScrollingText(text, textColor = Color.CYAN, fps = fps) // 每秒左移 8 列
 
-        Toast.makeText(this, "生成 ${currentFrames.size} 帧", Toast.LENGTH_SHORT).show()
+        //Toast.makeText(this, "生成 ${currentFrames.size} 帧", Toast.LENGTH_SHORT).show()
     }
 
     override fun onDestroy() {

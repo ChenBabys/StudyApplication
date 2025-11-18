@@ -500,7 +500,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
     private fun generateFrames(text: String) {
         barrameManager.setGridSize(rows)
-        val currentFrames = barrameManager.generateFrames(text)
+        val currentFrames = barrameManager.generateFrames(text, currentColor)
         // currentFrameIndex = 0
 
         binding.pixelGrid.setPixelColors(currentFrames[0])

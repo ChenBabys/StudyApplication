@@ -11,8 +11,12 @@ import android.os.Build
 import android.view.WindowManager
 
 class FullScreenCharGenerator(private val context: Context) {
-    private val charMatrix = Char12x12MatrixGenerator()
-
+    // private val charMatrix = CharMatrixGenerator()
+    private val charMatrix by lazy {
+        CharMatrixLoader(context).load(
+            CharMatrixLoader.MatrixType.Matrix10x10
+        )
+    }
 
     /**
      * 将文本转换为字符序列，每个字符填满12x12网格

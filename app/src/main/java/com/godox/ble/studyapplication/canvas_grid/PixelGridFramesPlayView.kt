@@ -8,8 +8,8 @@ import android.util.AttributeSet
 import android.view.ViewGroup
 import com.godox.ble.studyapplication.canvas_grid.impl.PixelPlayViewImpl
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.GLPixelGridView
-import com.godox.ble.studyapplication.canvas_grid.modeByOther.TexturePixelGridView
-import com.godox.ble.studyapplication.canvas_grid.util.Char12x12MatrixGenerator
+import com.godox.ble.studyapplication.canvas_grid.util.CharMatrixGenerator
+import com.godox.ble.studyapplication.canvas_grid.util.CharMatrixLoader
 import kotlin.math.max
 import kotlin.math.min
 
@@ -43,10 +43,20 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 
     // 用于字幕滚动的数据
     private var scrollingTextColors = emptyArray<Array<IntArray>>() // 12 x N
-    private var scrollOffset = 0
-    private val bgColor = Color.BLACK
 
-    private val charGenerator = Char12x12MatrixGenerator()
+    // private val charMatrix = CharMatrixGenerator()
+
+    private val charMatrix by lazy {
+        CharMatrixLoader(context).load(
+            CharMatrixLoader.MatrixType.Matrix12x12
+        )
+    }
+
+    // 支持10x10和12x12
+    private val charMatrixLength = 12
+
+    //偏移量
+    private var scrollOffset = 0
 
     init {
         pixelGridView.setRowAndCols(12, 12)
@@ -175,11 +185,11 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
      * @param text 要显示的文字（支持数字、大小写字母）
      * @param fps 滚动速度（每秒移动几列）
      */
-    fun startScrollingText(text: String, fps: Int = 6) {
+    fun startScrollingText(text: String, textColor: Int = Color.WHITE, fps: Int = 6) {
         pause() // 先暂停
 
         playMode = PlayMode.SCROLLING_TEXT
-        scrollingTextColors = buildScrollingTextColors(text)
+        scrollingTextColors = buildScrollingTextColors(text, textColor)
         scrollOffset = pixelGridView.getCols() // 从右侧开始进入
 
         setFrameRate(fps)
@@ -189,18 +199,18 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     /**
      * 将字符串转换为一个超宽的 12xN 颜色矩阵（每一列是一个 IntArray[3] RGB 值）
      */
-    private fun buildScrollingTextColors(text: String): Array<Array<IntArray>> {
-        val height = 12
+    private fun buildScrollingTextColors(text: String, textColor: Int = Color.WHITE): Array<Array<IntArray>> {
+        val height = charMatrixLength
         var totalWidth = 0
         val charDataList = mutableListOf<Pair<Array<Array<IntArray>>, Int>>() // (colors, width)
 
         val spaceWidth = 2 // 字符间隔宽度
-
+        val curBackGroundColor = pixelGridView.getGridBgColor()
         for (char in text) {
-            val matrix = charGenerator.getCharMatrix(char) ?: continue
-            val colorArray = charGenerator.matrixToColorArray(matrix) // 12x12
-            charDataList.add(Pair(colorArray, 12))
-            totalWidth += 12 + spaceWidth
+            val matrix = charMatrix.getCharMatrix(char) ?: continue
+            val colorArray = charMatrix.matrixToColorArray(matrix, textColor, curBackGroundColor) // 12x12
+            charDataList.add(Pair(colorArray, charMatrixLength))
+            totalWidth += charMatrixLength + spaceWidth
         }
 
         // 减去最后一个字符后的空隙
@@ -209,7 +219,6 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         }
 
         // 创建最终的大矩阵：12 行 × totalWidth 列
-        val curBackGroundColor = pixelGridView.getGridBgColor()
         val bgColor = intArrayOf(
             Color.red(curBackGroundColor),
             Color.green(curBackGroundColor),
@@ -237,9 +246,9 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     private fun drawScrollingFrame() {
         val canvasRows = pixelGridView.getRow()
         val canvasCols = pixelGridView.getCols()
-        val height = min(canvasRows, 12)
+        val height = min(canvasRows, charMatrixLength)
 
-        val fontHeight = 12  // 字模高度固定为 12
+        val fontHeight = charMatrixLength  // 字模高度固定为 12
         //val textColorWidth = scrollingTextColors.getOrNull(0)?.size ?: 0
 
         // 创建当前帧的完整缓冲区（黑底）

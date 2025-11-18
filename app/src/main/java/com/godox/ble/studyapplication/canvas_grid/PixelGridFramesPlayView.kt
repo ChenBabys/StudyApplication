@@ -6,10 +6,11 @@ import android.os.Handler
 import android.os.Looper
 import android.util.AttributeSet
 import android.view.ViewGroup
-import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
+import com.godox.ble.studyapplication.canvas_grid.impl.PixelPlayViewImpl
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.GLPixelGridView
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.TexturePixelGridView
 import com.godox.ble.studyapplication.canvas_grid.util.Char12x12MatrixGenerator
+import kotlin.math.max
 import kotlin.math.min
 
 
@@ -22,7 +23,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : ViewGroup(context, attrs, defStyleAttr), CommonConfigImpl {
+) : ViewGroup(context, attrs, defStyleAttr), PixelPlayViewImpl {
     private val TAG = "PixelGridFramesPlayView"
 
     private val pixelGridView = GLPixelGridView(context)
@@ -54,20 +55,6 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         addView(pixelGridView)
     }
 
-    // private val frameRunnable = object : Runnable {
-    //     override fun run() {
-    //         if (isPlaying && frames.isNotEmpty()) {
-    //             showFrame(currentFrame)
-    //             // onFrameChanged?.invoke(currentFrame, frames.size)
-    //             if (currentFrame >= frames.size - 1 && !isRepeatPlay) {
-    //                 return
-    //             }
-    //             currentFrame = (currentFrame + 1) % frames.size
-    //             handler.postDelayed(this, frameDelay)
-    //         }
-    //     }
-    // }
-
     private val frameRunnable = object : Runnable {
         override fun run() {
             if (!isPlaying) return
@@ -78,7 +65,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
                         showFrame(currentFrame)
                         if (currentFrame >= frames.size - 1 && !isRepeatPlay) {
                             isPlaying = false
-//                        onPlayStateChanged?.invoke(false)
+                            // onPlayStateChanged?.invoke(false)
                             return
                         }
                         currentFrame = (currentFrame + 1) % frames.size
@@ -88,7 +75,6 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 
                 PlayMode.SCROLLING_TEXT -> {
                     drawScrollingFrame()
-                    pixelGridView.requestSelfInvalidate()
 
                     scrollOffset-- // 向左移动一列
 
@@ -107,11 +93,10 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     }
 
 
-
     /**
      * 设置帧数据
      */
-    fun setFrames(newFrames: List<Array<Array<IntArray>>>) {
+    override fun setFrames(newFrames: List<Array<Array<IntArray>>>) {
         frames = newFrames
         currentFrame = 0
     }
@@ -120,7 +105,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
      * 设置帧率
      * 最小符合系统的16帧
      */
-    fun setFrameRate(fps: Int) {
+    override fun setFrameRate(fps: Int) {
         var delay = 1000L / fps
         if (delay < 16L) {
             delay = 16L
@@ -131,14 +116,14 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     /**
      * 是否重复播放
      */
-    fun setRepeatPlay(isRepeat: Boolean) {
+    override fun setRepeatPlay(isRepeat: Boolean) {
         this.isRepeatPlay = isRepeat
     }
 
     /**
      * 播放动画
      */
-    fun play() {
+    override fun play() {
         if (frames.isEmpty() || isPlaying) return
 
         isPlaying = true
@@ -150,7 +135,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     /**
      * 暂停
      */
-    fun pause() {
+    override fun pause() {
         if (!isPlaying) return
 
         isPlaying = false
@@ -160,7 +145,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     }
 
     // 停止并重置
-    fun stop() {
+    override fun stop() {
         isPlaying = false
         currentFrame = 0
 //        enableUserInteractions()
@@ -175,7 +160,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     /**
      * 显示指定帧
      */
-    fun showFrame(frameIndex: Int) {
+    override fun showFrame(frameIndex: Int) {
         if (frameIndex in frames.indices) {
             pixelGridView.setPixelColors(frames[frameIndex])
             currentFrame = frameIndex
@@ -224,7 +209,12 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         }
 
         // 创建最终的大矩阵：12 行 × totalWidth 列
-        val bgColor = intArrayOf(0, 0, 0) // Black
+        val curBackGroundColor = pixelGridView.getGridBgColor()
+        val bgColor = intArrayOf(
+            Color.red(curBackGroundColor),
+            Color.green(curBackGroundColor),
+            Color.blue(curBackGroundColor)
+        )
         val result = Array(height) { Array(totalWidth) { bgColor.copyOf() } }
 
         var xOffset = 0
@@ -242,18 +232,31 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 
     /**
      * 绘制当前滚动帧
+     * 用不着清屏，直接处理即可
      */
     private fun drawScrollingFrame() {
         val canvasRows = pixelGridView.getRow()
         val canvasCols = pixelGridView.getCols()
         val height = min(canvasRows, 12)
 
-        // 先清屏为黑底
-        for (r in 0 until canvasRows) {
-            for (c in 0 until canvasCols) {
-                pixelGridView.setPixelColor(r, c, bgColor)
+        val fontHeight = 12  // 字模高度固定为 12
+        //val textColorWidth = scrollingTextColors.getOrNull(0)?.size ?: 0
+
+        // 创建当前帧的完整缓冲区（黑底）
+        val backGroundColor = pixelGridView.getGridBgColor()
+        val frameBuffer = Array(canvasRows) { y ->
+            Array(canvasCols) { x ->
+                intArrayOf(
+                    Color.red(backGroundColor),
+                    Color.green(backGroundColor),
+                    Color.blue(backGroundColor)
+                )
             }
         }
+
+        // 计算垂直居中起始行
+        val verticalPadding = max(0, (canvasRows - fontHeight) / 2)
+        //val visibleRows = min(fontHeight, canvasRows - verticalPadding)
 
         // 绘制当前可见部分
         for (row in 0 until height) {
@@ -261,53 +264,70 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
             for (col in rowData.indices) {
                 val screenX = scrollOffset + col
                 if (screenX in 0 until canvasCols) {
-                    val colorArray = rowData[col]
-                    val color = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
-                    pixelGridView.setPixelColor(row, screenX, color)
+                    // 复制颜色值，防止引用共享
+                    val colorArray = rowData[col].copyOf()
+                    frameBuffer[verticalPadding + row][screenX] = colorArray
                 }
             }
         }
+
+        // 一次性刷新整个画面，避免闪烁
+        pixelGridView.setPixelColors(frameBuffer)
     }
 
     fun switchToFrameAnimation() {
         pause()
         playMode = PlayMode.FRAME_ANIMATION
-        clearCanvas()
+        pixelGridView.clearPixelGrid()
         if (frames.isNotEmpty()) {
             showFrame(0)
         }
     }
 
-    private fun clearCanvas() {
-        val blank = Array(pixelGridView.getRow()) { y ->
-            Array(pixelGridView.getCols()) { x ->
-                intArrayOf(0, 0, 0) // 黑色
-            }
-        }
-        pixelGridView.setPixelColors(blank)
-        pixelGridView.requestSelfInvalidate()
+    fun clearCanvas() {
+        pixelGridView.clearPixelGrid()
     }
 
     override fun setRowAndCols(rows: Int, cols: Int) {
         pixelGridView.setRowAndCols(rows, cols)
     }
 
+    override fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int) {
+        pixelGridView.setRowAndColsAndBgColor(rows, cols, bgColor)
+    }
+
     override fun showBorders(show: Boolean) {
         pixelGridView.showBorders(show)
     }
 
-    fun getRow(): Int {
+    override fun getGridBgColor(): Int {
+        return pixelGridView.getGridBgColor()
+    }
+
+    override fun setGridBgColor(color: Int) {
+        pixelGridView.setGridBgColor(color)
+    }
+
+    override fun getRow(): Int {
         return pixelGridView.getRow()
     }
 
-    fun getCols(): Int {
+    override fun getCols(): Int {
         return pixelGridView.getCols()
+    }
+
+    override fun getPixelColors(): Array<Array<IntArray>> {
+        return pixelGridView.getPixelColors()
+    }
+
+    override fun setPixelColors(colors: Array<Array<IntArray>>) {
+        pixelGridView.setPixelColors(colors)
     }
 
     /**
      * 检查是否正在播放
      */
-    fun isPlaying(): Boolean = isPlaying
+    override fun isPlaying(): Boolean = isPlaying
 
     // 获取当前状态
     fun getPlaybackState(): PlaybackState {
@@ -323,7 +343,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     /**
      * 释放资源
      */
-    fun release() {
+    override fun release() {
         stop()
         frames = emptyList()
         handler.removeCallbacksAndMessages(null)

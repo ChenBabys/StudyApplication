@@ -21,14 +21,14 @@ class GridRgbListPlayActivity : AppCompatActivity() {
     private lateinit var barrameManager: SimpleBarrameManager
 
     // 一帧的行与列（若是每个格子是一个自定义View（即：modeByViewGroup.PixelGridView）,那么150*150已经有一些手机承受不住了）
-    private val rows = 32
-    private val cols = 32
+    private val rows = 12
+    private val cols = 12
 
     // 一共多少帧数据
     private val frame = 60
 
     // fps
-    private val fps = 24
+    private val fps = 8
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,8 +45,7 @@ class GridRgbListPlayActivity : AppCompatActivity() {
     }
 
     private fun initView() {
-
-        barrameManager = SimpleBarrameManager(this, Color.BLACK)
+        barrameManager = SimpleBarrameManager(this, binding.pgfView)
 
         // 设置初始帧数据
         val frames = createSampleFrames()
@@ -115,9 +114,10 @@ class GridRgbListPlayActivity : AppCompatActivity() {
         val currentFrames = barrameManager.generateFrames(text)
         // currentFrameIndex = 0
 
+        // 若是外部做好的滚动字幕，还是用setFrames即可
         //binding.pgfView.setFrames(currentFrames)
-        binding.pgfView.startScrollingText(text, fps = 8) // 每秒左移 8 列
-        // showCurrentFrame()
+
+        binding.pgfView.startScrollingText(text, fps = fps) // 每秒左移 8 列
 
         Toast.makeText(this, "生成 ${currentFrames.size} 帧", Toast.LENGTH_SHORT).show()
     }

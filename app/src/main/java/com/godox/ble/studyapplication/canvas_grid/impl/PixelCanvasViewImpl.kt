@@ -26,4 +26,9 @@ interface PixelCanvasViewImpl : CommonViewImpl {
      * 判断是否正在擦除模式中
      */
     fun getIsErasing(): Boolean
+
+    /**
+     * 是否展示格子线条
+     */
+    fun showBorders(show: Boolean)
 }

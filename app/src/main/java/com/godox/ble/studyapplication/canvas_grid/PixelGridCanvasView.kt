@@ -5,7 +5,6 @@ import android.graphics.Canvas
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ViewGroup
-import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.PixelCanvasViewImpl
@@ -40,7 +39,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : ViewGroup(context, attrs, defStyleAttr), PixelCanvasViewImpl, CommonConfigImpl, SelectionCanvasImpl, StackHistoryImpl {
+) : ViewGroup(context, attrs, defStyleAttr), PixelCanvasViewImpl, SelectionCanvasImpl, StackHistoryImpl {
     private val TAG = "PixelGridCanvasView"
 
     private val pixelGridView = GLPixelGridView(context)

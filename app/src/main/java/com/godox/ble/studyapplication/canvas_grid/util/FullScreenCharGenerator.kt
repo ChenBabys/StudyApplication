@@ -10,6 +10,11 @@ import android.graphics.Typeface
 import android.os.Build
 import android.view.WindowManager
 
+/**
+ * Author: ChenBabys
+ * Date: 2025/10/30
+ * Description: 字幕构造器
+ */
 class FullScreenCharGenerator(private val context: Context) {
     /**
      * 点阵字符只占据10*10，留点白

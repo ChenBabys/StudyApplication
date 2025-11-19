@@ -9,7 +9,11 @@ import android.view.WindowManager
 import androidx.exifinterface.media.ExifInterface
 import com.godox.ble.studyapplication.util.BitmapUtils
 import java.io.File
-
+/**
+ * Author: ChenBabys
+ * Date: 2025/10/30
+ * Description: bitmap转array
+ */
 object BitmapToArrayConverter {
 
     /**

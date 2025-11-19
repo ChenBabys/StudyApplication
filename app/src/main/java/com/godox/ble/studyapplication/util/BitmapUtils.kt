@@ -4,7 +4,11 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import java.io.File
 import java.io.FileInputStream
-
+/**
+ * Author: ChenBabys
+ * Date: 2025/10/30
+ * Description: bitmap工具类
+ */
 object BitmapUtils {
     
     /**

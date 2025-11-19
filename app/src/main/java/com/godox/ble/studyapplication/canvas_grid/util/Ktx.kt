@@ -26,6 +26,17 @@ fun Array<Array<IntArray>>.deepCopy(): Array<Array<IntArray>> {
 }
 
 /**
+ * 扩展函数,对一组数组做置顶操作
+ */
+inline fun Array<Array<IntArray>>.map2D(transform: (IntArray) -> IntArray): Array<Array<IntArray>> {
+    return Array(this.size) { x ->
+        Array(this[x].size) { y ->
+            transform(this[x][y])
+        }
+    }
+}
+
+/**
  * Rect扩展函数 - 规范化矩形
  */
 fun Rect.normalize(): Rect {

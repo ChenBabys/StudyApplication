@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.util.Log
 import android.view.KeyEvent
 import android.widget.EditText
 import android.widget.SeekBar
@@ -392,10 +393,17 @@ class CanvasGridRgbActivity : AppCompatActivity() {
                 if (fromUser) {
                     val brightness = progress / 100f
                     val pixelColors = binding.pixelGrid.getPixelColors()
+                    Log.d("亮度", "brightness:${brightness},progress:${progress}")
                     // TODO 亮度不好使，再看看
                     // brightnessOrdinaryManager.adjustBrightness(pixelColors, brightness)
                     // brightnessNormalManager.setBrightness(pixelColors, brightness)
-                    //brightnessEffectManager.applyBrightness(pixelColors, brightness)
+
+                    // 这个还可以
+                    brightnessEffectManager.applyBrightnessSafely(
+                        pixelColors, brightness,
+                        mode = BrightnessEffectManager.BrightnessMode.ADDITIVE,
+                        includeBackGround = false
+                    )
                 }
             }
 

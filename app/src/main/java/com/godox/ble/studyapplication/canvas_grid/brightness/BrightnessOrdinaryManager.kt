@@ -5,6 +5,7 @@ package com.godox.ble.studyapplication.canvas_grid.brightness
  * Date: 2025/11/4
  * Description: 非常基础的的亮度管理器
  */
+@Deprecated("不好用")
 class BrightnessOrdinaryManager {
 
     /**

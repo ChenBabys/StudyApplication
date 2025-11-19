@@ -1,8 +1,11 @@
 package com.godox.ble.studyapplication.canvas_grid.brightness
 
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonViewImpl
+import com.godox.ble.studyapplication.canvas_grid.util.deepCopy
+import com.godox.ble.studyapplication.canvas_grid.util.map2D
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -12,9 +15,9 @@ import kotlin.math.sqrt
  * Description: 高级一些的亮度管理器
  */
 class BrightnessEffectManager(private val gridViewImpl: CommonViewImpl) {
-
     private var originalColors: Array<Array<IntArray>>? = null
-    private val handler = Handler(Looper.getMainLooper())
+
+    // private val handler = Handler(Looper.getMainLooper())
     private var isActive = false
 
     // 亮度模式
@@ -26,20 +29,31 @@ class BrightnessEffectManager(private val gridViewImpl: CommonViewImpl) {
     }
 
     // 当前设置
-    private var currentMode = BrightnessMode.MULTIPLICATIVE
+    private var currentMode = BrightnessMode.ADDITIVE
     private var currentValue = 1.0f
-    private var contrastBase = 0.5f
-    private var gamma = 2.2f
+    // private var contrastBase = 0.5f
+    // private var gamma = 2.2f
+
+    // 是否包含背景色一起调节亮度
+    private var includeBackGround = true
 
     /**
      * 应用亮度效果
      */
+    @Deprecated("会导致颜色丢失")
     fun applyBrightness(
         colors: Array<Array<IntArray>>,
         value: Float,
-        mode: BrightnessMode = BrightnessMode.MULTIPLICATIVE
+        mode: BrightnessMode = BrightnessMode.ADDITIVE,
+        includeBackGround: Boolean = true
     ) {
-        originalColors = colors
+        this.includeBackGround = includeBackGround
+
+        // 保存原始颜色，不然会丢失
+        if (!isActive) {
+            originalColors = colors.deepCopy()
+        }
+
         currentMode = mode
         currentValue = value
         isActive = true
@@ -55,15 +69,84 @@ class BrightnessEffectManager(private val gridViewImpl: CommonViewImpl) {
     }
 
     /**
+     * 安全的亮度应用方法
+     */
+    fun applyBrightnessSafely(
+        colors: Array<Array<IntArray>>,
+        value: Float,
+        mode: BrightnessMode = BrightnessMode.ADDITIVE,
+        includeBackGround: Boolean = true
+    ) {
+        this.includeBackGround = includeBackGround
+
+        // 保存原始颜色，不然会丢失
+        if (!isActive) {
+            originalColors = colors.deepCopy()
+        }
+
+        currentMode = mode
+        currentValue = value
+        isActive = true
+
+        // 根据模式应用安全范围的值，不然会导致颜色丢失无法复原
+        val safeValue = when (mode) {
+            BrightnessMode.MULTIPLICATIVE -> value.coerceIn(0.01f, 3.0f)
+            BrightnessMode.ADDITIVE -> value.coerceIn(-1.0f, 1.0f)
+            BrightnessMode.GAMMA -> value.coerceIn(0.1f, 5.0f)
+            BrightnessMode.CONTRAST -> value.coerceIn(-1.0f, 1.0f)
+        }
+
+        val adjustedColors = when (mode) {
+            BrightnessMode.MULTIPLICATIVE -> applyMultiplicativeBrightness(originalColors!!, safeValue)
+            BrightnessMode.ADDITIVE -> applyAdditiveBrightness(originalColors!!, safeValue)
+            BrightnessMode.GAMMA -> applyGammaCorrection(originalColors!!, safeValue)
+            BrightnessMode.CONTRAST -> applyContrast(originalColors!!, safeValue)
+        }
+
+        gridViewImpl.setPixelColors(adjustedColors)
+    }
+
+    /**
+     * 重置
+     */
+//    fun resetToOriginal() {
+//        originalColors?.let {
+//            gridViewImpl.setPixelColors(it)
+//        }
+//        isActive = false
+//        currentValue = 1.0f
+//    }
+
+    /**
      * 乘性亮度调整
      */
     private fun applyMultiplicativeBrightness(
         colors: Array<Array<IntArray>>,
         brightness: Float
     ): Array<Array<IntArray>> {
-        return colors.map2D { rgb ->
-            IntArray(3) { i ->
-                (rgb[i] * brightness).toInt().coerceIn(0, 255)
+        // 防止除零，设置最小亮度
+        val safeBrightness = brightness.coerceAtLeast(0.01f)
+
+        return if (includeBackGround) {
+            colors.map2D { rgb ->
+                IntArray(3) { i ->
+                    (rgb[i] * safeBrightness).toInt().coerceIn(0, 255)
+                }
+            }
+        } else {
+            val backgroundColor = gridViewImpl.getGridBgColor()
+            val bgR = Color.red(backgroundColor)
+            val bgG = Color.green(backgroundColor)
+            val bgB = Color.blue(backgroundColor)
+            colors.map2D { rgb ->
+                // 检查是否是背景色
+                if (rgb[0] == bgR && rgb[1] == bgG && rgb[2] == bgB) {
+                    rgb.copyOf() // 背景色保持不变
+                } else {
+                    IntArray(3) { i ->
+                        (rgb[i] * safeBrightness).toInt().coerceIn(0, 255)
+                    }
+                }
             }
         }
     }
@@ -73,12 +156,31 @@ class BrightnessEffectManager(private val gridViewImpl: CommonViewImpl) {
      */
     private fun applyAdditiveBrightness(
         colors: Array<Array<IntArray>>,
-        brightness: Float
+        brightness: Float // 建议范围: -1.0 到 1.0，0为原始亮度
     ): Array<Array<IntArray>> {
-        val additiveValue = ((brightness - 1.0f) * 255).toInt()
-        return colors.map2D { rgb ->
-            IntArray(3) { i ->
-                (rgb[i] + additiveValue).coerceIn(0, 255)
+        val additiveValue = ((brightness - 1.0f) * 255).toInt() // 最小值是黑色，最大值原样
+        // val additiveValue = (brightness * 255).toInt() // 最大值是白色，最小值则为原样
+
+        return if (includeBackGround) {
+            colors.map2D { rgb ->
+                IntArray(3) { i ->
+                    (rgb[i] + additiveValue).coerceIn(0, 255)
+                }
+            }
+        } else {
+            val backgroundColor = gridViewImpl.getGridBgColor()
+            val bgR = Color.red(backgroundColor)
+            val bgG = Color.green(backgroundColor)
+            val bgB = Color.blue(backgroundColor)
+            colors.map2D { rgb ->
+                // 检查是否是背景色
+                if (rgb[0] == bgR && rgb[1] == bgG && rgb[2] == bgB) {
+                    rgb.copyOf() // 背景色保持不变
+                } else {
+                    IntArray(3) { i ->
+                        (rgb[i] + additiveValue).coerceIn(0, 255)
+                    }
+                }
             }
         }
     }
@@ -90,12 +192,35 @@ class BrightnessEffectManager(private val gridViewImpl: CommonViewImpl) {
         colors: Array<Array<IntArray>>,
         gammaValue: Float
     ): Array<Array<IntArray>> {
-        val gamma = 1.0f / gammaValue
-        return colors.map2D { rgb ->
-            IntArray(3) { i ->
-                val normalized = rgb[i] / 255.0f
-                val corrected = normalized.pow(gamma)
-                (corrected * 255).toInt().coerceIn(0, 255)
+        val safeGamma = gammaValue.coerceIn(0.1f, 5.0f)
+        //val gamma = 1.0f / gammaValue
+
+        val gamma = 1.0f / safeGamma
+
+        return if (includeBackGround) {
+            colors.map2D { rgb ->
+                IntArray(3) { i ->
+                    val normalized = rgb[i] / 255.0f
+                    val corrected = normalized.pow(gamma)
+                    (corrected * 255).toInt().coerceIn(0, 255)
+                }
+            }
+        } else {
+            val backgroundColor = gridViewImpl.getGridBgColor()
+            val bgR = Color.red(backgroundColor)
+            val bgG = Color.green(backgroundColor)
+            val bgB = Color.blue(backgroundColor)
+            colors.map2D { rgb ->
+                // 检查是否是背景色
+                if (rgb[0] == bgR && rgb[1] == bgG && rgb[2] == bgB) {
+                    rgb.copyOf() // 背景色保持不变
+                } else {
+                    IntArray(3) { i ->
+                        val normalized = rgb[i] / 255.0f
+                        val corrected = normalized.pow(gamma)
+                        (corrected * 255).toInt().coerceIn(0, 255)
+                    }
+                }
             }
         }
     }
@@ -107,11 +232,37 @@ class BrightnessEffectManager(private val gridViewImpl: CommonViewImpl) {
         colors: Array<Array<IntArray>>,
         contrast: Float
     ): Array<Array<IntArray>> {
-        val factor = (259 * (contrast + 255)) / (255 * (259 - contrast))
-        return colors.map2D { rgb ->
-            IntArray(3) { i ->
-                val adjusted = factor * (rgb[i] - 128) + 128
-                adjusted.toInt().coerceIn(0, 255)
+        val safeContrast = contrast.coerceIn(-1.0f, 1.0f)
+        val factor = if (safeContrast <= 0) {
+            (1.0f + safeContrast)  // 降低对比度
+        } else {
+            1.0f / (1.0f - safeContrast)  // 提高对比度
+        }
+
+        // val factor = (259 * (contrast + 255)) / (255 * (259 - contrast))
+
+        return if (includeBackGround) {
+            colors.map2D { rgb ->
+                IntArray(3) { i ->
+                    val adjusted = factor * (rgb[i] - 128) + 128
+                    adjusted.toInt().coerceIn(0, 255)
+                }
+            }
+        } else {
+            val backgroundColor = gridViewImpl.getGridBgColor()
+            val bgR = Color.red(backgroundColor)
+            val bgG = Color.green(backgroundColor)
+            val bgB = Color.blue(backgroundColor)
+            colors.map2D { rgb ->
+                // 检查是否是背景色
+                if (rgb[0] == bgR && rgb[1] == bgG && rgb[2] == bgB) {
+                    rgb.copyOf() // 背景色保持不变
+                } else {
+                    IntArray(3) { i ->
+                        val adjusted = factor * (rgb[i] - 128) + 128
+                        adjusted.toInt().coerceIn(0, 255)
+                    }
+                }
             }
         }
     }
@@ -151,15 +302,6 @@ class BrightnessEffectManager(private val gridViewImpl: CommonViewImpl) {
 
     enum class GradientDirection {
         LEFT_TO_RIGHT, TOP_TO_BOTTOM, DIAGONAL, RADIAL
-    }
-
-    // 扩展函数
-    private inline fun Array<Array<IntArray>>.map2D(transform: (IntArray) -> IntArray): Array<Array<IntArray>> {
-        return Array(this.size) { x ->
-            Array(this[x].size) { y ->
-                transform(this[x][y])
-            }
-        }
     }
 
     /**

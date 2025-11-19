@@ -32,7 +32,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     // 拖拽模式
     private var dragMode = DragMode.MOVE
 
-    // 变换模式
+    // 变换模式，目前还是只有SCALE，没有旋转的
     private var transformType = TransformType.SCALE
 
     // 添加循环边界标志

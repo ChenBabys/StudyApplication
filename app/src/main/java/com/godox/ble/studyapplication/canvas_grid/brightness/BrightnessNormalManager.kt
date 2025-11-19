@@ -12,6 +12,7 @@ import kotlin.math.sin
  * Date: 2025/11/4
  * Description: 普通的亮度管理器
  */
+@Deprecated("不好用")
 class BrightnessNormalManager(private val gridViewImpl: CommonViewImpl) {
 
     // 亮度相关属性

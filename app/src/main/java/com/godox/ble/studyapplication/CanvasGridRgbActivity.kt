@@ -116,7 +116,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         brightnessNormalManager = BrightnessNormalManager(binding.pixelGrid)
         brightnessEffectManager = BrightnessEffectManager(binding.pixelGrid)
 
-        barrameManager = SimpleBarrameManager(this, binding.pixelGrid)
+        barrameManager = SimpleBarrameManager(this)
 
         updateUndoRedoButtons()
     }
@@ -500,7 +500,10 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
     private fun generateFrames(text: String) {
         barrameManager.setGridSize(rows)
-        val currentFrames = barrameManager.generateFrames(text, currentColor)
+        val currentFrames = barrameManager.generateFrames(
+            text, currentColor,
+            binding.pixelGrid.getGridBgColor()
+        )
         // currentFrameIndex = 0
 
         binding.pixelGrid.setPixelColors(currentFrames[0])

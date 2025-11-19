@@ -45,7 +45,7 @@ class GridRgbListPlayActivity : AppCompatActivity() {
     }
 
     private fun initView() {
-        barrameManager = SimpleBarrameManager(this, binding.pgfView)
+        barrameManager = SimpleBarrameManager(this)
 
         // 设置初始帧数据
         val frames = createSampleFrames()

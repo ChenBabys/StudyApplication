@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
+import kotlinx.serialization.json.Json
 
 /**
  * Author: ChenBabys
@@ -15,7 +16,7 @@ class CharMatrixLoader(private val context: Context) {
      * 预设点阵的类型
      */
     enum class MatrixType {
-        Matrix10x10, Matrix12x12
+        Matrix8x8, Matrix10x10, Matrix12x12
     }
 
     private var mMatrixType = MatrixType.Matrix12x12
@@ -32,12 +33,17 @@ class CharMatrixLoader(private val context: Context) {
         try {
             this.mMatrixType = matrixType
             val jsonName = when (mMatrixType) {
+                MatrixType.Matrix8x8 -> "char_matrix_8x8.json"
                 MatrixType.Matrix10x10 -> "char_matrix_10x10.json"
                 MatrixType.Matrix12x12 -> "char_matrix_12x12.json"
             }
             val json = context.assets.open(jsonName).bufferedReader().use { it.readText() }
-            val type = object : TypeToken<Map<String, List<List<Int>>>>() {}.type
-            val rawMap: Map<String, List<List<Int>>> = Gson().fromJson(json, type)
+            //  不用Gson了，kotlin-json库更快
+            // val type = object : TypeToken<Map<String, List<List<Int>>>>() {}.type
+            // val rawMap: Map<String, List<List<Int>>> = Gson().fromJson(json, type)
+
+            val rawMap: Map<String, List<List<Int>>> = Json.decodeFromString(json)
+
             charMatrixMap = rawMap.mapKeys { it.key.single() } // 转 String -> Char
                 .mapValues { (_, value) ->
                     value.map { row -> row.toIntArray() }.toTypedArray()
@@ -65,6 +71,7 @@ class CharMatrixLoader(private val context: Context) {
         offColor: Int,
     ): Array<Array<IntArray>> {
         val length = when (mMatrixType) {
+            MatrixType.Matrix8x8 -> 8
             MatrixType.Matrix10x10 -> 10
             MatrixType.Matrix12x12 -> 12
         }
@@ -80,5 +87,18 @@ class CharMatrixLoader(private val context: Context) {
             }
         }
     }
+
+    /**
+     * 获取加载时创建的点阵长度
+     */
+    fun getMatrixLoadLength(): Int {
+        val length = when (mMatrixType) {
+            MatrixType.Matrix8x8 -> 8
+            MatrixType.Matrix10x10 -> 10
+            MatrixType.Matrix12x12 -> 12
+        }
+        return length
+    }
+
 
 }

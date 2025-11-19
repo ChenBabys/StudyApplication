@@ -11,7 +11,9 @@ import android.os.Build
 import android.view.WindowManager
 
 class FullScreenCharGenerator(private val context: Context) {
-    // private val charMatrix = CharMatrixGenerator()
+    /**
+     * 点阵字符只占据10*10，留点白
+     */
     private val charMatrix by lazy {
         CharMatrixLoader(context).load(
             CharMatrixLoader.MatrixType.Matrix10x10
@@ -19,12 +21,17 @@ class FullScreenCharGenerator(private val context: Context) {
     }
 
     /**
+     * 获取点阵的长度
+     */
+    fun getMatrixLoadLength() = charMatrix.getMatrixLoadLength()
+
+    /**
      * 将文本转换为字符序列，每个字符填满12x12网格
      * 注意，文本的点帧只适合12*12,所以只要不是这个，就还是默认走图片映射
      */
     fun textToFullScreenFrames(
         text: String,
-        gridSize: Int = 12,
+        gridSize: Int,
         textColor: Int = Color.WHITE,
         backgroundColor: Int = Color.BLACK
     ): List<Array<Array<IntArray>>> {
@@ -32,7 +39,7 @@ class FullScreenCharGenerator(private val context: Context) {
 
         for (char in text) {
             val charFrame = charMatrix.getCharMatrix(char)
-            val frame = if (charFrame == null || gridSize != 12) {
+            val frame = if (charFrame == null) {
                 createFullScreenCharFrame(char, gridSize, textColor, backgroundColor)
             } else {
                 charMatrix.matrixToColorArray(charFrame, textColor, backgroundColor)
@@ -44,7 +51,59 @@ class FullScreenCharGenerator(private val context: Context) {
     }
 
     /**
-     * 创建单个字符的满屏帧 - 专门优化12x12版本
+     * 将字符串转换为一个超宽的 颜色矩阵（每一列是一个 IntArray[3] RGB 值）
+     */
+    fun buildScrollingTextColors(
+        text: String,
+        textColor: Int = Color.WHITE,
+        backgroundColor: Int = Color.BLACK,
+    ): Array<Array<IntArray>> {
+        val charMatrixLength = charMatrix.getMatrixLoadLength()
+        val height = charMatrixLength
+        var totalWidth = 0
+        val charDataList = mutableListOf<Pair<Array<Array<IntArray>>, Int>>() // (colors, width)
+
+        val spaceWidth = 2 // 字符间隔宽度
+        for (char in text) {
+            val matrix = charMatrix.getCharMatrix(char)
+            val colorArray = if (matrix == null) {
+                createFullScreenCharFrame(char, charMatrixLength, textColor, backgroundColor)
+            } else {
+                charMatrix.matrixToColorArray(matrix, textColor, backgroundColor)
+            }
+            charDataList.add(Pair(colorArray, charMatrixLength))
+            totalWidth += charMatrixLength + spaceWidth
+        }
+
+        // 减去最后一个字符后的空隙
+        if (totalWidth > 0 && text.length > 0) {
+            totalWidth -= spaceWidth
+        }
+
+        // 创建最终的大矩阵：x行 × totalWidth 列
+        val bgColor = intArrayOf(
+            Color.red(backgroundColor),
+            Color.green(backgroundColor),
+            Color.blue(backgroundColor)
+        )
+        val result = Array(height) { Array(totalWidth) { bgColor.copyOf() } }
+
+        var xOffset = 0
+        for ((colorArray, width) in charDataList) {
+            for (y in 0 until height) {
+                for (x in 0 until width) {
+                    result[y][xOffset + x] = colorArray[y][x].copyOf()
+                }
+            }
+            xOffset += width + spaceWidth
+        }
+
+        return result
+    }
+
+
+    /**
+     * 创建单个字符的满屏帧
      */
     private fun createFullScreenCharFrame(
         char: Char,
@@ -57,7 +116,7 @@ class FullScreenCharGenerator(private val context: Context) {
             return createEmptyFrame(gridSize, backgroundColor)
         }
 
-        // 使用大尺寸渲染然后精确裁剪到12x12
+        // 使用大尺寸渲染然后精确裁剪
         val largeBitmap = createLargeCharBitmap(char, textColor, backgroundColor)
         val croppedBitmap = cropToExactSize(largeBitmap, gridSize)
 

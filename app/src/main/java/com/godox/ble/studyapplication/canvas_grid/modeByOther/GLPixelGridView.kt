@@ -9,6 +9,7 @@ import android.opengl.GLUtils
 import android.util.AttributeSet
 import android.view.MotionEvent
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonViewImpl
+import com.godox.ble.studyapplication.canvas_grid.impl.DisabledViewImpl
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 import com.godox.ble.studyapplication.canvas_grid.util.isSameRgb
 import java.nio.ByteBuffer
@@ -17,7 +18,6 @@ import java.nio.FloatBuffer
 import java.nio.ShortBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
-import kotlin.math.abs
 
 /**
  * Author: ChenBabys
@@ -36,10 +36,13 @@ import kotlin.math.abs
 class GLPixelGridView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-) : GLSurfaceView(context, attrs), GLSurfaceView.Renderer, CommonViewImpl {
+) : GLSurfaceView(context, attrs), GLSurfaceView.Renderer, CommonViewImpl, DisabledViewImpl {
 
-    private var rows = 12
-    private var cols = 12
+    private var rows = 14
+    private var cols = 14
+
+    // 不可用格子的相关变量，使用Set存储不可用格子的索引
+    private var disabledCellIndices = mutableSetOf<Int>()
 
     // 网格线相关
     private var showBorder = true
@@ -258,9 +261,6 @@ class GLPixelGridView @JvmOverloads constructor(
                 position(0)
             }
 
-        // isClickable = true
-        // isFocusable = true
-
         // 计算宽高比
         textureAspectRatio = cols.toFloat() / rows.toFloat()
     }
@@ -461,6 +461,12 @@ class GLPixelGridView @JvmOverloads constructor(
     private fun updatePixel(row: Int, col: Int) {
         if (row in 0 until rows && col in 0 until cols) {
             val index = row * cols + col
+
+            // 检查格子是否可用（不可点击），如果格子被禁用，不进行任何操作
+            if (isCellDisabled(row, col)) {
+                return
+            }
+
             val newColor = if (isErasing) getGridBgColor() else currentColor
 
             if (pixelColors[index] != newColor) {
@@ -486,8 +492,24 @@ class GLPixelGridView @JvmOverloads constructor(
         //  重要，要更新数组的固定大小
         pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
-        val minRows = minOf(rows * cols, oldColors.size)
-        for (index in 0 until minRows) {
+        // 重新计算不可用格子的索引
+        val newDisabledIndices = mutableSetOf<Int>()
+
+        // 这里简化处理：如果索引在范围内就保留
+        disabledCellIndices.forEach { oldIndex ->
+            if (oldIndex < rows * cols) {
+                newDisabledIndices.add(oldIndex)
+            }
+        }
+        disabledCellIndices = newDisabledIndices
+
+        val copyCount = minOf(rows * cols, oldColors.size)
+        for (index in 0 until copyCount) {
+            // 如果是不可用的格子，跳过
+            if (index in disabledCellIndices) {
+                continue
+            }
+
             if (index < pixelColors.size) {
                 val colorArray = oldColors[index]
                 pixelColors[index] = Color.rgb(
@@ -513,11 +535,27 @@ class GLPixelGridView @JvmOverloads constructor(
         this.cols = cols
         this.currentGridBgColor = bgColor
 
+        // 重新计算不可用格子的索引
+        val newDisabledIndices = mutableSetOf<Int>()
+
+        // 这里简化处理：如果索引在范围内就保留
+        disabledCellIndices.forEach { oldIndex ->
+            if (oldIndex < rows * cols) {
+                newDisabledIndices.add(oldIndex)
+            }
+        }
+        disabledCellIndices = newDisabledIndices
+
         //  重要，要更新数组的固定大小
         pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
-        val minRows = minOf(rows * cols, oldColors.size)
-        for (index in 0 until minRows) {
+        val copyCount = minOf(rows * cols, oldColors.size)
+        for (index in 0 until copyCount) {
+            // 如果是不可用的格子，跳过
+            if (index in disabledCellIndices) {
+                continue
+            }
+
             if (index < pixelColors.size) {
                 val colorArray = oldColors[index]
                 val color = Color.rgb(
@@ -540,9 +578,15 @@ class GLPixelGridView @JvmOverloads constructor(
         if (this.currentGridBgColor == color) {
             return
         }
+
         for (row in 0 until rows) {
             for (col in 0 until cols) {
                 val index = row * cols + col
+
+                if (index in disabledCellIndices) {
+                    continue // 跳过不可用的格子
+                }
+
                 if (index < pixelColors.size) {
                     val currentColor = pixelColors[index]
                     if (currentColor == currentGridBgColor) {
@@ -553,6 +597,7 @@ class GLPixelGridView @JvmOverloads constructor(
         }
         // 让上面处理了旧的背景色替换了再赋值
         this.currentGridBgColor = color
+
         requestSelfInvalidate()
     }
 
@@ -658,6 +703,11 @@ class GLPixelGridView @JvmOverloads constructor(
         val copyCount = minOf(totalCells, colors.size, pixelColors.size)
 
         for (index in 0 until copyCount) {
+            // 如果是不可用的格子，跳过不设置
+            if (index in disabledCellIndices) {
+                continue
+            }
+
             val rgb = colors[index]
             if (rgb.size >= 3) {
                 pixelColors[index] = Color.rgb(rgb[0], rgb[1], rgb[2])
@@ -666,7 +716,9 @@ class GLPixelGridView @JvmOverloads constructor(
 
         // 如果有剩余格子，用背景色填充
         for (index in copyCount until minOf(totalCells, pixelColors.size)) {
-            pixelColors[index] = getGridBgColor()
+            if (index !in disabledCellIndices) {
+                pixelColors[index] = getGridBgColor()
+            }
         }
 
         requestSelfInvalidate()
@@ -684,6 +736,11 @@ class GLPixelGridView @JvmOverloads constructor(
 
             val index = row * cols + col
 
+            // 如果是不可用的格子，不设置颜色
+            if (index in disabledCellIndices) {
+                return
+            }
+
             pixelColors[index] = color
             pixelChangeListener?.onPixelChanged(row, col, color)
             requestSelfInvalidate()
@@ -694,12 +751,18 @@ class GLPixelGridView @JvmOverloads constructor(
      * 获取单个像素颜色，同样需要修复Y轴反转
      */
     override fun getPixelColor(row: Int, col: Int): Int {
-        return if (row in 0 until rows && col in 0 until cols) {
+        if (row in 0 until rows && col in 0 until cols) {
             val index = row * cols + col
-            pixelColors[index]
-        } else {
-            getGridBgColor()
+
+            // 如果是不可用的格子，可以返回特殊颜色或抛异常
+            if (index in disabledCellIndices) {
+                // 返回一个特殊颜色，比如透明黑色
+                return Color.argb(128, 0, 0, 0)
+            }
+
+            return pixelColors[index]
         }
+        return getGridBgColor()
     }
 
     /**
@@ -750,9 +813,116 @@ class GLPixelGridView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * 设置格子是否可用
+     * @param row 行索引
+     * @param col 列索引
+     * @param enabled 是否可用（true=可用，false=不可用）
+     */
+    override fun setCellEnabled(row: Int, col: Int, enabled: Boolean) {
+        if (row in 0 until rows && col in 0 until cols) {
+            val index = row * cols + col
+            if (enabled) {
+                disabledCellIndices.remove(index)
+            } else {
+                disabledCellIndices.add(index)
+            }
+        }
+    }
+
+    /**
+     * 批量设置不可用格子
+     */
+    override fun setDisabledCells(indices: Set<Int>) {
+        disabledCellIndices.clear()
+        disabledCellIndices.addAll(indices.filter { it in 0 until rows * cols })
+    }
+
+    /**
+     * 通过行列设置不可用格子
+     */
+    override fun setDisabledCellsByRowCol(cells: List<Pair<Int, Int>>) {
+        disabledCellIndices.clear()
+        cells.forEach { (row, col) ->
+            if (row in 0 until rows && col in 0 until cols) {
+                disabledCellIndices.add(row * cols + col)
+            }
+        }
+    }
+
+    /**
+     * 检查格子是否不可用
+     */
+    override fun isCellDisabled(row: Int, col: Int): Boolean {
+        if (row in 0 until rows && col in 0 until cols) {
+            val index = row * cols + col
+            return index in disabledCellIndices
+        }
+        return false
+    }
+
+    /**
+     * 清除所有不可用格子
+     */
+    override fun clearDisabledCells() {
+        disabledCellIndices.clear()
+    }
+
+    /**
+     * 获取所有不可用格子的索引
+     */
+    override fun getDisabledCellIndices(): Set<Int> {
+        return disabledCellIndices.toSet()
+    }
+
+    /**
+     * 获取所有不可用格子的行列位置
+     */
+    override fun getDisabledCellPositions(): List<Pair<Int, Int>> {
+        return disabledCellIndices.map { index ->
+            val row = index / cols
+            val col = index % cols
+            Pair(row, col)
+        }
+    }
+
+    /**
+     *特殊方法 - 强制设置不可用格子的颜色（用于特殊显示）
+     */
+    override fun setDisabledCellColor(row: Int, col: Int, color: Int) {
+        if (row in 0 until rows && col in 0 until cols) {
+            val index = row * cols + col
+            if (index in disabledCellIndices) {
+                pixelColors[index] = color
+                requestSelfInvalidate()
+            }
+        }
+    }
+
+    /**
+     * 批量设置不可用格子的颜色
+     */
+    override fun setAllDisabledCellsColor(color: Int) {
+        disabledCellIndices.forEach { index ->
+            if (index in pixelColors.indices) {
+                pixelColors[index] = color
+            }
+        }
+        requestSelfInvalidate()
+    }
+
+
     override fun clearPixelGrid() {
         savePixelState()
-        pixelColors.fill(getGridBgColor())
+
+        for (index in pixelColors.indices) {
+            // 如果是不可用的格子，保持原样
+            if (index in disabledCellIndices) {
+                continue
+            }
+            pixelColors[index] = getGridBgColor()
+        }
+
         requestSelfInvalidate()
     }
 

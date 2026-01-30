@@ -5,6 +5,7 @@ import android.graphics.Canvas
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.ViewGroup
+import com.godox.ble.studyapplication.canvas_grid.impl.DisabledViewImpl
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelCanvasChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.OnPixelChangeListener
 import com.godox.ble.studyapplication.canvas_grid.impl.PixelCanvasViewImpl
@@ -39,7 +40,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : ViewGroup(context, attrs, defStyleAttr), PixelCanvasViewImpl, SelectionCanvasImpl, StackHistoryImpl {
+) : ViewGroup(context, attrs, defStyleAttr), PixelCanvasViewImpl, SelectionCanvasImpl, StackHistoryImpl, DisabledViewImpl {
     private val TAG = "PixelGridCanvasView"
 
     private val pixelGridView = GLPixelGridView(context)
@@ -321,5 +322,41 @@ class PixelGridCanvasView @JvmOverloads constructor(
 
     override fun undo(): Boolean {
         return stackHistoryManager.undo()
+    }
+
+    override fun setCellEnabled(row: Int, col: Int, enabled: Boolean) {
+        pixelGridView.setCellEnabled(row, col, enabled)
+    }
+
+    override fun setDisabledCells(indices: Set<Int>) {
+        pixelGridView.setDisabledCells(indices)
+    }
+
+    override fun setDisabledCellsByRowCol(cells: List<Pair<Int, Int>>) {
+        pixelGridView.setDisabledCellsByRowCol(cells)
+    }
+
+    override fun isCellDisabled(row: Int, col: Int): Boolean {
+        return pixelGridView.isCellDisabled(row, col)
+    }
+
+    override fun clearDisabledCells() {
+        pixelGridView.clearDisabledCells()
+    }
+
+    override fun getDisabledCellIndices(): Set<Int> {
+        return pixelGridView.getDisabledCellIndices()
+    }
+
+    override fun getDisabledCellPositions(): List<Pair<Int, Int>> {
+        return pixelGridView.getDisabledCellPositions()
+    }
+
+    override fun setDisabledCellColor(row: Int, col: Int, color: Int) {
+        pixelGridView.setDisabledCellColor(row, col, color)
+    }
+
+    override fun setAllDisabledCellsColor(color: Int) {
+        pixelGridView.setAllDisabledCellsColor(color)
     }
 }

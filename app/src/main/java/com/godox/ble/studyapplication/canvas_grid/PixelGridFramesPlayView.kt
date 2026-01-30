@@ -29,7 +29,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     private val TAG = "PixelGridFramesPlayView"
 
     private val pixelGridView = GLPixelGridView(context)
-    private var frames: List<Array<Array<IntArray>>> = emptyList()
+    private var frames: List<Array<IntArray>> = emptyList()
     private var currentFrame = 0
     private var isPlaying = false
     private var isRepeatPlay = true
@@ -101,7 +101,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     /**
      * 设置帧数据
      */
-    override fun setFrames(newFrames: List<Array<Array<IntArray>>>) {
+    override fun setFrames(newFrames: List<Array<IntArray>>) {
         frames = newFrames
         currentFrame = 0
     }
@@ -204,23 +204,23 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         val height = min(canvasRows, charMatrixLength)
 
         val fontHeight = charMatrixLength  // 字模高度固定为 12
-        //val textColorWidth = scrollingTextColors.getOrNull(0)?.size ?: 0
+
+        // 获取总格子数
+        val totalPixels = canvasRows * canvasCols
 
         // 创建当前帧的完整缓冲区（黑底）
         val backGroundColor = pixelGridView.getGridBgColor()
-        val frameBuffer = Array(canvasRows) { y ->
-            Array(canvasCols) { x ->
-                intArrayOf(
-                    Color.red(backGroundColor),
-                    Color.green(backGroundColor),
-                    Color.blue(backGroundColor)
-                )
-            }
+        val bgRed = Color.red(backGroundColor)
+        val bgGreen = Color.green(backGroundColor)
+        val bgBlue = Color.blue(backGroundColor)
+
+        // 创建一维数组，每个元素是IntArray(3)
+        val frameBuffer = Array(totalPixels) {
+            intArrayOf(bgRed, bgGreen, bgBlue)
         }
 
         // 计算垂直居中起始行
         val verticalPadding = max(0, (canvasRows - fontHeight) / 2)
-        //val visibleRows = min(fontHeight, canvasRows - verticalPadding)
 
         // 绘制当前可见部分
         for (row in 0 until height) {
@@ -228,12 +228,26 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
             for (col in rowData.indices) {
                 val screenX = scrollOffset + col
                 if (screenX in 0 until canvasCols) {
-                    // 复制颜色值，防止引用共享
-                    val colorArray = rowData[col].copyOf()
-                    frameBuffer[verticalPadding + row][screenX] = colorArray
+                    // 计算在一维数组中的索引
+                    val bufferRow = verticalPadding + row
+                    if (bufferRow < canvasRows) {
+                        val bufferIndex = bufferRow * canvasCols + screenX
+                        if (bufferIndex < totalPixels) {
+                            // 复制颜色值，防止引用共享
+                            val colorArray = rowData[col].copyOf()
+                            if (colorArray.size >= 3) {
+                                frameBuffer[bufferIndex] = intArrayOf(
+                                    colorArray[0],
+                                    colorArray[1],
+                                    colorArray[2]
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
+
 
         // 一次性刷新整个画面，避免闪烁
         pixelGridView.setPixelColors(frameBuffer)
@@ -280,11 +294,11 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         return pixelGridView.getCols()
     }
 
-    override fun getPixelColors(): Array<Array<IntArray>> {
+    override fun getPixelColors(): Array<IntArray> {
         return pixelGridView.getPixelColors()
     }
 
-    override fun setPixelColors(colors: Array<Array<IntArray>>) {
+    override fun setPixelColors(colors: Array<IntArray>) {
         pixelGridView.setPixelColors(colors)
     }
 

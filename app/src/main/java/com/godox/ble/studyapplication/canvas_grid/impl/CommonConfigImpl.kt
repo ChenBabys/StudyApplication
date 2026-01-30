@@ -10,8 +10,8 @@ interface CommonConfigImpl {
     fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int)
     fun getRow(): Int
     fun getCols(): Int
-    fun getPixelColors(): Array<Array<IntArray>>
-    fun setPixelColors(colors: Array<Array<IntArray>>)
+    fun getPixelColors(): Array<IntArray>
+    fun setPixelColors(colors: Array<IntArray>)
     fun getGridBgColor(): Int
     fun setGridBgColor(color: Int)
 }

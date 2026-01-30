@@ -78,8 +78,8 @@ class CanvasGridRgbActivity : AppCompatActivity() {
     private var currentColor: Int = deepSkyBlue
     private var showBorders = true
 
-    private val rows = 12
-    private val cols = 12
+    private val rows = 14
+    private val cols = 14
 
     private lateinit var flashManager: FlashEffectManager
     private lateinit var breathManager: BreathEffectManager

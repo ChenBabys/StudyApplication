@@ -7,7 +7,7 @@ package com.godox.ble.studyapplication.canvas_grid.util
  * Description: 帮助用于录制帧数组的帮助类，可以将本次录制的数据保存到外部
  */
 class FrameRecordHelper {
-    private val recordedFrames = mutableListOf<Array<Array<IntArray>>>()
+    private val recordedFrames = mutableListOf<Array<IntArray>>()
     private var maxFrames = 60 // 默认最大帧数
     private var isRecording = false
     private var currentFrameCount = 0
@@ -38,7 +38,7 @@ class FrameRecordHelper {
     /**
      * 录制一帧
      */
-    fun recordFrame(frame: Array<Array<IntArray>>): Boolean {
+    fun recordFrame(frame: Array<IntArray>): Boolean {
         if (!isRecording) {
             return false // 未开始录制
         }
@@ -74,7 +74,7 @@ class FrameRecordHelper {
     /**
      * 停止录制并获取所有帧
      */
-    fun stopRecording(): List<Array<Array<IntArray>>> {
+    fun stopRecording(): List<Array<IntArray>> {
         isRecording = false
         // 用新数据拿出去，避免被clear
         val frames = recordedFrames.toList()

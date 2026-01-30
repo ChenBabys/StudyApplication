@@ -3,6 +3,7 @@ package com.godox.ble.studyapplication.canvas_grid.manager
 import android.os.Handler
 import android.os.Looper
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonViewImpl
+import com.godox.ble.studyapplication.canvas_grid.util.map2D
 import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.sin
@@ -14,7 +15,7 @@ import kotlin.math.sqrt
  * Description: 呼吸效果的管理器
  */
 class BreathEffectManager(private val gridViewImpl: CommonViewImpl) {
-    private var originalColors: Array<Array<IntArray>>? = null
+    private var originalColors: Array<IntArray>? = null
     private val handler = Handler(Looper.getMainLooper())
 
     var isActive = false
@@ -44,7 +45,7 @@ class BreathEffectManager(private val gridViewImpl: CommonViewImpl) {
      * 开始呼吸
      */
     fun startBreath(
-        colors: Array<Array<IntArray>>,
+        colors: Array<IntArray>,
         mode: BreathMode = BreathMode.UNIFIED
     ) {
         if (isActive) return
@@ -84,52 +85,88 @@ class BreathEffectManager(private val gridViewImpl: CommonViewImpl) {
         if (phase > 2 * PI) phase -= 2 * PI.toFloat()
     }
 
-    private fun createUnifiedBreath(alpha: Float): Array<Array<IntArray>> {
+    private fun createUnifiedBreath(alpha: Float): Array<IntArray> {
         val breathColor = getBreathColor(alpha)
         return originalColors!!.map2D { originalColor ->
             blendColors(originalColor, breathColor, alpha)
         }
     }
 
-    private fun createSequentialBreath(globalAlpha: Float): Array<Array<IntArray>> {
-        return Array(gridViewImpl.getRow()) { x ->
-            Array(gridViewImpl.getCols()) { y ->
-                val delay = (x + y) * 0.1f
-                val localAlpha = max(0f, sin(phase - delay) + 1) / 2
-                val breathColor = getBreathColor(localAlpha)
-                blendColors(originalColors!![x][y], breathColor, localAlpha)
+    private fun createSequentialBreath(globalAlpha: Float): Array<IntArray> {
+        val rows = gridViewImpl.getRow()
+        val cols = gridViewImpl.getCols()
+        val total = rows * cols
+
+        return Array(total) { index ->
+            val x = index / cols  // 行
+            val y = index % cols  // 列
+
+            val delay = (x + y) * 0.1f
+            val localAlpha = max(0f, sin(phase - delay) + 1) / 2
+            val breathColor = getBreathColor(localAlpha)
+
+            // 获取原始颜色（需要从原始的一维数组中获取）
+            val originalIndex = x * cols + y
+            val originalColor = if (originalIndex < originalColors!!.size) {
+                originalColors!![originalIndex]
+            } else {
+                intArrayOf(0, 0, 0)  // 默认黑色
             }
+
+            blendColors(originalColor, breathColor, localAlpha)
         }
     }
 
-    private fun createRadialBreath(globalAlpha: Float): Array<Array<IntArray>> {
-        val centerX = gridViewImpl.getRow() / 2f
-        val centerY = gridViewImpl.getCols() / 2f
-        return Array(gridViewImpl.getRow()) { x ->
-            Array(gridViewImpl.getCols()) { y ->
-                val distance = sqrt((x - centerX) * (x - centerX) + (y - centerY) * (y - centerY))
-                val delay = distance * 0.3f
-                val localAlpha = max(0f, sin(phase - delay) + 1) / 2
-                val breathColor = getBreathColor(localAlpha)
-                blendColors(originalColors!![x][y], breathColor, localAlpha)
+    private fun createRadialBreath(globalAlpha: Float): Array<IntArray> {
+        val rows = gridViewImpl.getRow()
+        val cols = gridViewImpl.getCols()
+        val total = rows * cols
+        val centerX = rows / 2f
+        val centerY = cols / 2f
+
+        return Array(total) { index ->
+            val x = index / cols  // 行
+            val y = index % cols  // 列
+
+            val distance = sqrt((x - centerX) * (x - centerX) + (y - centerY) * (y - centerY))
+            val delay = distance * 0.3f
+            val localAlpha = max(0f, sin(phase - delay) + 1) / 2
+            val breathColor = getBreathColor(localAlpha)
+
+            // 获取原始颜色
+            val originalIndex = x * cols + y
+            val originalColor = if (originalIndex < originalColors!!.size) {
+                originalColors!![originalIndex]
+            } else {
+                intArrayOf(0, 0, 0)
             }
+
+            blendColors(originalColor, breathColor, localAlpha)
         }
     }
 
-    private fun createColorCycleBreath(alpha: Float): Array<Array<IntArray>> {
+    private fun createColorCycleBreath(alpha: Float): Array<IntArray> {
+        val rows = gridViewImpl.getRow()
+        val cols = gridViewImpl.getCols()
+        val total = rows * cols
         val hue = (phase * 180 / PI).toFloat() % 360
         val breathColor = hueToRgb(hue)
-        return originalColors!!.map2D { originalColor ->
+
+        return Array(total) { index ->
+            val originalColor = if (index < originalColors!!.size) {
+                originalColors!![index]
+            } else {
+                intArrayOf(0, 0, 0)
+            }
+
             blendColors(originalColor, breathColor, alpha * 0.5f) // 降低影响强度
         }
     }
 
     private fun getBreathColor(alpha: Float): IntArray {
-        return intArrayOf(
-            (255 * alpha).toInt(),
-            (255 * alpha).toInt(),
-            (255 * alpha).toInt()
-        )
+        // 根据alpha值计算呼吸颜色（例如白色渐变）
+        val intensity = (alpha * 255).toInt()
+        return intArrayOf(intensity, intensity, intensity)
     }
 
     private fun blendColors(color1: IntArray, color2: IntArray, ratio: Float): IntArray {

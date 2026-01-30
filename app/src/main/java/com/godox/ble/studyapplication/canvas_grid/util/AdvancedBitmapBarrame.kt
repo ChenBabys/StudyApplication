@@ -13,7 +13,7 @@ import android.graphics.Typeface
  * Description: 高级定制版本的弹幕字母转到格子画布上的生成器
  */
 class AdvancedBitmapBarrame(private val context: Context) {
-    
+
     data class BarrameConfig(
         val gridSize: Int = 12,
         val textColor: Int = Color.WHITE,
@@ -21,40 +21,81 @@ class AdvancedBitmapBarrame(private val context: Context) {
         val textSizeRatio: Float = 0.7f,
         val typeface: Typeface = Typeface.MONOSPACE
     )
-    
-    fun textToFrames(text: String, config: BarrameConfig = BarrameConfig()): List<Array<Array<IntArray>>> {
+
+    fun textToFrames(text: String, config: BarrameConfig = BarrameConfig()): List<Array<IntArray>> {
         return text.map { char ->
             createCharFrame(char, config)
         }
     }
-    
-    private fun createCharFrame(char: Char, config: BarrameConfig): Array<Array<IntArray>> {
-        val bitmap = Bitmap.createBitmap(config.gridSize, config.gridSize, Bitmap.Config.ARGB_8888)
+
+    private fun createCharFrame(char: Char, config: BarrameConfig): Array<IntArray> {
+        val gridSize = config.gridSize
+        val totalPixels = gridSize * gridSize
+
+        val bitmap = Bitmap.createBitmap(gridSize, gridSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        
+
         // 绘制背景
         canvas.drawColor(config.backgroundColor)
-        
+
         // 绘制文字
         val paint = Paint().apply {
             color = config.textColor
-            textSize = config.gridSize * config.textSizeRatio
+            textSize = gridSize * config.textSizeRatio
             textAlign = Paint.Align.CENTER
             isAntiAlias = true
             typeface = config.typeface
         }
-        
-        val x = config.gridSize / 2f
-        val y = config.gridSize / 2f - (paint.descent() + paint.ascent()) / 2
-        
+
+        val x = gridSize / 2f
+        val y = gridSize / 2f - (paint.descent() + paint.ascent()) / 2
+
         canvas.drawText(char.toString(), x, y, paint)
-        
-        // 转换格式
-        return Array(config.gridSize) { x ->
-            Array(config.gridSize) { y ->
-                val color = bitmap.getPixel(x, y)
-                intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
-            }
+
+        // 转换为一维数组格式
+        return Array(totalPixels) { index ->
+            val xCoord = index / gridSize
+            val yCoord = index % gridSize
+            val color = bitmap.getPixel(xCoord, yCoord)
+            intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
         }
     }
+
+    /**
+     * 性能优化的版本
+     */
+    private fun createCharFrameOptimized(char: Char, config: BarrameConfig): Array<IntArray> {
+        val gridSize = config.gridSize
+        val totalPixels = gridSize * gridSize
+
+        val bitmap = Bitmap.createBitmap(gridSize, gridSize, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        // 绘制背景
+        canvas.drawColor(config.backgroundColor)
+
+        // 绘制文字
+        val paint = Paint().apply {
+            color = config.textColor
+            textSize = gridSize * config.textSizeRatio
+            textAlign = Paint.Align.CENTER
+            isAntiAlias = true
+            typeface = config.typeface
+        }
+
+        val x = gridSize / 2f
+        val y = gridSize / 2f - (paint.descent() + paint.ascent()) / 2
+        canvas.drawText(char.toString(), x, y, paint)
+
+        // 一次性获取所有像素
+        val pixels = IntArray(totalPixels)
+        bitmap.getPixels(pixels, 0, gridSize, 0, 0, gridSize, gridSize)
+        bitmap.recycle()
+
+        return Array(totalPixels) { index ->
+            val color = pixels[index]
+            intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
+        }
+    }
+
 }

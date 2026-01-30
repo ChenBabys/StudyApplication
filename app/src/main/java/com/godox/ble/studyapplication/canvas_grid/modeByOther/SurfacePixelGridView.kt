@@ -51,7 +51,7 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
     // 线程安全的更新队列
     private val updateQueue = ConcurrentLinkedQueue<PixelUpdate>()
 
-    private data class PixelUpdate(val row: Int, val col: Int, val color: Int)
+    private data class PixelUpdate(val index: Int, val color: Int)
 
     init {
         // 这以下两项设置让其默认加载时不闪屏
@@ -113,7 +113,7 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
             for (i in 0 until rows) {
                 for (j in 0 until cols) {
                     val index = i * cols + j
-                    drawPixel(canvas, i, j, pixelColors[index])
+                    drawPixel(canvas, index, pixelColors[index])
                 }
             }
 
@@ -128,7 +128,7 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
             var update: PixelUpdate?
             while (updateQueue.poll().also { update = it } != null) {
                 update?.let {
-                    drawPixel(canvas, it.row, it.col, it.color)
+                    drawPixel(canvas, it.index, it.color)
                 }
             }
 
@@ -148,7 +148,14 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
         }
     }
 
-    private fun drawPixel(canvas: Canvas, row: Int, col: Int, color: Int) {
+    private fun drawPixel(canvas: Canvas, index: Int, color: Int) {
+        val rows = getRow()
+        val cols = getCols()
+
+        // 从索引计算行列
+        val row = index / cols
+        val col = index % cols
+
         val left = col * cellSize
         val top = row * cellSize
         val right = left + cellSize
@@ -157,6 +164,7 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
         paint.color = color
         canvas.drawRect(left, top, right, bottom, paint)
     }
+
 
     private fun drawGridLines(canvas: Canvas) {
         // 绘制垂直线
@@ -213,7 +221,7 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
                 pixelChangeListener?.onPixelChanged(row, col, newColor)
 
                 // 添加到更新队列
-                updateQueue.offer(PixelUpdate(row, col, newColor))
+                updateQueue.offer(PixelUpdate(index, newColor))
             }
         }
     }
@@ -228,17 +236,16 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
         this.cols = cols
 
         // 重要，要更新这个数组长度
-        pixelColors = IntArray(rows * cols) { getGridBgColor()}
+        pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
-        val minRows = minOf(rows, oldColors.size)
-        for (i in 0 until minRows) {
-            val minCols = minOf(cols, oldColors[i].size)
-            for (j in 0 until minCols) {
-                val index = i * cols + j
-                if (index < pixelColors.size) {
-                    val colorArray = oldColors[i][j]
-                    pixelColors[index] = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
-                }
+        // 重新初始化像素数据
+        val minRows = minOf(rows * cols, oldColors.size)
+        for (index in 0 until minRows) {
+            if (index < pixelColors.size) {
+                val colorArray = oldColors[index]
+                pixelColors[index] = Color.rgb(
+                    colorArray[0], colorArray[1], colorArray[2]
+                )
             }
         }
 
@@ -263,31 +270,44 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
         drawingThread?.requestFullRedraw()
     }
 
-    override fun getPixelColors(): Array<Array<IntArray>> {
-        val colors = Array(rows) { i ->
-            Array(cols) { j ->
-                val index = i * cols + j
-                val color = if (index < pixelColors.size) pixelColors[index] else getGridBgColor()
-                intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
+    /**
+     * 获取所有像素颜色
+     */
+    override fun getPixelColors(): Array<IntArray> {
+        val colors = Array(rows * cols) { index ->
+            val color = if (index < pixelColors.size) {
+                pixelColors[index]
+            } else {
+                getGridBgColor()
             }
+            intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
         }
         return colors
     }
 
-    override fun setPixelColors(colors: Array<Array<IntArray>>) {
-        for (i in 0 until minOf(rows, colors.size)) {
-            for (j in 0 until minOf(cols, colors[i].size)) {
-                val index = i * cols + j
-                if (index < pixelColors.size) {
-                    val colorArray = colors[i][j]
-                    if (colorArray.size == 3) {
-                        pixelColors[index] = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
-                        updateQueue.offer(PixelUpdate(i, j, pixelColors[index]))
-                    }
-                }
+    /**
+     * 设置所有像素颜色
+     */
+    override fun setPixelColors(colors: Array<IntArray>) {
+        val totalCells = rows * cols
+        val copyCount = minOf(totalCells, colors.size, pixelColors.size)
+
+        for (index in 0 until copyCount) {
+            val rgb = colors[index]
+            if (rgb.size >= 3) {
+                pixelColors[index] = Color.rgb(rgb[0], rgb[1], rgb[2])
             }
         }
+
+        // 如果有剩余格子，用背景色填充
+        for (index in copyCount until minOf(totalCells, pixelColors.size)) {
+            pixelColors[index] = getGridBgColor()
+            updateQueue.offer(PixelUpdate(index, pixelColors[index]))
+        }
+
+        requestSelfInvalidate()
     }
+
 
     override fun clearPixelGrid() {
         savePixelState()
@@ -372,7 +392,7 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
      * 绘制自己
      * 使用 postInvalidateOnAnimation() 实现流畅重绘，解决拖拽过程中跟手问题
      */
-    override fun requestSelfInvalidate(){
+    override fun requestSelfInvalidate() {
         postInvalidateOnAnimation()
     }
 

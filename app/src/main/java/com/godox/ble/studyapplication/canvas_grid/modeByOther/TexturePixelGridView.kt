@@ -55,8 +55,8 @@ class TexturePixelGridView @JvmOverloads constructor(
 
     init {
         surfaceTextureListener = this
-        isClickable = true
-        isFocusable = true
+        // isClickable = true
+        // isFocusable = true
         isOpaque = false // 设置不透明为false
     }
 
@@ -208,15 +208,13 @@ class TexturePixelGridView @JvmOverloads constructor(
         pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
         // 重新初始化像素数据
-        val minRows = minOf(rows, oldColors.size)
-        for (i in 0 until minRows) {
-            val minCols = minOf(cols, oldColors[i].size)
-            for (j in 0 until minCols) {
-                val index = i * cols + j
-                if (index < pixelColors.size) {
-                    val colorArray = oldColors[i][j]
-                    pixelColors[index] = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
-                }
+        val minRows = minOf(rows * cols, oldColors.size)
+        for (index in 0 until minRows) {
+            if (index < pixelColors.size) {
+                val colorArray = oldColors[index]
+                pixelColors[index] = Color.rgb(
+                    colorArray[0], colorArray[1], colorArray[2]
+                )
             }
         }
 
@@ -239,18 +237,16 @@ class TexturePixelGridView @JvmOverloads constructor(
         //  重要，要更新数组的固定大小
         pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
-        val minRows = minOf(rows, oldColors.size)
-        for (i in 0 until minRows) {
-            val minCols = minOf(cols, oldColors[i].size)
-            for (j in 0 until minCols) {
-                val index = i * cols + j
-                if (index < pixelColors.size) {
-                    val colorArray = oldColors[i][j]
-                    val color = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
-                    // 过滤掉旧的背景色填充
-                    if (!color.isSameRgb(oldBgGridColor)) {
-                        pixelColors[index] = color
-                    }
+        val minRows = minOf(rows * cols, oldColors.size)
+        for (index in 0 until minRows) {
+            if (index < pixelColors.size) {
+                val colorArray = oldColors[index]
+                val color = Color.rgb(
+                    colorArray[0], colorArray[1], colorArray[2]
+                )
+                // 过滤掉旧的背景色填充
+                if (!color.isSameRgb(oldBgGridColor)) {
+                    pixelColors[index] = color
                 }
             }
         }
@@ -310,13 +306,14 @@ class TexturePixelGridView @JvmOverloads constructor(
     /**
      * 获取所有像素颜色
      */
-    override fun getPixelColors(): Array<Array<IntArray>> {
-        val colors = Array(rows) { i ->
-            Array(cols) { j ->
-                val index = i * cols + j
-                val color = pixelColors[index]
-                intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
+    override fun getPixelColors(): Array<IntArray> {
+        val colors = Array(rows * cols) { index ->
+            val color = if (index < pixelColors.size) {
+                pixelColors[index]
+            } else {
+                getGridBgColor()
             }
+            intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
         }
         return colors
     }
@@ -324,17 +321,23 @@ class TexturePixelGridView @JvmOverloads constructor(
     /**
      * 设置所有像素颜色
      */
-    override fun setPixelColors(colors: Array<Array<IntArray>>) {
-        for (i in 0 until minOf(rows, colors.size)) {
-            for (j in 0 until minOf(cols, colors[i].size)) {
-                val index = i * cols + j
-                val colorArray = colors[i][j]
-                if (colorArray.size == 3) {
-                    pixelColors[index] = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
-                }
+    override fun setPixelColors(colors: Array<IntArray>) {
+        val totalCells = rows * cols
+        val copyCount = minOf(totalCells, colors.size, pixelColors.size)
+
+        for (index in 0 until copyCount) {
+            val rgb = colors[index]
+            if (rgb.size >= 3) {
+                pixelColors[index] = Color.rgb(rgb[0], rgb[1], rgb[2])
             }
         }
-        invalidate() // 要更新
+
+        // 如果有剩余格子，用背景色填充
+        for (index in copyCount until minOf(totalCells, pixelColors.size)) {
+            pixelColors[index] = getGridBgColor()
+        }
+
+        requestSelfInvalidate()
     }
 
     /**
@@ -424,7 +427,7 @@ class TexturePixelGridView @JvmOverloads constructor(
      * 绘制自己
      * 使用 postInvalidateOnAnimation() 实现流畅重绘，解决拖拽过程中跟手问题
      */
-    override fun requestSelfInvalidate(){
+    override fun requestSelfInvalidate() {
         postInvalidateOnAnimation()
     }
 

@@ -15,8 +15,8 @@ class StackHistoryManager(private val pixelCanvasView: PixelGridCanvasView) : St
     private val TAG = "StackHistoryManager"
 
     // 撤销和重做栈
-    private val undoStack = Stack<Array<Array<IntArray>>>()
-    private val redoStack = Stack<Array<Array<IntArray>>>()
+    private val undoStack = Stack<Array<IntArray>>()
+    private val redoStack = Stack<Array<IntArray>>()
     private var isUndoRedoOperation = false
     private var mActionListener: ActionListener? = null
 

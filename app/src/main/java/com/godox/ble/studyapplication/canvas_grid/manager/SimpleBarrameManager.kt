@@ -18,7 +18,7 @@ import com.godox.ble.studyapplication.canvas_grid.util.SVGCharGenerator
 class SimpleBarrameManager(private val context: Context) {
     private val generator = FullScreenCharGenerator(context)
     private var currentFrames: List<Array<Array<IntArray>>> = emptyList()
-    private var gridSize = 12
+    private var gridSize = 14
 
     /**
      * 设置格子的个数

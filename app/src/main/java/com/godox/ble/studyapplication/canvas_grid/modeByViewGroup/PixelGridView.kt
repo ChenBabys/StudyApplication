@@ -29,7 +29,7 @@ abstract class PixelGridView @JvmOverloads constructor(
     private var cols = 12
     private val pixelViews = mutableListOf<PixelView>()
     private var pixelChangeListener: OnPixelChangeListener? = null
-    private var cellSize =0
+    private var cellSize = 0
 
     init {
         setupGrid()
@@ -189,28 +189,20 @@ abstract class PixelGridView @JvmOverloads constructor(
         this.pixelChangeListener = listener
     }
 
-    override fun getPixelColors(): Array<Array<IntArray>> {
-        val colors = Array(rows) { Array(cols) { IntArray(3) } }
-        for (i in 0 until rows) {
-            for (j in 0 until cols) {
-                val index = i * cols + j
-                if (index < pixelViews.size) {
-                    colors[i][j] = pixelViews[index].getColorArray()
-                }
+    override fun getPixelColors(): Array<IntArray> {
+        val colors = Array(rows * cols) { IntArray(3) }
+        for (index in 0 until colors.size) {
+            if (index < pixelViews.size) {
+                colors[index] = pixelViews[index].getColorArray()
             }
         }
         return colors
     }
 
-    override fun setPixelColors(colors: Array<Array<IntArray>>) {
-        for (i in 0 until rows) {
-            for (j in 0 until cols) {
-                if (i < colors.size && j < colors[i].size) {
-                    val index = i * cols + j
-                    if (index < pixelViews.size) {
-                        pixelViews[index].setColorFromArray(colors[i][j])
-                    }
-                }
+    override fun setPixelColors(colors: Array<IntArray>) {
+        for (index in 0 until rows * cols) {
+            if (index < pixelViews.size) {
+                pixelViews[index].setColorFromArray(colors[index])
             }
         }
     }
@@ -276,7 +268,7 @@ abstract class PixelGridView @JvmOverloads constructor(
      * 绘制自己
      * 使用 postInvalidateOnAnimation() 实现流畅重绘，解决拖拽过程中跟手问题
      */
-    override fun requestSelfInvalidate(){
+    override fun requestSelfInvalidate() {
         postInvalidateOnAnimation()
     }
 

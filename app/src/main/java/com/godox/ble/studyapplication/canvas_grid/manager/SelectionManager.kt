@@ -75,13 +75,13 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     private var originalTransformBounds: Rect? = null
 
     // 用于保存原始画布状态的备份
-    private var originalPixels: Array<Array<IntArray>>? = null
+    private var originalPixels: Array<IntArray>? = null
 
     // 用于区分选中的像素
-    private var selectedPixels: Array<Array<IntArray>>? = null
+    private var selectedPixels: Array<IntArray>? = null
 
     // 始终保存用户最初框选的原始像素，变换时用得到
-    private var originalSelectedPixels: Array<Array<IntArray>>? = null
+    private var originalSelectedPixels: Array<IntArray>? = null
 
     // 上一帧，用了setPixelColors方法了，是一个整体填充的刷新，也就用不到保留上一帧来清除了，这个性能消耗不小
     // private var previousDragBounds: Rect? = null
@@ -282,11 +282,9 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     /**
      * 立即应用效果
      */
-    private fun applyImmediate(
-        newStartRow: Int, newStartCol: Int,
-        selected: Array<Array<IntArray>>,
-    ) {
-        // clearPreviousDragPosition(true)
+    private fun applyImmediate(newStartRow: Int, newStartCol: Int, selected: Array<IntArray>) {
+        val rows = pixelCanvasView.getRow()
+        val cols = pixelCanvasView.getCols()
 
         // 在复制模式下，先恢复到原始画布状态，
         // setPixelColors调用了，都不用再处理clearPreviousDragPosition了
@@ -294,42 +292,55 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
             pixelCanvasView.setPixelColors(backup)
         }
 
-        //  在新位置绘制像素（不透明，立即显示）
-        for (r in selected.indices) {
-            for (c in selected[r].indices) {
-                val startRow = newStartRow + r
-                val startCol = newStartCol + c
+        // 计算选区尺寸
+        val startRow = min(this.startRow, this.endRow)
+        val endRow = max(this.startRow, this.endRow)
+        val startCol = min(this.startCol, this.endCol)
+        val endCol = max(this.startCol, this.endCol)
+
+        val selectedRows = endRow - startRow + 1
+        val selectedCols = endCol - startCol + 1
+
+        // 在新位置绘制像素
+        for (r in 0 until selectedRows) {
+            for (c in 0 until selectedCols) {
+                val startRowIndex = newStartRow + r
+                val startColIndex = newStartCol + c
+                val selectedIndex = r * selectedCols + c
 
                 // 使用循环边界计算目标位置
-                val (targetRow, targetCol) = getLoopAdjustedPosition(startRow, startCol)
+                val (targetRow, targetCol) = getLoopAdjustedPosition(startRowIndex, startColIndex)
 
-                if (targetRow in 0 until pixelCanvasView.getRow() && targetCol in 0 until pixelCanvasView.getCols()) {
-                    val selectedColor = selected[r][c]
-                    if (selectedColor.size >= 3) {
-                        val currentTargetColor = pixelCanvasView.getPixelColor(targetRow, targetCol)
-                        // 获取目标位置当前的颜色
-                        val currentColorArray = intArrayOf(
-                            Color.red(currentTargetColor),
-                            Color.green(currentTargetColor),
-                            Color.blue(currentTargetColor),
-                        )
-                        val currentColor = if (currentColorArray.size >= 3) {
-                            Color.rgb(
-                                currentColorArray[0],
-                                currentColorArray[1],
-                                currentColorArray[2]
+                if (targetRow in 0 until rows && targetCol in 0 until cols) {
+                    val targetIndex = targetRow * cols + targetCol
+                    if (selectedIndex < selected.size) {
+                        val selectedColor = selected[selectedIndex]
+                        if (selectedColor.size >= 3) {
+                            val currentTargetColor = pixelCanvasView.getPixelColor(targetRow, targetCol)
+                            val currentColorArray = intArrayOf(
+                                Color.red(currentTargetColor),
+                                Color.green(currentTargetColor),
+                                Color.blue(currentTargetColor)
                             )
-                        } else {
-                            getGridBgColor()
-                        }
 
-                        // 混合颜色：如果选中像素不是背景色，则使用选中像素；否则保持原像素
-                        val finalColor = blendPixelColors(selectedColor, currentColor)
-                        pixelCanvasView.setPixelColor(targetRow, targetCol, finalColor)
+                            val currentColor = if (currentColorArray.size >= 3) {
+                                Color.rgb(
+                                    currentColorArray[0],
+                                    currentColorArray[1],
+                                    currentColorArray[2]
+                                )
+                            } else {
+                                getGridBgColor()
+                            }
+
+                            val finalColor = blendPixelColors(selectedColor, currentColor)
+                            pixelCanvasView.setPixelColor(targetRow, targetCol, finalColor)
+                        }
                     }
                 }
             }
         }
+
     }
 
     /**
@@ -371,15 +382,26 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     /**
      * 应用变换效果
      */
-    private fun applyTransformImmediate(newStartRow: Int, newStartCol: Int, selected: Array<Array<IntArray>>) {
+    private fun applyTransformImmediate(newStartRow: Int, newStartCol: Int, selected: Array<IntArray>) {
         val handle = transformHandle ?: return
         val originalBounds = originalTransformBounds ?: return
+        val rows = pixelCanvasView.getRow()
+        val cols = pixelCanvasView.getCols()
+
+        // 计算选区尺寸
+        val startRow = min(this.startRow, this.endRow)
+        val endRow = max(this.startRow, this.endRow)
+        val startCol = min(this.startCol, this.endCol)
+        val endCol = max(this.startCol, this.endCol)
+
+        val selectedRows = endRow - startRow + 1
+        val selectedCols = endCol - startCol + 1
 
         // 计算新的边界
         val newBounds = calculateScaleBounds(originalBounds, handle, newStartRow + dragOffsetY, newStartCol + dragOffsetX)
 
         // 应用缩放变换
-        applyScaleTransform(newBounds)
+        applyScaleTransform(newBounds, selected, selectedRows, selectedCols)
     }
 
     /**
@@ -661,9 +683,8 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      * 原始方法
      * 始终使用originalSelectedPixels来处理，而非selectedPixels
      */
-    private fun applyScaleTransform(newBounds: Rect) {
-        //val selected = selectedPixels ?: return
-        val selected = originalSelectedPixels ?: return
+    private fun applyScaleTransform(newBounds: Rect, selected: Array<IntArray>, originalRows: Int, originalCols: Int) {
+        val originalSelected = originalSelectedPixels ?: return
         val originalBounds = originalTransformBounds ?: return
 
         val originalWidth = originalBounds.width() + 1
@@ -671,45 +692,36 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         val newWidth = newBounds.width() + 1
         val newHeight = newBounds.height() + 1
 
-        val safeWidth = newWidth.coerceAtLeast(1) // 等同于 maxOf(1, newHeight)
-        val safeHeight = newHeight.coerceAtLeast(1) // 等同于 maxOf(1, newWidth)
+        val safeWidth = newWidth.coerceAtLeast(1)
+        val safeHeight = newHeight.coerceAtLeast(1)
 
         val backgroundColor = getGridBgColor()
+        val bgRed = Color.red(backgroundColor)
+        val bgGreen = Color.green(backgroundColor)
+        val bgBlue = Color.blue(backgroundColor)
 
-        val transformed = Array(safeHeight) {
-            Array(safeWidth) {
-                intArrayOf(
-                    Color.red(backgroundColor),
-                    Color.green(backgroundColor),
-                    Color.blue(backgroundColor)
-                )
-            }
-        }
+        val transformed = Array(safeHeight * safeWidth) { intArrayOf(bgRed, bgGreen, bgBlue) }
 
         for (newRow in 0 until safeHeight) {
             for (newCol in 0 until safeWidth) {
+                val newIndex = newRow * safeWidth + newCol
+
                 val originalRow = (newRow * originalHeight / safeHeight.toFloat())
                     .toInt()
                     .coerceIn(0, originalHeight - 1)
-                    .coerceIn(0, selected.size - 1)
 
                 val originalCol = (newCol * originalWidth / safeWidth.toFloat())
                     .toInt()
                     .coerceIn(0, originalWidth - 1)
-                    .coerceIn(0, selected[originalRow].size - 1)
 
-                transformed[newRow][newCol] = selected[originalRow][originalCol].copyOf()
-
-                // 映射到原始图像上的浮点坐标
-                //val srcRowFloat = (newRow + 0.5f) * originalHeight / safeHeight.toFloat() - 0.5f
-                //val srcColFloat = (newCol + 0.5f) * originalWidth / safeWidth.toFloat() - 0.5f
-                // 使用双线性插值采样
-                //transformed[newRow][newCol] = bilinearSample(selected, srcRowFloat, srcColFloat, backgroundColor)
-
+                val originalIndex = originalRow * originalCols + originalCol
+                if (originalIndex < originalSelected.size) {
+                    transformed[newIndex] = originalSelected[originalIndex].copyOf()
+                }
             }
         }
 
-        applyTransformToCanvas(newBounds, transformed)
+        applyTransformToCanvas(newBounds, transformed, safeRows = safeHeight, safeCols = safeWidth)
         updateSelectionBounds(newBounds)
         selectedPixels = transformed
     }
@@ -762,25 +774,29 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
     /**
      * 应用变换到画布 - 复用现有的像素绘制逻辑
      */
-    private fun applyTransformToCanvas(newBounds: Rect, transformed: Array<Array<IntArray>>) {
+    private fun applyTransformToCanvas(newBounds: Rect, transformed: Array<IntArray>, safeRows: Int, safeCols: Int) {
+        val rows = pixelCanvasView.getRow()
+        val cols = pixelCanvasView.getCols()
+
         // 先恢复原始画布
         originalPixels?.let { backup ->
             pixelCanvasView.setPixelColors(backup)
         }
 
-        // 复用像素绘制逻辑
-        for (row in transformed.indices) {
-            for (col in transformed[row].indices) {
+        // 绘制变换后的像素
+        for (row in 0 until safeRows) {
+            for (col in 0 until safeCols) {
                 val canvasRow = newBounds.top + row
                 val canvasCol = newBounds.left + col
+                val transformedIndex = row * safeCols + col
 
-                if (canvasRow in 0 until pixelCanvasView.getRow() &&
-                    canvasCol in 0 until pixelCanvasView.getCols()
+                if (canvasRow in 0 until rows &&
+                    canvasCol in 0 until cols &&
+                    transformedIndex < transformed.size
                 ) {
 
-                    val colorArray = transformed[row][col]
+                    val colorArray = transformed[transformedIndex]
                     if (colorArray.size >= 3) {
-                        // val alpha = if (colorArray.size >= 4) colorArray[3] else 255
                         val color = Color.rgb(colorArray[0], colorArray[1], colorArray[2])
                         pixelCanvasView.setPixelColor(canvasRow, canvasCol, color)
                     }
@@ -990,11 +1006,12 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         endCol = right
 
         // 获取选择的像素
-        selectedPixels = this.getSelectedPixels(pixelCanvasView.getPixelColors())
+        val currentPixels = pixelCanvasView.getPixelColors()
+        selectedPixels = this.getSelectedPixels(currentPixels)
 
         // 只在这里获取一次原始选区数据
         if (dragMode == DragMode.TRANSFORM) {
-            originalSelectedPixels = getSelectedPixels(pixelCanvasView.getPixelColors())
+            originalSelectedPixels = getSelectedPixels(currentPixels)
         }
 
         Log.d(TAG, "Ended selection, final bounds: ${getSelectionBounds()}")
@@ -1035,23 +1052,39 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      * 获取选中的像素数组
      * @param pixelColors 整个画布的像素数据
      */
-    fun getSelectedPixels(pixelColors: Array<Array<IntArray>>): Array<Array<IntArray>>? {
+    fun getSelectedPixels(pixelColors: Array<IntArray>): Array<IntArray>? {
         if (!hasSelection()) return null
 
-        val rows = endRow - startRow + 1
-        val cols = endCol - startCol + 1
-        val selected = Array(rows) { Array(cols) { IntArray(4) } }
+        val rows = pixelCanvasView.getRow()
+        val cols = pixelCanvasView.getCols()
+        val startRow = min(this.startRow, this.endRow)
+        val endRow = max(this.startRow, this.endRow)
+        val startCol = min(this.startCol, this.endCol)
+        val endCol = max(this.startCol, this.endCol)
 
-        for (r in 0 until rows) {
-            for (c in 0 until cols) {
-                val sourceRow = startRow + r
-                val sourceCol = startCol + c
-                if (sourceRow in pixelColors.indices && sourceCol in pixelColors[0].indices) {
-                    selected[r][c] = pixelColors[sourceRow][sourceCol].copyOf()
-                }
+        val selectedRows = endRow - startRow + 1
+        val selectedCols = endCol - startCol + 1
+        val totalSelected = selectedRows * selectedCols
+
+        return Array(totalSelected) { index ->
+            val r = index / selectedCols  // 在选区内的行
+            val c = index % selectedCols  // 在选区内的列
+
+            val sourceRow = startRow + r
+            val sourceCol = startCol + c
+            val sourceIndex = sourceRow * cols + sourceCol
+
+            if (sourceIndex < pixelColors.size) {
+                pixelColors[sourceIndex].copyOf()
+            } else {
+                val backgroundColor = getGridBgColor()
+                intArrayOf(
+                    Color.red(backgroundColor),
+                    Color.green(backgroundColor),
+                    Color.blue(backgroundColor)
+                )
             }
         }
-        return selected
     }
 
     /**
@@ -1060,48 +1093,51 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      * 这个方法就得在[hasSelection]中调用了，否则无效的，没法判断
      */
     fun getUnSelectedPixels(
-        pixelColors: Array<Array<IntArray>>,
-    ): Array<Array<IntArray>>? {
+        pixelColors: Array<IntArray>,
+    ): Array<IntArray>? {
         if (!hasSelection()) {
-            return pixelColors
+            return Array(pixelColors.size) { pixelColors[it].copyOf() }
         }
-        val backgroundColor = getGridBgColor()
-        val unSelectedPixels = pixelColors.deepCopy()
-        val bounds = getSelectionBounds()
-        for (row in bounds.top..bounds.bottom) {
-            for (col in bounds.left..bounds.right) {
 
-                if (row in unSelectedPixels.indices
-                    && col in unSelectedPixels[row].indices
-                ) {
-                    unSelectedPixels[row][col] = intArrayOf(
-                        Color.red(backgroundColor),
-                        Color.green(backgroundColor),
-                        Color.blue(backgroundColor),
-                    )
+        val rows = pixelCanvasView.getRow()
+        val cols = pixelCanvasView.getCols()
+        val backgroundColor = getGridBgColor()
+        val bgRed = Color.red(backgroundColor)
+        val bgGreen = Color.green(backgroundColor)
+        val bgBlue = Color.blue(backgroundColor)
+
+        val result = Array(pixelColors.size) { pixelColors[it].copyOf() }
+
+        val startRow = min(this.startRow, this.endRow)
+        val endRow = max(this.startRow, this.endRow)
+        val startCol = min(this.startCol, this.endCol)
+        val endCol = max(this.startCol, this.endCol)
+
+        for (row in startRow..endRow) {
+            for (col in startCol..endCol) {
+                val index = row * cols + col
+                if (index < result.size) {
+                    result[index] = intArrayOf(bgRed, bgGreen, bgBlue)
                 }
             }
         }
-        return unSelectedPixels
+
+        return result
     }
 
     /**
      * 获取空白画布（所有像素都是背景色）
      */
-    fun getBlankCanvas(): Array<Array<IntArray>> {
+    fun getBlankCanvas(): Array<IntArray> {
         val totalRows = pixelCanvasView.getRow()
         val totalCols = pixelCanvasView.getCols()
+        val totalPixels = totalRows * totalCols
         val backgroundColor = getGridBgColor()
+        val bgRed = Color.red(backgroundColor)
+        val bgGreen = Color.green(backgroundColor)
+        val bgBlue = Color.blue(backgroundColor)
 
-        return Array(totalRows) {
-            Array(totalCols) {
-                intArrayOf(
-                    Color.red(backgroundColor),
-                    Color.green(backgroundColor),
-                    Color.blue(backgroundColor)
-                )
-            }
-        }
+        return Array(totalPixels) { intArrayOf(bgRed, bgGreen, bgBlue) }
     }
 
     fun hasSelection(): Boolean {

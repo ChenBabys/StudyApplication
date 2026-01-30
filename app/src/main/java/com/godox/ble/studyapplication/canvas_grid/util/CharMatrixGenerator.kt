@@ -8,6 +8,7 @@ import android.graphics.Color
  * Date: 2025/11/12
  * Description: 具备12*12、10*10 的字母和数字点阵
  */
+@Deprecated("后续改为14*14再说")
 class CharMatrixGenerator {
     /**
      * 预设点阵的类型

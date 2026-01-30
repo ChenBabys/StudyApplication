@@ -3,10 +3,10 @@ package com.godox.ble.studyapplication.canvas_grid.util
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.media.ExifInterface
 import android.os.Build
 import android.view.Surface
 import android.view.WindowManager
-import androidx.exifinterface.media.ExifInterface
 import com.godox.ble.studyapplication.util.BitmapUtils
 import java.io.File
 /**
@@ -25,20 +25,23 @@ object BitmapToArrayConverter {
         frameWidth: Int,
         frameHeight: Int,
         rotation: Int = 0
-    ): Array<Array<IntArray>> {
+    ): Array<IntArray> {
 
         // 先裁剪为正方形，避免非方形旋转问题
         val size = Math.min(frameWidth, frameHeight)
-
+        val totalPixels = size * size
         val scaledBitmap = Bitmap.createScaledBitmap(bitmap, size, size, true)
-        val colorArray = Array(size) { Array(size) { IntArray(3) } }
+
+        // 创建一维数组，每个元素是IntArray(3)
+        val colorArray = Array(totalPixels) { IntArray(3) }
 
         when (rotation) {
             0 -> { // 不旋转
                 for (x in 0 until size) {
                     for (y in 0 until size) {
+                        val index = x * size + y
                         val color = scaledBitmap.getPixel(x, y)
-                        colorArray[x][y] = intArrayOf(
+                        colorArray[index] = intArrayOf(
                             Color.red(color),
                             Color.green(color),
                             Color.blue(color)
@@ -50,8 +53,13 @@ object BitmapToArrayConverter {
             1 -> { // 顺时针90°
                 for (x in 0 until size) {
                     for (y in 0 until size) {
-                        val color = scaledBitmap.getPixel(y, (size - 1) - x)
-                        colorArray[x][y] = intArrayOf(
+                        // 原始位置：x,y
+                        // 旋转后：新x = y, 新y = (size-1)-x
+                        val srcX = y
+                        val srcY = (size - 1) - x
+                        val index = x * size + y
+                        val color = scaledBitmap.getPixel(srcX, srcY)
+                        colorArray[index] = intArrayOf(
                             Color.red(color),
                             Color.green(color),
                             Color.blue(color)
@@ -63,8 +71,11 @@ object BitmapToArrayConverter {
             2 -> { // 180°
                 for (x in 0 until size) {
                     for (y in 0 until size) {
-                        val color = scaledBitmap.getPixel((size - 1) - x, (size - 1) - y)
-                        colorArray[x][y] = intArrayOf(
+                        val srcX = (size - 1) - x
+                        val srcY = (size - 1) - y
+                        val index = x * size + y
+                        val color = scaledBitmap.getPixel(srcX, srcY)
+                        colorArray[index] = intArrayOf(
                             Color.red(color),
                             Color.green(color),
                             Color.blue(color)
@@ -76,8 +87,11 @@ object BitmapToArrayConverter {
             3 -> { // 顺时针270° (逆时针90°)
                 for (x in 0 until size) {
                     for (y in 0 until size) {
-                        val color = scaledBitmap.getPixel((size - 1) - y, x)
-                        colorArray[x][y] = intArrayOf(
+                        val srcX = (size - 1) - y
+                        val srcY = x
+                        val index = x * size + y
+                        val color = scaledBitmap.getPixel(srcX, srcY)
+                        colorArray[index] = intArrayOf(
                             Color.red(color),
                             Color.green(color),
                             Color.blue(color)
@@ -92,6 +106,84 @@ object BitmapToArrayConverter {
         scaledBitmap.recycle()
         return colorArray
     }
+
+    /**
+     * 性能优化版本
+     */
+    fun convertBitmapToColorArrayOptimized(
+        bitmap: Bitmap,
+        frameWidth: Int,
+        frameHeight: Int,
+        rotation: Int = 0
+    ): Array<IntArray> {
+
+        // 先裁剪为正方形，避免非方形旋转问题
+        val size = Math.min(frameWidth, frameHeight)
+        val totalPixels = size * size
+
+        val scaledBitmap = Bitmap.createScaledBitmap(bitmap, size, size, true)
+
+        // 一次性获取所有像素（更高效）
+        val pixels = IntArray(totalPixels)
+        scaledBitmap.getPixels(pixels, 0, size, 0, 0, size, size)
+
+        // 创建一维数组
+        val colorArray = Array(totalPixels) { IntArray(3) }
+
+        // 根据旋转类型处理
+        when (rotation) {
+            0 -> { // 不旋转
+                for (i in 0 until totalPixels) {
+                    val color = pixels[i]
+                    colorArray[i][0] = Color.red(color)
+                    colorArray[i][1] = Color.green(color)
+                    colorArray[i][2] = Color.blue(color)
+                }
+            }
+
+            1 -> { // 顺时针90°
+                for (x in 0 until size) {
+                    for (y in 0 until size) {
+                        val srcIndex = y * size + (size - 1 - x)  // 旋转后的源索引
+                        val dstIndex = x * size + y               // 目标索引
+                        val color = pixels[srcIndex]
+                        colorArray[dstIndex][0] = Color.red(color)
+                        colorArray[dstIndex][1] = Color.green(color)
+                        colorArray[dstIndex][2] = Color.blue(color)
+                    }
+                }
+            }
+
+            2 -> { // 180°
+                for (i in 0 until totalPixels) {
+                    val srcIndex = totalPixels - 1 - i  // 反转索引
+                    val color = pixels[srcIndex]
+                    colorArray[i][0] = Color.red(color)
+                    colorArray[i][1] = Color.green(color)
+                    colorArray[i][2] = Color.blue(color)
+                }
+            }
+
+            3 -> { // 顺时针270° (逆时针90°)
+                for (x in 0 until size) {
+                    for (y in 0 until size) {
+                        val srcIndex = (size - 1 - y) * size + x  // 旋转后的源索引
+                        val dstIndex = x * size + y               // 目标索引
+                        val color = pixels[srcIndex]
+                        colorArray[dstIndex][0] = Color.red(color)
+                        colorArray[dstIndex][1] = Color.green(color)
+                        colorArray[dstIndex][2] = Color.blue(color)
+                    }
+                }
+            }
+
+            else -> throw IllegalArgumentException("Rotation must be 0, 1, 2, or 3")
+        }
+
+        scaledBitmap.recycle()
+        return colorArray
+    }
+
 
     /**
      * 自动检测并校正方向（适用于相机照片）
@@ -245,7 +337,7 @@ object BitmapToArrayConverter {
         photoFile: File,
         frameWidth: Int,
         frameHeight: Int,
-    ): Array<Array<IntArray>> {
+    ): Array<IntArray> {
         // 获取设备当前方向,验证过了，可行
         val display = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
         val rotation = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

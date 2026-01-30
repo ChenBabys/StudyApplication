@@ -14,20 +14,18 @@ class BrightnessOrdinaryManager {
      * @param brightness 亮度值：0.0(全黑) ~ 1.0(原始) ~ 2.0(最亮)
      */
     fun adjustBrightness(
-        colors: Array<Array<IntArray>>,
+        colors: Array<IntArray>,
         brightness: Float
-    ): Array<Array<IntArray>> {
-        return Array(colors.size) { x ->
-            Array(colors[x].size) { y ->
-                val original = colors[x][y]
-                val adjusted = IntArray(3)
+    ): Array<IntArray> {
+        return Array(colors.size) { index ->
+            val original = colors[index]
+            val adjusted = IntArray(3)
 
-                for (i in 0 until 3) {
-                    adjusted[i] = (original[i] * brightness).toInt().coerceIn(0, 255)
-                }
-
-                adjusted
+            for (i in 0 until 3) {
+                adjusted[i] = (original[i] * brightness).toInt().coerceIn(0, 255)
             }
+
+            adjusted
         }
     }
 
@@ -35,17 +33,15 @@ class BrightnessOrdinaryManager {
      * 使用HSL调整亮度（更自然的效果）
      */
     fun adjustBrightnessHSL(
-        colors: Array<Array<IntArray>>,
+        colors: Array<IntArray>,
         brightness: Float // 0.0 ~ 1.0
-    ): Array<Array<IntArray>> {
-        return Array(colors.size) { x ->
-            Array(colors[x].size) { y ->
-                val rgb = colors[x][y]
-                // 转换为HSL，调整亮度，再转回RGB
-                val hsl = rgbToHsl(rgb[0], rgb[1], rgb[2])
-                val adjustedHsl = floatArrayOf(hsl[0], hsl[1], hsl[2] * brightness)
-                hslToRgb(adjustedHsl)
-            }
+    ): Array<IntArray> {
+        return Array(colors.size) { index ->
+            val rgb = colors[index]
+            // 转换为HSL，调整亮度，再转回RGB
+            val hsl = rgbToHsl(rgb[0], rgb[1], rgb[2])
+            val adjustedHsl = floatArrayOf(hsl[0], hsl[1], hsl[2] * brightness)
+            hslToRgb(adjustedHsl)
         }
     }
 

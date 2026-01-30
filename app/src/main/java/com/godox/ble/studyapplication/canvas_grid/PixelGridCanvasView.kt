@@ -231,11 +231,11 @@ class PixelGridCanvasView @JvmOverloads constructor(
         return pixelGridView.getCols()
     }
 
-    override fun getPixelColors(): Array<Array<IntArray>> {
+    override fun getPixelColors(): Array<IntArray> {
         return pixelGridView.getPixelColors()
     }
 
-    override fun setPixelColors(colors: Array<Array<IntArray>>) {
+    override fun setPixelColors(colors: Array<IntArray>) {
         pixelGridView.setPixelColors(colors)
     }
 

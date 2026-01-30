@@ -34,12 +34,15 @@ class TransformManager(private val pixelCanvasView: PixelGridCanvasView) {
     fun transformCanvas(transformType: TransformDetailType) {
         pixelCanvasView.savePixelState()
 
+        val rows = pixelCanvasView.getRow()
+        val cols = pixelCanvasView.getCols()
+
         val currentColors = pixelCanvasView.getPixelColors()
         val transformedColors = when (transformType) {
-            TransformDetailType.ROTATE_CLOCKWISE -> currentColors.rotateClockwise()
-            TransformDetailType.ROTATE_COUNTERCLOCKWISE -> currentColors.rotateCounterClockwise()
-            TransformDetailType.FLIP_HORIZONTAL -> currentColors.flipHorizontal()
-            TransformDetailType.FLIP_VERTICAL -> currentColors.flipVertical()
+            TransformDetailType.ROTATE_CLOCKWISE -> currentColors.rotateClockwise(rows, cols)
+            TransformDetailType.ROTATE_COUNTERCLOCKWISE -> currentColors.rotateCounterClockwise(rows, cols)
+            TransformDetailType.FLIP_HORIZONTAL -> currentColors.flipHorizontal(rows, cols)
+            TransformDetailType.FLIP_VERTICAL -> currentColors.flipVertical(rows, cols)
         }
 
         pixelCanvasView.setPixelColors(transformedColors)

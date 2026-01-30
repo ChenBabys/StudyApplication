@@ -17,7 +17,7 @@ class BrightnessNormalManager(private val gridViewImpl: CommonViewImpl) {
 
     // 亮度相关属性
     private var currentBrightness = 1.0f
-    private var originalColors: Array<Array<IntArray>>? = null
+    private var originalColors: Array<IntArray>? = null
     private var isBrightnessActive = false
 
     // 动画相关
@@ -27,7 +27,7 @@ class BrightnessNormalManager(private val gridViewImpl: CommonViewImpl) {
     /**
      * 设置静态亮度
      */
-    fun setBrightness(colors: Array<Array<IntArray>>, brightness: Float) {
+    fun setBrightness(colors: Array<IntArray>, brightness: Float) {
         originalColors = colors
         currentBrightness = brightness.coerceIn(0f, 2f)
 
@@ -51,7 +51,7 @@ class BrightnessNormalManager(private val gridViewImpl: CommonViewImpl) {
      * 亮度渐变动画
      */
     fun animateBrightness(
-        colors: Array<Array<IntArray>>,
+        colors: Array<IntArray>,
         targetBrightness: Float,
         duration: Long = 1000L
     ) {
@@ -94,7 +94,7 @@ class BrightnessNormalManager(private val gridViewImpl: CommonViewImpl) {
      * 亮度呼吸效果
      */
     fun startBreathingBrightness(
-        colors: Array<Array<IntArray>>,
+        colors: Array<IntArray>,
         minBrightness: Float = 0.3f,
         maxBrightness: Float = 1.5f,
         speed: Float = 0.03f
@@ -111,7 +111,7 @@ class BrightnessNormalManager(private val gridViewImpl: CommonViewImpl) {
 
                 // 使用正弦函数创建呼吸效果
                 val brightness = minBrightness + (maxBrightness - minBrightness) *
-                                ((sin(phase) + 1) / 2)
+                        ((sin(phase) + 1) / 2)
 
                 currentBrightness = brightness
                 val adjustedColors = adjustBrightness(colors, brightness)
@@ -145,13 +145,11 @@ class BrightnessNormalManager(private val gridViewImpl: CommonViewImpl) {
      */
     fun isBrightnessApplied(): Boolean = isBrightnessActive || isAnimating
 
-    private fun adjustBrightness(colors: Array<Array<IntArray>>, brightness: Float): Array<Array<IntArray>> {
-        return Array(colors.size) { x ->
-            Array(colors[x].size) { y ->
-                val original = colors[x][y]
-                IntArray(3) { i ->
-                    (original[i] * brightness).toInt().coerceIn(0, 255)
-                }
+    private fun adjustBrightness(colors: Array<IntArray>, brightness: Float): Array<IntArray> {
+        return Array(colors.size) { index ->
+            val original = colors[index]
+            IntArray(3) { i ->
+                (original[i] * brightness).toInt().coerceIn(0, 255)
             }
         }
     }

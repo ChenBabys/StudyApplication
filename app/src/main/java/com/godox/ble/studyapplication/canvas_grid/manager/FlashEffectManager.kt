@@ -13,7 +13,7 @@ import kotlin.random.Random
  * Description: 闪烁效果管理器
  */
 class FlashEffectManager(private val gridViewImpl: CommonViewImpl) {
-    private var originalColors: Array<Array<IntArray>>? = null
+    private var originalColors: Array<IntArray>? = null
     private val handler = Handler(Looper.getMainLooper())
 
     var flashMode = FlashMode.NORMAL
@@ -30,7 +30,7 @@ class FlashEffectManager(private val gridViewImpl: CommonViewImpl) {
      * 开始闪烁
      */
     fun startFlash(
-        colors: Array<Array<IntArray>>,
+        colors: Array<IntArray>,
         mode: FlashMode = FlashMode.NORMAL,
         interval: Long = 300L
     ) {
@@ -130,48 +130,81 @@ class FlashEffectManager(private val gridViewImpl: CommonViewImpl) {
         handler.post(flashTask)
     }
 
-    private fun createSolidColorArray(color: IntArray): Array<Array<IntArray>> {
-        return Array(gridViewImpl.getRow()) {
-            Array(gridViewImpl.getCols()) {
-                color.copyOf()
+    private fun createSolidColorArray(color: IntArray): Array<IntArray> {
+        val rows = gridViewImpl.getRow()
+        val cols = gridViewImpl.getCols()
+        val total = rows * cols
+
+        // 创建颜色的副本，确保每个格子独立
+        val colorCopy = color.copyOf()
+
+        return Array(total) {
+            colorCopy.copyOf()  // 每个格子都需要独立副本
+        }
+    }
+
+    private fun createCheckerboardArray(): Array<IntArray> {
+        val rows = gridViewImpl.getRow()
+        val cols = gridViewImpl.getCols()
+        val total = rows * cols
+        val white = intArrayOf(255, 255, 255)
+        val black = intArrayOf(0, 0, 0)
+
+        return Array(total) { index ->
+            val x = index / cols  // 行
+            val y = index % cols  // 列
+
+            if ((x + y) % 2 == 0) {
+                white.copyOf()  // 白色
+            } else {
+                black.copyOf()  // 黑色
             }
         }
     }
 
-    private fun createCheckerboardArray(): Array<Array<IntArray>> {
-        return Array(gridViewImpl.getRow()) { x ->
-            Array(gridViewImpl.getCols()) { y ->
-                if ((x + y) % 2 == 0) {
-                    intArrayOf(255, 255, 255) // 白色
-                } else {
-                    intArrayOf(0, 0, 0) // 黑色
-                }
-            }
-        }
-    }
-
-
-    private fun createRandomFlashArray(): Array<Array<IntArray>> {
+    private fun createRandomFlashArray(): Array<IntArray> {
+        val rows = gridViewImpl.getRow()
+        val cols = gridViewImpl.getCols()
+        val total = rows * cols
         val random = Random(System.currentTimeMillis())
-        return Array(gridViewImpl.getRow()) { x ->
-            Array(gridViewImpl.getCols()) { y ->
-                if (random.nextBoolean()) {
-                    intArrayOf(255, 255, 255) // 白色
+
+        return Array(total) { index ->
+            val x = index / cols  // 行
+            val y = index % cols  // 列
+
+            if (random.nextBoolean()) {
+                intArrayOf(255, 255, 255) // 白色
+            } else {
+                // 获取原始颜色
+                val originalIndex = x * cols + y
+                if (originalIndex < originalColors!!.size) {
+                    originalColors!![originalIndex].copyOf()
                 } else {
-                    originalColors!![x][y].copyOf()
+                    intArrayOf(0, 0, 0)  // 默认黑色
                 }
             }
         }
     }
 
-    private fun createWaveArray(position: Int): Array<Array<IntArray>> {
-        return Array(gridViewImpl.getRow()) { x ->
-            Array(gridViewImpl.getCols()) { y ->
-                val distance = abs(x - position)
-                if (distance <= 2) { // 波浪宽度
-                    intArrayOf(255, 255, 255) // 白色
+    private fun createWaveArray(position: Int): Array<IntArray> {
+        val rows = gridViewImpl.getRow()
+        val cols = gridViewImpl.getCols()
+        val total = rows * cols
+
+        return Array(total) { index ->
+            val x = index / cols  // 行
+            val y = index % cols  // 列
+
+            val distance = abs(x - position)
+            if (distance <= 2) { // 波浪宽度
+                intArrayOf(255, 255, 255) // 白色
+            } else {
+                // 获取原始颜色
+                val originalIndex = x * cols + y
+                if (originalIndex < originalColors!!.size) {
+                    originalColors!![originalIndex].copyOf()
                 } else {
-                    originalColors!![x][y].copyOf()
+                    intArrayOf(0, 0, 0)  // 默认黑色
                 }
             }
         }

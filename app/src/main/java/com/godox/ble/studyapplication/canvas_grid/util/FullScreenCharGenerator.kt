@@ -39,8 +39,8 @@ class FullScreenCharGenerator(private val context: Context) {
         gridSize: Int,
         textColor: Int = Color.WHITE,
         backgroundColor: Int = Color.BLACK
-    ): List<Array<Array<IntArray>>> {
-        val frames = mutableListOf<Array<Array<IntArray>>>()
+    ): List<Array<IntArray>> {
+        val frames = mutableListOf<Array<IntArray>>()
 
         for (char in text) {
             val charFrame = charMatrix.getCharMatrix(char)
@@ -62,11 +62,11 @@ class FullScreenCharGenerator(private val context: Context) {
         text: String,
         textColor: Int = Color.WHITE,
         backgroundColor: Int = Color.BLACK,
-    ): Array<Array<IntArray>> {
+    ): Array<IntArray> {
         val charMatrixLength = charMatrix.getMatrixLoadLength()
         val height = charMatrixLength
         var totalWidth = 0
-        val charDataList = mutableListOf<Pair<Array<Array<IntArray>>, Int>>() // (colors, width)
+        val charDataList = mutableListOf<Pair<Array<IntArray>, Int>>() // (colors, width)
 
         val spaceWidth = 2 // 字符间隔宽度
         for (char in text) {
@@ -76,28 +76,38 @@ class FullScreenCharGenerator(private val context: Context) {
             } else {
                 charMatrix.matrixToColorArray(matrix, textColor, backgroundColor)
             }
+            // 假设 colorArray 是一维数组：长度为 charMatrixLength * height
             charDataList.add(Pair(colorArray, charMatrixLength))
             totalWidth += charMatrixLength + spaceWidth
         }
 
         // 减去最后一个字符后的空隙
-        if (totalWidth > 0 && text.length > 0) {
+        if (text.isNotEmpty()) {
             totalWidth -= spaceWidth
         }
 
-        // 创建最终的大矩阵：x行 × totalWidth 列
+        // 创建最终的大矩阵：totalWidth * height 个像素点
         val bgColor = intArrayOf(
             Color.red(backgroundColor),
             Color.green(backgroundColor),
             Color.blue(backgroundColor)
         )
-        val result = Array(height) { Array(totalWidth) { bgColor.copyOf() } }
+        val result = Array(totalWidth * height) { bgColor.copyOf() }
 
         var xOffset = 0
         for ((colorArray, width) in charDataList) {
+            // 遍历字符的每一个像素
             for (y in 0 until height) {
                 for (x in 0 until width) {
-                    result[y][xOffset + x] = colorArray[y][x].copyOf()
+                    val colIndex = xOffset + x
+                    if (colIndex < totalWidth) {
+                        val resultIndex = y * totalWidth + colIndex
+                        // 计算字符数组中的对应索引
+                        val charIndex = y * width + x
+                        if (charIndex < colorArray.size) {
+                            result[resultIndex] = colorArray[charIndex].copyOf()
+                        }
+                    }
                 }
             }
             xOffset += width + spaceWidth
@@ -105,7 +115,6 @@ class FullScreenCharGenerator(private val context: Context) {
 
         return result
     }
-
 
     /**
      * 创建单个字符的满屏帧
@@ -115,7 +124,7 @@ class FullScreenCharGenerator(private val context: Context) {
         gridSize: Int,
         textColor: Int,
         backgroundColor: Int
-    ): Array<Array<IntArray>> {
+    ): Array<IntArray> {
         // 对于空格直接返回空帧
         if (char.isWhitespace()) {
             return createEmptyFrame(gridSize, backgroundColor)
@@ -298,43 +307,24 @@ class FullScreenCharGenerator(private val context: Context) {
     /**
      * 创建空帧
      */
-    private fun createEmptyFrame(gridSize: Int, backgroundColor: Int): Array<Array<IntArray>> {
+    private fun createEmptyFrame(gridSize: Int, backgroundColor: Int): Array<IntArray> {
         return Array(gridSize) { _ ->
-            Array(gridSize) { _ ->
-                intArrayOf(
-                    Color.red(backgroundColor),
-                    Color.green(backgroundColor),
-                    Color.blue(backgroundColor),
-                    Color.alpha(backgroundColor)
-                )
-            }
+            intArrayOf(
+                Color.red(backgroundColor),
+                Color.green(backgroundColor),
+                Color.blue(backgroundColor),
+                Color.alpha(backgroundColor)
+            )
         }
-    }
-
-    /**
-     * 调试用：打印字符的点阵表示
-     */
-    fun debugPrintFrame(frame: Array<Array<IntArray>>, char: Char? = null) {
-        println("字符 '${char ?: "?"}' 点阵显示:")
-        for (y in frame.indices) {
-            for (x in frame[y].indices) {
-                val pixel = frame[y][x]
-                val brightness = 0.299 * pixel[0] + 0.587 * pixel[1] + 0.114 * pixel[2]
-                val isText = brightness > 50
-                print(if (isText) "■" else " ")
-            }
-            println()
-        }
-        println()
     }
 
     /**
      * 测试特定字符的显示效果
      */
-    fun testCharacters(): List<Pair<Char, Array<Array<IntArray>>>> {
+    fun testCharacters(): List<Pair<Char, Array<IntArray>>> {
         val testChars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%"
         return testChars.map { char ->
-            char to createFullScreenCharFrame(char, 12, Color.WHITE, Color.BLACK)
+            char to createFullScreenCharFrame(char, 14*14, Color.WHITE, Color.BLACK)
         }
     }
 }

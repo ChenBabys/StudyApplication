@@ -17,7 +17,7 @@ import com.godox.ble.studyapplication.canvas_grid.util.SVGCharGenerator
  */
 class SimpleBarrameManager(private val context: Context) {
     private val generator = FullScreenCharGenerator(context)
-    private var currentFrames: List<Array<Array<IntArray>>> = emptyList()
+    private var currentFrames: List<Array<IntArray>> = emptyList()
     private var gridSize = 14
 
     /**
@@ -33,7 +33,7 @@ class SimpleBarrameManager(private val context: Context) {
     fun generateFrames(
         text: String, textColor: Int = Color.WHITE,
         backgroundColor: Int = Color.BLACK
-    ): List<Array<Array<IntArray>>> {
+    ): List<Array<IntArray>> {
         currentFrames = generator.textToFullScreenFrames(
             text = text,
             gridSize = gridSize,
@@ -50,7 +50,7 @@ class SimpleBarrameManager(private val context: Context) {
         text: String,
         textColor: Int = Color.WHITE,
         backgroundColor: Int = Color.BLACK,
-    ): Array<Array<IntArray>> {
+    ): Array<IntArray> {
         return generator.buildScrollingTextColors(text, textColor, backgroundColor)
     }
 
@@ -67,14 +67,14 @@ class SimpleBarrameManager(private val context: Context) {
     /**
      * 获取指定帧
      */
-    fun getFrame(index: Int): Array<Array<IntArray>>? {
+    fun getFrame(index: Int): Array<IntArray>? {
         return currentFrames.getOrNull(index)
     }
 
     /**
      * 获取所有帧
      */
-    fun getAllFrames(): List<Array<Array<IntArray>>> = currentFrames
+    fun getAllFrames(): List<Array<IntArray>> = currentFrames
 
     /**
      * 清空帧

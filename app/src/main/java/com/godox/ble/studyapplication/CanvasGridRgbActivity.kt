@@ -107,8 +107,8 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         // 设置初始颜色,TODO 初始颜色若设置为透明的[Color.TRANSPARENT]，则会有拖拽后的bug，注意了，
         //  TODO 不能使用透明色,因为在getPixelColors获取的颜色不具备透明度的，所以会不准确
 
-        // 必须在设置了行和列的方法之后调用，批量设置不可用格子,根据情况设置四个角不可用的像素格子
-        val disabledPixels = setOf(0, 1, 2, 11, 12, 13, 14, 27, 28, 41, 155, 168, 169, 182, 183, 184, 185, 194, 195, 196)
+        // 批量设置不可用格子,根据情况设置四个角不可用的像素格子
+        val disabledPixels = setOf(0, 1, 2, 11, 12, 13, 14, 27, 28, 41, 154, 167, 168, 181, 182, 183, 184, 193, 194, 195, 196)
 
         // 所以若使用Color.rgb构造颜色，则应该自始至终不要使用有透明度的默认颜色
         binding.pixelGrid.setRowAndColsAndBgColor(rows, cols, Color.BLACK, disabledPixels)

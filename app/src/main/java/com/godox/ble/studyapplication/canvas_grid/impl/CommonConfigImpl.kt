@@ -6,8 +6,8 @@ package com.godox.ble.studyapplication.canvas_grid.impl
  * Description: 公共的配置项接口
  */
 interface CommonConfigImpl {
-    fun setRowAndCols(rows: Int, cols: Int)
-    fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int)
+    fun setRowAndCols(rows: Int, cols: Int, disabledPixels: Set<Int>?)
+    fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int, disabledPixels: Set<Int>?)
     fun getRow(): Int
     fun getCols(): Int
     fun getPixelColors(): Array<IntArray>

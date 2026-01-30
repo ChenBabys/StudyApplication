@@ -54,7 +54,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     private var scrollOffset = 0
 
     init {
-        pixelGridView.setRowAndCols(12, 12)
+        pixelGridView.setRowAndCols(14, 14, null)
         pixelGridView.setTouchDrawEnable(false)
         // 添加到父布局
         addView(pixelGridView)
@@ -256,12 +256,12 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         pixelGridView.clearPixelGrid()
     }
 
-    override fun setRowAndCols(rows: Int, cols: Int) {
-        pixelGridView.setRowAndCols(rows, cols)
+    override fun setRowAndCols(rows: Int, cols: Int, disabledPixels: Set<Int>?) {
+        pixelGridView.setRowAndCols(rows, cols, disabledPixels)
     }
 
-    override fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int) {
-        pixelGridView.setRowAndColsAndBgColor(rows, cols, bgColor)
+    override fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int, disabledPixels: Set<Int>?) {
+        pixelGridView.setRowAndColsAndBgColor(rows, cols, bgColor, disabledPixels)
     }
 
     override fun showBorders(show: Boolean) {

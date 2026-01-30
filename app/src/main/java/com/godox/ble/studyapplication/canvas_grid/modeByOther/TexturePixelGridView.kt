@@ -209,7 +209,7 @@ class TexturePixelGridView @JvmOverloads constructor(
     /**
      * 设置行与列个数
      */
-    override fun setRowAndCols(rows: Int, cols: Int) {
+    override fun setRowAndCols(rows: Int, cols: Int, disabledPixels: Set<Int>?) {
         if (this.rows == rows && this.cols == cols) {
             return
         }
@@ -227,9 +227,14 @@ class TexturePixelGridView @JvmOverloads constructor(
         val newDisabledIndices = mutableSetOf<Int>()
 
         // 这里简化处理：如果索引在范围内就保留
-        disabledCellIndices.forEach { oldIndex ->
-            if (oldIndex < rows * cols) {
-                newDisabledIndices.add(oldIndex)
+        if (disabledPixels != null) {
+            disabledCellIndices.clear()
+            disabledCellIndices.addAll(disabledPixels)
+        } else {
+            disabledCellIndices.forEach { oldIndex ->
+                if (oldIndex < rows * cols) {
+                    newDisabledIndices.add(oldIndex)
+                }
             }
         }
         disabledCellIndices = newDisabledIndices
@@ -255,7 +260,7 @@ class TexturePixelGridView @JvmOverloads constructor(
         invalidate()
     }
 
-    override fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int) {
+    override fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int, disabledPixels: Set<Int>?) {
         if (this.rows == rows && this.cols == cols && this.currentGridBgColor == bgColor) {
             return
         }
@@ -272,9 +277,14 @@ class TexturePixelGridView @JvmOverloads constructor(
         val newDisabledIndices = mutableSetOf<Int>()
 
         // 这里简化处理：如果索引在范围内就保留
-        disabledCellIndices.forEach { oldIndex ->
-            if (oldIndex < rows * cols) {
-                newDisabledIndices.add(oldIndex)
+        if (disabledPixels != null) {
+            disabledCellIndices.clear()
+            disabledCellIndices.addAll(disabledPixels)
+        } else {
+            disabledCellIndices.forEach { oldIndex ->
+                if (oldIndex < rows * cols) {
+                    newDisabledIndices.add(oldIndex)
+                }
             }
         }
         disabledCellIndices = newDisabledIndices

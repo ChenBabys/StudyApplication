@@ -55,7 +55,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
         // 但使用 dispatchDraw 时，setWillNotDraw(false) 是多余的
         //setWillNotDraw(false)
 
-        pixelGridView.setRowAndCols(12, 12)
+        pixelGridView.setRowAndCols(14, 14, null)
         pixelGridView.setTouchDrawEnable(true)
         pixelGridView.setOnPixelChangeListener(object : OnPixelChangeListener {
             override fun onPixelChanged(row: Int, col: Int, color: Int) {
@@ -288,12 +288,12 @@ class PixelGridCanvasView @JvmOverloads constructor(
         return pixelGridView.getIsErasing()
     }
 
-    override fun setRowAndCols(rows: Int, cols: Int) {
-        pixelGridView.setRowAndCols(rows, cols)
+    override fun setRowAndCols(rows: Int, cols: Int, disabledPixels: Set<Int>?) {
+        pixelGridView.setRowAndCols(rows, cols, disabledPixels)
     }
 
-    override fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int) {
-        pixelGridView.setRowAndColsAndBgColor(rows, cols, bgColor)
+    override fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int, disabledPixels: Set<Int>?) {
+        pixelGridView.setRowAndColsAndBgColor(rows, cols, bgColor, disabledPixels)
     }
 
     override fun showBorders(show: Boolean) {

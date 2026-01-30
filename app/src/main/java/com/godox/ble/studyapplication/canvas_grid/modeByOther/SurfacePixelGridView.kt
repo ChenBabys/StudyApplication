@@ -226,7 +226,7 @@ abstract class SurfacePixelGridView @JvmOverloads constructor(
         }
     }
 
-    override fun setRowAndCols(rows: Int, cols: Int) {
+    override fun setRowAndCols(rows: Int, cols: Int, disabledPixels: Set<Int>?) {
         if (this.rows == rows && this.cols == cols) {
             return
         }

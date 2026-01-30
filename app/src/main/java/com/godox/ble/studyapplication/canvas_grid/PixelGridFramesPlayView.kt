@@ -44,7 +44,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     private var playMode = PlayMode.FRAME_ANIMATION
 
     // 用于字幕滚动的数据
-    private var scrollingTextColors = emptyArray<Array<IntArray>>() // 12 x N
+    private var scrollingTextColors = emptyArray<IntArray>() // 12 x N
 
     private val mCharManager by lazy {
         SimpleBarrameManager(context)
@@ -198,58 +198,48 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
      * 用不着清屏，直接处理即可
      */
     private fun drawScrollingFrame() {
-        val charMatrixLength = mCharManager.getMatrixLoadLength()
         val canvasRows = pixelGridView.getRow()
         val canvasCols = pixelGridView.getCols()
-        val height = min(canvasRows, charMatrixLength)
-
-        val fontHeight = charMatrixLength  // 字模高度固定为 12
-
-        // 获取总格子数
         val totalPixels = canvasRows * canvasCols
 
-        // 创建当前帧的完整缓冲区（黑底）
-        val backGroundColor = pixelGridView.getGridBgColor()
-        val bgRed = Color.red(backGroundColor)
-        val bgGreen = Color.green(backGroundColor)
-        val bgBlue = Color.blue(backGroundColor)
+        // 背景颜色
+        val bgColor = pixelGridView.getGridBgColor()
+        val bgRGB = intArrayOf(
+            Color.red(bgColor),
+            Color.green(bgColor),
+            Color.blue(bgColor)
+        )
 
-        // 创建一维数组，每个元素是IntArray(3)
-        val frameBuffer = Array(totalPixels) {
-            intArrayOf(bgRed, bgGreen, bgBlue)
-        }
+        // 初始化缓冲区为背景色
+        val frameBuffer = Array(totalPixels) { bgRGB.copyOf() }
 
-        // 计算垂直居中起始行
-        val verticalPadding = max(0, (canvasRows - fontHeight) / 2)
+        // 文本尺寸
+        val fontHeight = mCharManager.getMatrixLoadLength()
+        val textHeight = min(fontHeight, canvasRows)
+        val textTotalWidth = scrollingTextColors.size / textHeight
 
-        // 绘制当前可见部分
-        for (row in 0 until height) {
-            val rowData = scrollingTextColors.getOrNull(row) ?: continue
-            for (col in rowData.indices) {
-                val screenX = scrollOffset + col
-                if (screenX in 0 until canvasCols) {
-                    // 计算在一维数组中的索引
-                    val bufferRow = verticalPadding + row
-                    if (bufferRow < canvasRows) {
-                        val bufferIndex = bufferRow * canvasCols + screenX
-                        if (bufferIndex < totalPixels) {
-                            // 复制颜色值，防止引用共享
-                            val colorArray = rowData[col].copyOf()
-                            if (colorArray.size >= 3) {
-                                frameBuffer[bufferIndex] = intArrayOf(
-                                    colorArray[0],
-                                    colorArray[1],
-                                    colorArray[2]
-                                )
-                            }
-                        }
+        // 垂直居中
+        val topRow = max(0, (canvasRows - fontHeight) / 2)
+
+        // 绘制可见文本部分
+        for (pixelIndex in 0 until totalPixels) {
+            val row = pixelIndex / canvasCols
+            val col = pixelIndex % canvasCols
+
+            // 检查是否在文本显示区域
+            if (row in topRow until (topRow + textHeight)) {
+                val textRow = row - topRow
+                val textCol = scrollOffset + col
+
+                if (textCol in 0 until textTotalWidth) {
+                    val textIndex = textRow * textTotalWidth + textCol
+                    if (textIndex < scrollingTextColors.size) {
+                        frameBuffer[pixelIndex] = scrollingTextColors[textIndex].copyOf()
                     }
                 }
             }
         }
 
-
-        // 一次性刷新整个画面，避免闪烁
         pixelGridView.setPixelColors(frameBuffer)
     }
 

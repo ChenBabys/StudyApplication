@@ -21,8 +21,8 @@ class GridRgbListPlayActivity : AppCompatActivity() {
     private lateinit var barrameManager: SimpleBarrameManager
 
     // 一帧的行与列（若是每个格子是一个自定义View（即：modeByViewGroup.PixelGridView）,那么150*150已经有一些手机承受不住了）
-    private val rows = 12
-    private val cols = 12
+    private val rows = 14
+    private val cols = 14
 
     // 一共多少帧数据
     private val frame = 60
@@ -72,18 +72,16 @@ class GridRgbListPlayActivity : AppCompatActivity() {
     /**
      * 创建示例帧数据
      */
-    private fun createSampleFrames(): List<Array<Array<IntArray>>> {
-        val frames = mutableListOf<Array<Array<IntArray>>>()
+    private fun createSampleFrames(): List<Array<IntArray>> {
+        val frames = mutableListOf<Array<IntArray>>()
         // 构建模拟数据
         for (frame in 0 until frame) {
-            val frameData = Array(rows) { i ->
-                Array(cols) { j ->
-                    intArrayOf(
-                        (i * 32 + frame * 25) % 256,
-                        (j * 32 + frame * 25) % 256,
-                        (frame * 50) % 256
-                    )
-                }
+            val frameData = Array(rows * cols) { index ->
+                intArrayOf(
+                    (index * 32 + frame * 25) % 256,
+                    (index * 32 + frame * 25) % 256,
+                    (frame * 50) % 256
+                )
             }
             frames.add(frameData)
         }

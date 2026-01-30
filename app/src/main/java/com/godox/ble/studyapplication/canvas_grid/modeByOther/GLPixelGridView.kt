@@ -1,5 +1,6 @@
 package com.godox.ble.studyapplication.canvas_grid.modeByOther
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -89,87 +90,316 @@ class GLPixelGridView @JvmOverloads constructor(
      * 纹理采样：texture2D 和 texture3D 函数统一改为 texture。
      * 片段输出：不再使用内置变量 gl_FragColor，你需要自己用 out 声明一个颜色输出变量。
      */
+//    private val fragmentShaderCode = """
+//        #version 300 es
+//        precision mediump float;
+//        in vec2 vTexCoord;
+//        out vec4 fragColor;
+//        uniform sampler2D uTexture;
+//        uniform bool uShowBorder;
+//        uniform vec4 uBorderColor;
+//        uniform float uBorderWidth;
+//        uniform float uRows;
+//        uniform float uCols;
+//
+//        void main() {
+//            vec4 pixelColor = texture(uTexture, vTexCoord);
+//
+//            // alpha接近0表示透明（不可用格子）
+//           if (pixelColor.a < 0.1) {
+//                fragColor = pixelColor; // 保持透明
+//                return;
+//            }
+//
+//            if (!uShowBorder) {
+//                fragColor = pixelColor;
+//                return;
+//            }
+//
+//            vec2 gridPos = vTexCoord * vec2(uCols, uRows);
+//            vec2 cellPos = fract(gridPos);
+//            vec2 cellIndex = floor(gridPos);
+//
+//            float col = cellIndex.x;
+//            float row = cellIndex.y;
+//
+//            float bw = uBorderWidth;
+//            bool isBorder = false;
+//
+//            // ========================
+//            // 彻底解决：每个边界只由一个格子负责
+//            // ========================
+//
+//            // 垂直边界：只由左侧格子绘制右边框
+//            if (col < uCols - 1.0) {
+//                // 内部垂直线：当前格子绘制自己的右边框
+//                if (cellPos.x > 1.0 - bw) {
+//                    isBorder = true;
+//                }
+//            } else {
+//                // 最右侧外边框
+//                if (cellPos.x > 1.0 - bw) {
+//                    isBorder = true;
+//                }
+//            }
+//
+//            // 水平边界：只由上方格子绘制下边框
+//            if (row < uRows - 1.0) {
+//                // 内部水平线：当前格子绘制自己的下边框
+//                if (cellPos.y > 1.0 - bw) {
+//                    isBorder = true;
+//                }
+//            } else {
+//                // 最下方外边框
+//                if (cellPos.y > 1.0 - bw) {
+//                    isBorder = true;
+//                }
+//            }
+//
+//            // 最左侧外边框（所有行）
+//            if (col == 0.0 && cellPos.x < bw) {
+//                isBorder = true;
+//            }
+//
+//            // 最上方外边框（所有列）
+//            if (row == 0.0 && cellPos.y < bw) {
+//                isBorder = true;
+//            }
+//
+//            if (isBorder) {
+//                // 更智能的颜色混合
+//                float luminance = dot(pixelColor.rgb, vec3(0.299, 0.587, 0.114));
+//                float blendFactor = mix(0.7, 0.6, luminance);
+//                fragColor = mix(pixelColor, uBorderColor, blendFactor);
+//            } else {
+//                fragColor = pixelColor;
+//            }
+//        }
+//    """.trimIndent()
+
     private val fragmentShaderCode = """
-        #version 300 es
-        precision mediump float;
-        in vec2 vTexCoord;
-        out vec4 fragColor;
-        uniform sampler2D uTexture;
-        uniform bool uShowBorder;
-        uniform vec4 uBorderColor;
-        uniform float uBorderWidth;
-        uniform float uRows;
-        uniform float uCols;
+          #version 300 es
+precision mediump float;
+in vec2 vTexCoord;
+out vec4 fragColor;
+uniform sampler2D uTexture;
+uniform bool uShowBorder;
+uniform vec4 uBorderColor;
+uniform float uBorderWidth;
+uniform float uRows;
+uniform float uCols;
 
-        void main() {
-            vec4 pixelColor = texture(uTexture, vTexCoord);
+void main() {
+    vec4 pixelColor = texture(uTexture, vTexCoord);
 
-            if (!uShowBorder) {
-                fragColor = pixelColor;
-                return;
-            }
+    if (pixelColor.a < 0.1) {
+        fragColor = pixelColor;
+        return;
+    }
 
-            vec2 gridPos = vTexCoord * vec2(uCols, uRows);
-            vec2 cellPos = fract(gridPos);
-            vec2 cellIndex = floor(gridPos);
+    if (!uShowBorder) {
+        fragColor = pixelColor;
+        return;
+    }
 
-            float col = cellIndex.x;
-            float row = cellIndex.y;
+    vec2 gridPos = vTexCoord * vec2(uCols, uRows);
+    vec2 cellPos = fract(gridPos);
+    vec2 cellIndex = floor(gridPos);
 
-            float bw = uBorderWidth;
-            bool isBorder = false;
+    float col = cellIndex.x;
+    float row = cellIndex.y;
 
-            // ========================
-            // 彻底解决：每个边界只由一个格子负责
-            // ========================
-
-            // 垂直边界：只由左侧格子绘制右边框
-            if (col < uCols - 1.0) {
-                // 内部垂直线：当前格子绘制自己的右边框
-                if (cellPos.x > 1.0 - bw) {
-                    isBorder = true;
-                }
-            } else {
-                // 最右侧外边框
-                if (cellPos.x > 1.0 - bw) {
-                    isBorder = true;
-                }
-            }
-
-            // 水平边界：只由上方格子绘制下边框
-            if (row < uRows - 1.0) {
-                // 内部水平线：当前格子绘制自己的下边框
-                if (cellPos.y > 1.0 - bw) {
-                    isBorder = true;
-                }
-            } else {
-                // 最下方外边框
-                if (cellPos.y > 1.0 - bw) {
-                    isBorder = true;
-                }
-            }
-
-            // 最左侧外边框（所有行）
-            if (col == 0.0 && cellPos.x < bw) {
-                isBorder = true;
-            }
-
-            // 最上方外边框（所有列）
-            if (row == 0.0 && cellPos.y < bw) {
-                isBorder = true;
-            }
-
-            if (isBorder) {
-                // 更智能的颜色混合
-                float luminance = dot(pixelColor.rgb, vec3(0.299, 0.587, 0.114));
-                float blendFactor = mix(0.7, 0.6, luminance);
-                fragColor = mix(pixelColor, uBorderColor, blendFactor);
-            } else {
-                fragColor = pixelColor;
-            }
+    float bw = uBorderWidth;
+    bool isBorder = false;
+    
+    // 计算到各边的距离
+    float distToLeft = cellPos.x;
+    float distToRight = 1.0 - cellPos.x;
+    float distToTop = cellPos.y;
+    float distToBottom = 1.0 - cellPos.y;
+    
+    // 检查是否为边缘像素
+    bool isLeftEdge = distToLeft < bw;
+    bool isRightEdge = distToRight < bw;
+    bool isTopEdge = distToTop < bw;
+    bool isBottomEdge = distToBottom < bw;
+    
+    // ========== 关键修复：避免重复绘制 ==========
+    // 规则：每个内部边框只由一个格子负责
+    // - 垂直线：由左侧格子绘制右边框
+    // - 水平线：由上方格子绘制下边框
+    
+    // 1. 外边框：总是绘制
+    if (col == 0.0 && isLeftEdge) isBorder = true;           // 最左边框
+    if (row == 0.0 && isTopEdge) isBorder = true;           // 最上边框
+    if (col == uCols - 1.0 && isRightEdge) isBorder = true; // 最右边框
+    if (row == uRows - 1.0 && isBottomEdge) isBorder = true;// 最下边框
+    
+    // 2. 内部垂直线：当前格子绘制自己的右边框（除非是最右边）
+    if (col < uCols - 1.0 && isRightEdge) {
+        isBorder = true;  // 当前格子绘制自己的右边框
+    }
+    
+    // 3. 内部水平线：当前格子绘制自己的下边框（除非是最下边）
+    if (row < uRows - 1.0 && isBottomEdge) {
+        isBorder = true;  // 当前格子绘制自己的下边框
+    }
+    
+    // 4. 特殊情况：如果左侧格子透明，需要绘制左边框
+    if (col > 0.0 && isLeftEdge) {
+        // 检查左侧格子是否透明
+        vec2 leftTexCoord = vTexCoord - vec2(1.0 / uCols, 0.0);
+        vec4 leftPixelColor = texture(uTexture, leftTexCoord);
+        if (leftPixelColor.a < 0.1) {
+            isBorder = true;  // 左侧格子透明，绘制左边框
         }
+    }
+    
+    // 5. 特殊情况：如果上方格子透明，需要绘制上边框
+    if (row > 0.0 && isTopEdge) {
+        // 检查上方格子是否透明
+        vec2 topTexCoord = vTexCoord - vec2(0.0, 1.0 / uRows);
+        vec4 topPixelColor = texture(uTexture, topTexCoord);
+        if (topPixelColor.a < 0.1) {
+            isBorder = true;  // 上方格子透明，绘制上边框
+        }
+    }
+
+    if (isBorder) {
+        float luminance = dot(pixelColor.rgb, vec3(0.299, 0.587, 0.114));
+        float blendFactor = mix(0.7, 0.6, luminance);
+        fragColor = mix(pixelColor, uBorderColor, blendFactor);
+    } else {
+        fragColor = pixelColor;
+    }
+}
     """.trimIndent()
 
+
+    private val fragmentShaderCode1 = """
+#version 300 es
+precision mediump float;
+in vec2 vTexCoord;
+out vec4 fragColor;
+uniform sampler2D uTexture;
+uniform bool uShowBorder;
+uniform vec4 uBorderColor;
+uniform float uBorderWidth;
+uniform float uRows;
+uniform float uCols;
+
+void main() {
+    vec4 pixelColor = texture(uTexture, vTexCoord);
+
+    if (pixelColor.a < 0.1) {
+        fragColor = pixelColor;
+        return;
+    }
+
+    if (!uShowBorder) {
+        fragColor = pixelColor;
+        return;
+    }
+
+    vec2 gridPos = vTexCoord * vec2(uCols, uRows);
+    vec2 cellPos = fract(gridPos);
+    vec2 cellIndex = floor(gridPos);
+
+    float col = cellIndex.x;
+    float row = cellIndex.y;
+
+    float bw = uBorderWidth;
+    bool isBorder = false;
+    
+    // 计算到各边的距离
+    float distToLeft = cellPos.x;
+    float distToRight = 1.0 - cellPos.x;
+    float distToTop = cellPos.y;
+    float distToBottom = 1.0 - cellPos.y;
+    
+    // ========== 新的分配策略：基于坐标的奇偶性 ==========
+    // 核心思想：每个边框由固定的格子绘制，避免冲突
+    // 垂直边框：由左侧格子绘制（col较小的绘制右边框）
+    // 水平边框：由上方格子绘制（row较小的绘制下边框）
+    
+    // 1. 检查当前像素是否在垂直边框区域
+    bool inVerticalBorder = distToRight < bw || distToLeft < bw;
+    bool inHorizontalBorder = distToBottom < bw || distToTop < bw;
+    
+    // 2. 垂直边框分配：当前格子绘制自己的右边框
+    //    但只有当当前格子是"负责人"时才绘制
+    if (inVerticalBorder) {
+        // 判断当前像素更靠近哪个垂直边
+        if (distToRight < bw) {
+            // 当前像素靠近右边框
+            // 当前格子总是绘制自己的右边框（因为我们是左侧格子）
+            isBorder = true;
+        } else if (distToLeft < bw) {
+            // 当前像素靠近左边框
+            // 只有满足以下条件时才绘制：
+            // a) 是最左列的外边框
+            // b) 或者左侧格子是透明的
+            if (col == 0.0) {
+                // 最左列的外边框
+                isBorder = true;
+            } else {
+                // 检查左侧格子
+                vec2 leftTexCoord = vTexCoord - vec2(1.0 / uCols, 0.0);
+                vec4 leftPixelColor = texture(uTexture, leftTexCoord);
+                if (leftPixelColor.a < 0.1) {
+                    // 左侧格子透明，需要绘制左边框
+                    isBorder = true;
+                }
+            }
+        }
+    }
+    
+    // 3. 水平边框分配：当前格子绘制自己的下边框
+    //    但只有当当前格子是"负责人"时才绘制
+    if (inHorizontalBorder) {
+        // 判断当前像素更靠近哪个水平边
+        if (distToBottom < bw) {
+            // 当前像素靠近下边框
+            // 当前格子总是绘制自己的下边框（因为我们是上方格子）
+            isBorder = true;
+        } else if (distToTop < bw) {
+            // 当前像素靠近上边框
+            // 只有满足以下条件时才绘制：
+            // a) 是最上行的外边框
+            // b) 或者上方格子是透明的
+            if (row == 0.0) {
+                // 最上行的外边框
+                isBorder = true;
+            } else {
+                // 检查上方格子
+                vec2 topTexCoord = vTexCoord - vec2(0.0, 1.0 / uRows);
+                vec4 topPixelColor = texture(uTexture, topTexCoord);
+                if (topPixelColor.a < 0.1) {
+                    // 上方格子透明，需要绘制上边框
+                    isBorder = true;
+                }
+            }
+        }
+    }
+    
+    // 4. 处理最右侧和最下侧的外边框
+    if (col == uCols - 1.0 && distToRight < bw) {
+        // 最右侧外边框
+        isBorder = true;
+    }
+    
+    if (row == uRows - 1.0 && distToBottom < bw) {
+        // 最下侧外边框
+        isBorder = true;
+    }
+
+    if (isBorder) {
+        fragColor = mix(pixelColor, uBorderColor, 0.5);
+    } else {
+        fragColor = pixelColor;
+    }
+}
+    """.trimIndent()
 
     // 其他参数
     private var program = 0
@@ -348,11 +578,16 @@ class GLPixelGridView @JvmOverloads constructor(
         GLES30.glDisableVertexAttribArray(texCoordHandle)
     }
 
+    @SuppressLint("UseKtx")
     private fun updateTexture() {
         if (!isInitialized) return
 
         // 将像素数据转换为Bitmap
         val bitmap = Bitmap.createBitmap(cols, rows, Bitmap.Config.ARGB_8888)
+
+//        // 先填充整个Bitmap为背景色
+//        bitmap.eraseColor(currentGridBgColor)
+
         for (row in 0 until rows) {
             for (col in 0 until cols) {
                 val index = row * cols + col
@@ -360,7 +595,14 @@ class GLPixelGridView @JvmOverloads constructor(
                     // 直接在这里翻转看看，其他地方就不用翻转了吧
                     // 明确反转Y轴：让 row=0 对应底部，row=rows-1 对应顶部
                     val bitmapY = (rows - 1) - row
-                    bitmap.setPixel(col, bitmapY, pixelColors[index])
+                    // 关键逻辑：不可用格子显示特殊样式
+                    if (index in disabledCellIndices) {
+                        // 完全透明（推荐）
+                        bitmap.setPixel(col, bitmapY, Color.TRANSPARENT)
+                    } else {
+                        // 正常格子
+                        bitmap.setPixel(col, bitmapY, pixelColors[index])
+                    }
                 }
             }
         }
@@ -369,6 +611,19 @@ class GLPixelGridView @JvmOverloads constructor(
         GLES30.glBindTexture(GLES30.GL_TEXTURE_2D, textureId)
         GLUtils.texImage2D(GLES30.GL_TEXTURE_2D, 0, bitmap, 0)
         bitmap.recycle()
+    }
+
+    // 创建禁用格子的图案
+    private fun createDisabledPattern(row: Int, col: Int, index: Int): Int {
+        //半透明背景 + 斜线
+        val baseColor = Color.argb(128, 240, 240, 240) // 半透明浅灰色
+
+        // 添加斜线效果（每2个像素画一个点）
+        if ((row + col) % 2 == 0) {
+            return Color.argb(180, 200, 200, 200) // 稍深的点
+        }
+
+        return baseColor
     }
 
     private fun createProgram(vertexShaderCode: String, fragmentShaderCode: String): Int {
@@ -764,8 +1019,7 @@ class GLPixelGridView @JvmOverloads constructor(
 
             // 如果是不可用的格子，可以返回特殊颜色或抛异常
             if (index in disabledCellIndices) {
-                // 返回一个特殊颜色，比如透明黑色
-                return Color.argb(128, 0, 0, 0)
+                return Color.TRANSPARENT
             }
 
             return pixelColors[index]

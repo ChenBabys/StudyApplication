@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Path
 import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
@@ -104,18 +105,94 @@ class PixelGridView @JvmOverloads constructor(
         canvas.drawRect(left, top, right, bottom, paint)
     }
 
+    /**
+     * 简单的线条，但是无法满足个别格子不绘制的需求，会全部都绘制
+     */
+//    private fun drawGridLines(canvas: Canvas) {
+//        // 绘制垂直线
+//        for (i in 0..cols) {
+//            val x = i * cellSize
+//            canvas.drawLine(x, 0f, x, height.toFloat(), borderPaint)
+//        }
+//
+//        // 绘制水平线
+//        for (i in 0..rows) {
+//            val y = i * cellSize
+//            canvas.drawLine(0f, y, width.toFloat(), y, borderPaint)
+//        }
+//    }
+
+    /**
+     * 绘制边线，采用path的方式来，可以满足个别格子不绘制的需求
+     */
     private fun drawGridLines(canvas: Canvas) {
-        // 绘制垂直线
-        for (i in 0..cols) {
-            val x = i * cellSize
-            canvas.drawLine(x, 0f, x, height.toFloat(), borderPaint)
+        val path = Path()
+
+        // 构建垂直线的路径
+        for (col in 0..cols) {
+            val x = col * cellSize
+
+            for (row in 0 until rows) {
+                val y1 = row * cellSize
+                val y2 = (row + 1) * cellSize
+
+                val leftCol = col - 1
+                val rightCol = col
+
+                var shouldDrawSegment = false
+
+                when {
+                    col == 0 || col == cols -> shouldDrawSegment = true
+                    else -> {
+                        val leftDisabled = isCellDisabled(row, leftCol)
+                        val rightDisabled = isCellDisabled(row, rightCol)
+
+                        if ((!leftDisabled && !rightDisabled) || (leftDisabled != rightDisabled)) {
+                            shouldDrawSegment = true
+                        }
+                    }
+                }
+
+                if (shouldDrawSegment) {
+                    path.moveTo(x, y1)
+                    path.lineTo(x, y2)
+                }
+            }
         }
 
-        // 绘制水平线
-        for (i in 0..rows) {
-            val y = i * cellSize
-            canvas.drawLine(0f, y, width.toFloat(), y, borderPaint)
+        // 构建水平线的路径
+        for (row in 0..rows) {
+            val y = row * cellSize
+
+            for (col in 0 until cols) {
+                val x1 = col * cellSize
+                val x2 = (col + 1) * cellSize
+
+                val topRow = row - 1
+                val bottomRow = row
+
+                var shouldDrawSegment = false
+
+                when {
+                    row == 0 || row == rows -> shouldDrawSegment = true
+                    else -> {
+                        val topDisabled = isCellDisabled(topRow, col)
+                        val bottomDisabled = isCellDisabled(bottomRow, col)
+
+                        if ((!topDisabled && !bottomDisabled) || (topDisabled != bottomDisabled)) {
+                            shouldDrawSegment = true
+                        }
+                    }
+                }
+
+                if (shouldDrawSegment) {
+                    path.moveTo(x1, y)
+                    path.lineTo(x2, y)
+                }
+            }
         }
+
+        canvas.drawPath(path, borderPaint)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

@@ -18,6 +18,8 @@ import com.godox.ble.studyapplication.canvas_grid.manager.StackHistoryManager
 import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager
 import com.godox.ble.studyapplication.canvas_grid.manager.TransformManager.TransformDetailType
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.GLPixelGridView
+import com.godox.ble.studyapplication.canvas_grid.modeByOther.PixelGridView
+import com.godox.ble.studyapplication.canvas_grid.modeByOther.TexturePixelGridView
 
 /**
  * Author: ChenBabys

@@ -25,8 +25,8 @@ class FullScreenCharGenerator1(private val context: Context) {
         gridSize: Int = 12,
         textColor: Int = Color.WHITE,
         backgroundColor: Int = Color.BLACK
-    ): List<Array<Array<IntArray>>> {
-        val frames = mutableListOf<Array<Array<IntArray>>>()
+    ): List<Array<IntArray>> {
+        val frames = mutableListOf<Array<IntArray>>()
 
         for (char in text) {
             val frame = createFullScreenCharFrame(char, gridSize, textColor, backgroundColor)
@@ -100,7 +100,7 @@ class FullScreenCharGenerator1(private val context: Context) {
         gridSize: Int,
         textColor: Int,
         backgroundColor: Int
-    ): Array<Array<IntArray>> {
+    ): Array<IntArray> {
         // 创建一个大尺寸的Bitmap让字符尽量填满
         val largeBitmap = createLargeCharBitmap(char, gridSize, textColor, backgroundColor)
 

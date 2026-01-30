@@ -17,11 +17,11 @@ class FullScreenCharGenerator2(private val context: Context) {
      */
     fun textToFullScreenFrames(
         text: String,
-        gridSize: Int = 12,
+        gridSize: Int = 14 * 14,
         textColor: Int = Color.WHITE,
         backgroundColor: Int = Color.BLACK
-    ): List<Array<Array<IntArray>>> {
-        val frames = mutableListOf<Array<Array<IntArray>>>()
+    ): List<Array<IntArray>> {
+        val frames = mutableListOf<Array<IntArray>>()
 
         for (char in text) {
             val frame = createFullScreenCharFrame(char, gridSize, textColor, backgroundColor)
@@ -39,14 +39,14 @@ class FullScreenCharGenerator2(private val context: Context) {
         gridSize: Int,
         textColor: Int,
         backgroundColor: Int
-    ): Array<Array<IntArray>> {
+    ): Array<IntArray> {
         // 使用精确尺寸的Bitmap，避免缩放
         val bitmap = Bitmap.createBitmap(gridSize, gridSize, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        
+
         // 绘制背景
         canvas.drawColor(backgroundColor)
-        
+
         // 跳过空格字符
         if (char.isWhitespace()) {
             return createEmptyFrame(gridSize, backgroundColor)
@@ -82,7 +82,7 @@ class FullScreenCharGenerator2(private val context: Context) {
             isSubpixelText = false   // 关闭子像素渲染
             typeface = getOptimalTypeface(char)
             textSize = calculateOptimalTextSize(char, gridSize)
-            
+
             // 对于小尺寸渲染，使用更锐利的绘制模式
             style = Paint.Style.FILL_AND_STROKE
             strokeWidth = 0.5f       // 轻微描边让字符更饱满
@@ -195,11 +195,11 @@ class FullScreenCharGenerator2(private val context: Context) {
         backgroundColor: Int
     ): Bitmap {
         val result = bitmap.copy(bitmap.config, true)
-        
+
         val textRed = Color.red(textColor)
         val textGreen = Color.green(textColor)
         val textBlue = Color.blue(textColor)
-        
+
         val bgRed = Color.red(backgroundColor)
         val bgGreen = Color.green(backgroundColor)
         val bgBlue = Color.blue(backgroundColor)
@@ -214,15 +214,15 @@ class FullScreenCharGenerator2(private val context: Context) {
                 // 计算与文字颜色的距离
                 val distanceToText = Math.sqrt(
                     Math.pow((red - textRed).toDouble(), 2.0) +
-                    Math.pow((green - textGreen).toDouble(), 2.0) +
-                    Math.pow((blue - bgBlue).toDouble(), 2.0)
+                            Math.pow((green - textGreen).toDouble(), 2.0) +
+                            Math.pow((blue - bgBlue).toDouble(), 2.0)
                 )
 
                 // 计算与背景颜色的距离
                 val distanceToBg = Math.sqrt(
                     Math.pow((red - bgRed).toDouble(), 2.0) +
-                    Math.pow((green - bgGreen).toDouble(), 2.0) +
-                    Math.pow((blue - bgBlue).toDouble(), 2.0)
+                            Math.pow((green - bgGreen).toDouble(), 2.0) +
+                            Math.pow((blue - bgBlue).toDouble(), 2.0)
                 )
 
                 // 二值化：更接近文字颜色则设为文字色，否则设为背景色
@@ -237,16 +237,14 @@ class FullScreenCharGenerator2(private val context: Context) {
     /**
      * 创建空帧（用于空格等）
      */
-    private fun createEmptyFrame(gridSize: Int, backgroundColor: Int): Array<Array<IntArray>> {
+    private fun createEmptyFrame(gridSize: Int, backgroundColor: Int): Array<IntArray> {
         return Array(gridSize) { _ ->
-            Array(gridSize) { _ ->
-                intArrayOf(
-                    Color.red(backgroundColor),
-                    Color.green(backgroundColor),
-                    Color.blue(backgroundColor),
-                    Color.alpha(backgroundColor)
-                )
-            }
+            intArrayOf(
+                Color.red(backgroundColor),
+                Color.green(backgroundColor),
+                Color.blue(backgroundColor),
+                Color.alpha(backgroundColor)
+            )
         }
     }
 
@@ -276,7 +274,7 @@ class FullScreenCharGenerator2(private val context: Context) {
         gridSize: Int = 12,
         textColor: Int = Color.WHITE,
         backgroundColor: Int = Color.BLACK
-    ): List<Array<Array<IntArray>>> {
+    ): List<Array<IntArray>> {
         return text.map { char ->
             createFullScreenCharFrame(char, gridSize, textColor, backgroundColor)
         }

@@ -558,27 +558,39 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
     private fun exportArray() {
         val colors = binding.pixelGrid.getPixelColors()
+        val canvasRows = binding.pixelGrid.getRow()
+        val canvasCols = binding.pixelGrid.getCols()
+
         val arrayString = StringBuilder()
+
+        // 添加注释说明尺寸
+        arrayString.append("// 画布尺寸：${canvasRows}行 × ${canvasCols}列\n")
+        arrayString.append("// 总像素数：${colors.size}\n")
         arrayString.append("[\n")
 
-        for (i in colors.indices) {
-            arrayString.append("  [")
-            for (j in colors[i].indices) {
-                val rgb = colors[i][j]
-                arrayString.append("[${rgb[0]}, ${rgb[1]}, ${rgb[2]}]")
-                if (j < colors[i].size - 1) arrayString.append(", ")
-            }
-            arrayString.append("]")
-            if (i < colors.size - 1) arrayString.append(",")
-            arrayString.append("\n")
-        }
-        arrayString.append("]")
+        // 按行分组输出，便于阅读
+        for (row in 0 until canvasRows) {
+            arrayString.append("  // 第${row}行\n  ")
+            for (col in 0 until canvasCols) {
+                val index = row * canvasCols + col
+                if (index < colors.size) {
+                    val rgb = colors[index]
+                    arrayString.append("[${rgb[0]}, ${rgb[1]}, ${rgb[2]}]")
+                } else {
+                    arrayString.append("[0, 0, 0]")
+                }
 
-        // 这里可以添加将数组复制到剪贴板或保存到文件的代码
+                if (col < canvasCols - 1) arrayString.append(", ")
+            }
+            if (row < canvasRows - 1) arrayString.append(",\n")
+        }
+        arrayString.append("\n]")
+
+        // 显示提示
         Toast.makeText(this, "数组已导出到控制台", Toast.LENGTH_LONG).show()
         println(arrayString.toString())
 
-        // 显示数组内容
+        // 分享数组内容
         val shareIntent = Intent.createChooser(Intent().apply {
             action = Intent.ACTION_SEND
             putExtra(Intent.EXTRA_TEXT, arrayString.toString())
@@ -594,39 +606,49 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         Toast.makeText(this, "导入功能待实现", Toast.LENGTH_SHORT).show()
 
         // 示例：创建一个测试数组
-        val testArray = Array(rows) { Array(cols) { IntArray(3) } }
-        for (i in 0 until rows) {
-            for (j in 0 until cols) {
-                testArray[i][j] = intArrayOf(
-                    (i * 20) % 256,
-                    (j * 20) % 256,
-                    ((i + j) * 10) % 256
-                )
-            }
+        val testArray = Array(rows * cols) { IntArray(3) }
+        for (i in 0 until rows * cols) {
+            testArray[i] = intArrayOf(
+                (i * 20) % 256,
+                (i * 20) % 256,
+                ((i) * 10) % 256
+            )
         }
 
         binding.pixelGrid.setPixelColors(testArray)
     }
 
+
     private fun exportGif() {
         val colors = binding.pixelGrid.getPixelColors()
-        val bitmap = Bitmap.createBitmap(rows, cols, Bitmap.Config.ARGB_8888)
+        val rows = binding.pixelGrid.getRow()
+        val cols = binding.pixelGrid.getCols()
 
-        for (x in 0 until rows) {
-            for (y in 0 until cols) {
-                val rgb = colors[y][x]
-                bitmap.setPixel(x, y, Color.rgb(rgb[0], rgb[1], rgb[2]))
-            }
+        val bitmap = Bitmap.createBitmap(cols, rows, Bitmap.Config.ARGB_8888)
+
+        // 简化的转换逻辑
+        for (i in colors.indices) {
+            val row = i / cols
+            val col = i % cols
+            val rgb = colors[i]
+            bitmap.setPixel(col, row, Color.rgb(rgb[0], rgb[1], rgb[2]))
         }
+
         try {
             val gifEncoder = GifEncoder()
             val file = File(getExternalFilesDir(null), "pixel_art_${System.currentTimeMillis()}.gif")
-            gifEncoder.init(bitmap.width, bitmap.height, file.absolutePath, GifEncoder.EncodingType.ENCODING_TYPE_NORMAL_LOW_MEMORY)
+            gifEncoder.init(cols, rows, file.absolutePath, GifEncoder.EncodingType.ENCODING_TYPE_NORMAL_LOW_MEMORY)
             gifEncoder.encodeFrame(bitmap, 100)
             gifEncoder.close()
-            Toast.makeText(this, "GIF 已保存: ${file.absolutePath}", Toast.LENGTH_LONG).show()
+
+            Toast.makeText(this, "GIF 已保存: ${file.name}", Toast.LENGTH_LONG).show()
+
+            // 可选：在Log中显示文件路径
+            Log.d("ExportGIF", "文件保存路径: ${file.absolutePath}")
+
         } catch (e: Exception) {
-            Toast.makeText(this, "保存GIF失败: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "保存GIF失败", Toast.LENGTH_SHORT).show()
+            e.printStackTrace()
         }
     }
 

@@ -205,21 +205,20 @@ class PixelGridView @JvmOverloads constructor(
         // 关键，重新创建数组，不然长度可能不一致
         pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
-        // 重新计算不可用格子的索引
-        val newDisabledIndices = mutableSetOf<Int>()
-
         // 这里简化处理：如果索引在范围内就保留
         if (disabledPixels != null) {
             disabledCellIndices.clear()
             disabledCellIndices.addAll(disabledPixels)
         } else {
+            // 重新计算不可用格子的索引
+            val newDisabledIndices = mutableSetOf<Int>()
             disabledCellIndices.forEach { oldIndex ->
                 if (oldIndex < rows * cols) {
                     newDisabledIndices.add(oldIndex)
                 }
             }
+            disabledCellIndices = newDisabledIndices
         }
-        disabledCellIndices = newDisabledIndices
 
         // 重新初始化像素数据
         val copyCount = minOf(rows * cols, oldColors.size)
@@ -256,21 +255,20 @@ class PixelGridView @JvmOverloads constructor(
         //  重要，要更新数组的固定大小
         pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
-        // 重新计算不可用格子的索引
-        val newDisabledIndices = mutableSetOf<Int>()
-
         // 这里简化处理：如果索引在范围内就保留
         if (disabledPixels != null) {
             disabledCellIndices.clear()
             disabledCellIndices.addAll(disabledPixels)
         } else {
+            // 重新计算不可用格子的索引
+            val newDisabledIndices = mutableSetOf<Int>()
             disabledCellIndices.forEach { oldIndex ->
                 if (oldIndex < rows * cols) {
                     newDisabledIndices.add(oldIndex)
                 }
             }
+            disabledCellIndices = newDisabledIndices
         }
-        disabledCellIndices = newDisabledIndices
 
         val copyCount = minOf(rows * cols, oldColors.size)
         for (index in 0 until copyCount) {

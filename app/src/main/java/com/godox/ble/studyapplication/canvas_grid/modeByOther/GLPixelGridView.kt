@@ -37,9 +37,8 @@ class GLPixelGridView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
 ) : GLSurfaceView(context, attrs), GLSurfaceView.Renderer, CommonViewImpl, DisabledViewImpl {
-
-    private var rows = 14
-    private var cols = 14
+    private var rows = 10
+    private var cols = 10
 
     // 不可用格子的相关变量，使用Set存储不可用格子的索引
     private var disabledCellIndices = mutableSetOf<Int>()
@@ -493,21 +492,20 @@ class GLPixelGridView @JvmOverloads constructor(
         //  重要，要更新数组的固定大小
         pixelColors = IntArray(rows * cols) { getGridBgColor() }
 
-        // 重新计算不可用格子的索引
-        val newDisabledIndices = mutableSetOf<Int>()
-
         // 这里简化处理：如果索引在范围内就保留
         if (disabledPixels != null) {
             disabledCellIndices.clear()
             disabledCellIndices.addAll(disabledPixels)
         } else {
+            // 重新计算不可用格子的索引
+            val newDisabledIndices = mutableSetOf<Int>()
             disabledCellIndices.forEach { oldIndex ->
                 if (oldIndex < rows * cols) {
                     newDisabledIndices.add(oldIndex)
                 }
             }
+            disabledCellIndices = newDisabledIndices
         }
-        disabledCellIndices = newDisabledIndices
 
         val copyCount = minOf(rows * cols, oldColors.size)
         for (index in 0 until copyCount) {
@@ -541,21 +539,20 @@ class GLPixelGridView @JvmOverloads constructor(
         this.cols = cols
         this.currentGridBgColor = bgColor
 
-        // 重新计算不可用格子的索引
-        val newDisabledIndices = mutableSetOf<Int>()
-
         // 这里简化处理：如果索引在范围内就保留
         if (disabledPixels != null) {
             disabledCellIndices.clear()
             disabledCellIndices.addAll(disabledPixels)
         } else {
+            // 重新计算不可用格子的索引
+            val newDisabledIndices = mutableSetOf<Int>()
             disabledCellIndices.forEach { oldIndex ->
                 if (oldIndex < rows * cols) {
                     newDisabledIndices.add(oldIndex)
                 }
             }
+            disabledCellIndices = newDisabledIndices
         }
-        disabledCellIndices = newDisabledIndices
 
         //  重要，要更新数组的固定大小
         pixelColors = IntArray(rows * cols) { getGridBgColor() }

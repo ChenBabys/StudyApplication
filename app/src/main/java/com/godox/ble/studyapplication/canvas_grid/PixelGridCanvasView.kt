@@ -55,7 +55,6 @@ class PixelGridCanvasView @JvmOverloads constructor(
         // 但使用 dispatchDraw 时，setWillNotDraw(false) 是多余的
         //setWillNotDraw(false)
 
-        pixelGridView.setRowAndCols(14, 14, null)
         pixelGridView.setTouchDrawEnable(true)
         pixelGridView.setOnPixelChangeListener(object : OnPixelChangeListener {
             override fun onPixelChanged(row: Int, col: Int, color: Int) {

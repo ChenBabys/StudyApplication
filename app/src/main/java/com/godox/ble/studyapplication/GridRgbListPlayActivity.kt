@@ -49,7 +49,7 @@ class GridRgbListPlayActivity : AppCompatActivity() {
 
         // 设置初始帧数据
         val frames = createSampleFrames()
-        binding.pgfView.setRowAndCols(rows, cols)
+        binding.pgfView.setRowAndCols(rows, cols, null)
         binding.pgfView.setFrameRate(fps)
         binding.pgfView.setRepeatPlay(true)
         binding.pgfView.setFrames(frames)

@@ -45,7 +45,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
 ) : ViewGroup(context, attrs, defStyleAttr), PixelCanvasViewImpl, SelectionCanvasImpl, StackHistoryImpl, DisabledViewImpl {
     private val TAG = "PixelGridCanvasView"
 
-    private val pixelGridView = GLPixelGridView(context)
+    private val pixelGridView = TexturePixelGridView(context)
     private val selectionManager = SelectionManager(this)
     private val stackHistoryManager = StackHistoryManager(this)
     private val transformManager = TransformManager(this)

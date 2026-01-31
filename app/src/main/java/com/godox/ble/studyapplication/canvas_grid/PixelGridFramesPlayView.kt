@@ -54,7 +54,6 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     private var scrollOffset = 0
 
     init {
-        pixelGridView.setRowAndCols(14, 14, null)
         pixelGridView.setTouchDrawEnable(false)
         // 添加到父布局
         addView(pixelGridView)

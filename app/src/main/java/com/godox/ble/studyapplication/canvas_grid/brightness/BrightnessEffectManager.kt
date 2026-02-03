@@ -1,6 +1,7 @@
 package com.godox.ble.studyapplication.canvas_grid.brightness
 
 import android.graphics.Color
+import com.godox.ble.studyapplication.canvas_grid.impl.CommonConfigImpl
 import com.godox.ble.studyapplication.canvas_grid.impl.CommonViewImpl
 import com.godox.ble.studyapplication.canvas_grid.util.deepCopy
 import kotlin.math.pow
@@ -11,7 +12,7 @@ import kotlin.math.sqrt
  * Date: 2025/11/4
  * Description: 高级一些的亮度管理器
  */
-class BrightnessEffectManager(private val gridViewImpl: CommonViewImpl) {
+class BrightnessEffectManager(private val gridViewImpl: CommonConfigImpl) {
     private var originalColors: Array<IntArray>? = null
 
     // private val handler = Handler(Looper.getMainLooper())

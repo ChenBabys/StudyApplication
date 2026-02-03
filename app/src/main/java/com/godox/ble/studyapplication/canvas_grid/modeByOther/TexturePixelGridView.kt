@@ -594,6 +594,8 @@ class TexturePixelGridView @JvmOverloads constructor(
             pixelColors[i] = getGridBgColor()
         }
         invalidate()  // 要更新
+
+        pixelChangeListener?.onPixelsCleared()
     }
 
     /**

@@ -7,4 +7,5 @@ package com.godox.ble.studyapplication.canvas_grid.impl
  */
 interface OnPixelChangeListener : CommonStateImpl {
     fun onSavePixelState()
+    fun onPixelsCleared()
 }

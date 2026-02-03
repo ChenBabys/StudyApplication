@@ -66,6 +66,10 @@ class PixelGridCanvasView @JvmOverloads constructor(
             override fun onSavePixelState() {
                 savePixelState()
             }
+
+            override fun onPixelsCleared() {
+                pixelCanvasChangeListener?.onPixelsCleared()
+            }
         })
         addView(pixelGridView)
 

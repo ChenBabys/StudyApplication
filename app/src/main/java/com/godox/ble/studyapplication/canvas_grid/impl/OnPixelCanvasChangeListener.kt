@@ -12,4 +12,5 @@ interface OnPixelCanvasChangeListener : CommonStateImpl {
     fun onPixelsMoved()  // 像素移动完成回调
     fun onSelectionChanged(hasSelection: Boolean)  // 选择状态变化
     fun onCanvasTransformed(transformType: TransformDetailType)
+    fun onPixelsCleared()
 }

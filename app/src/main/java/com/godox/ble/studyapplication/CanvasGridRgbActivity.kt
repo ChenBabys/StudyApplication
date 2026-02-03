@@ -158,6 +158,10 @@ class CanvasGridRgbActivity : AppCompatActivity() {
                 override fun onCanvasTransformed(transformType: TransformDetailType) {
 
                 }
+
+                override fun onPixelsCleared() {
+
+                }
             }
         )
 

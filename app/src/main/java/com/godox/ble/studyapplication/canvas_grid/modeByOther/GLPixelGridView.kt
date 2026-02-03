@@ -1091,6 +1091,8 @@ class GLPixelGridView @JvmOverloads constructor(
         }
 
         requestSelfInvalidate()
+
+        pixelChangeListener?.onPixelsCleared()
     }
 
     fun getIsErasing(): Boolean {

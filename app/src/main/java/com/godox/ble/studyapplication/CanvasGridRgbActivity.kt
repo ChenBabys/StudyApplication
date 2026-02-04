@@ -111,7 +111,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         val disabledPixels = setOf(0, 1, 2, 11, 12, 13, 14, 27, 28, 41, 154, 167, 168, 181, 182, 183, 184, 193, 194, 195, 196)
 
         // 所以若使用Color.rgb构造颜色，则应该自始至终不要使用有透明度的默认颜色
-        binding.pixelGrid.setRowAndColsAndBgColor(rows, cols, Color.BLACK, disabledPixels)
+        binding.pixelGrid.setRowAndColsAndBgColor(rows, cols, Color.DKGRAY, disabledPixels)
 
         binding.pixelGrid.setDrawingColor(currentColor)
 

@@ -206,14 +206,14 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                         //      return true
                         //  }
 
-                        // this.isDragging && isValidPosition -> {
-                        //     // 拖拽结束，保持选择状态
-                        //     handleDragEndImmediate(row, col)
-                        //     // 不清理选择状态，保持框选
-                        //     this.isDragging = false
-                        //     pixelCanvasView.requestSelfInvalidate()
-                        //     return true
-                        // }
+                         this.isDragging && isValidPosition -> {
+                             // 拖拽结束，保持选择状态
+                             handleDragEndImmediate(row, col)
+                             // 不清理选择状态，保持框选
+                             this.isDragging = false
+                             pixelCanvasView.requestSelfInvalidate()
+                             return true
+                         }
 
                         // 移除自动结束框选的逻辑
                         // this.isSelecting -> {
@@ -432,24 +432,22 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
             }
 
             else -> {
-                // 区域拖拽：更新选择区域为最终位置
-                val selected = selectedPixels ?: return
-                val rows = selected.size
-                val cols = if (rows > 0) selected[0].size else 0
+                // 不要修改startRow/endRow等变量
+                // 它们在拖拽过程中已经被正确更新了
+                // 只需要重置拖拽状态即可
+                // val selected = selectedPixels ?: return
+                // val rows = selected.size
+                // val cols = if (rows > 0) selected[0].size else 0
+                // this.startRow = newStartRow
+                // this.startCol = newStartCol
+                // this.endRow = newStartRow + rows - 1
+                // this.endCol = newStartCol + cols - 1
 
-                this.startRow = newStartRow
-                this.startCol = newStartCol
-                this.endRow = newStartRow + rows - 1
-                this.endCol = newStartCol + cols - 1
-
-                // 使用循环调整后的位置更新选择区域(TODO 先看看要不要调整startRow和endRow之类的四个参数,大概率不用的，这样会导致框选框位置跳变不合理)
-                // val (adjustedStartRow, adjustedStartCol) = getLoopAdjustedPosition(newStartRow, newStartCol)
-                // val (adjustedEndRow, adjustedEndCol) = getLoopAdjustedPosition(newStartRow + rows - 1, newStartCol + cols - 1)
-                //
-                // this.startRow = adjustedStartRow
-                // this.startCol = adjustedStartCol
-                // this.endRow = adjustedEndRow
-                // this.endCol = adjustedEndCol
+                // 可选：如果需要在拖拽后重新计算selectedPixels
+                if (dragMode == DragMode.TRANSFORM) {
+                    val currentPixels = pixelCanvasView.getPixelColors()
+                    selectedPixels = this.getSelectedPixels(currentPixels)
+                }
             }
         }
 

@@ -46,7 +46,7 @@ class TexturePixelGridView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeWidth = 1f
     }
-
+    private var isNotApplyIfPixelBlackColor = false
     private var isDrawingEnabled = false
     private var currentColor = Color.BLACK
     private var isErasing = false
@@ -469,7 +469,12 @@ class TexturePixelGridView @JvmOverloads constructor(
             }
             val rgb = colors[index]
             if (rgb.size >= 3) {
-                pixelColors[index] = Color.rgb(rgb[0], rgb[1], rgb[2])
+                val color = Color.rgb(rgb[0], rgb[1], rgb[2])
+                pixelColors[index] = if (isNotApplyIfPixelBlackColor && color == Color.BLACK) {
+                    getGridBgColor()
+                } else {
+                    color
+                }
             }
         }
 
@@ -716,6 +721,10 @@ class TexturePixelGridView @JvmOverloads constructor(
             }
         }
         requestSelfInvalidate()
+    }
+
+    override fun setNotApplyIfPixelBlackColor(isNotApply: Boolean) {
+        isNotApplyIfPixelBlackColor = isNotApply
     }
 
     /**

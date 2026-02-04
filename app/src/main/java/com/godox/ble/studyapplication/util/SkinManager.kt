@@ -21,7 +21,7 @@ object SkinManager {
     // 获取当前主题
     fun getCurrentTheme(context: Context?): Int {
         val prefs = PreferenceManager.getDefaultSharedPreferences(context)
-        return prefs.getInt(KEY_THEME, THEME_DAY)
+        return prefs.getInt(KEY_THEME, THEME_NIGHT)// 默认夜间模式
     }
 
     // 获取当前主题，前三个使用系统的即可，分别是跟随系统、白天、黑夜

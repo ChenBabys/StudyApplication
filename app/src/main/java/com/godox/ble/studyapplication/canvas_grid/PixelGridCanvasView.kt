@@ -203,6 +203,10 @@ class PixelGridCanvasView @JvmOverloads constructor(
         pixelGridView.setGridBgColor(color)
     }
 
+    override fun setNotApplyIfPixelBlackColor(isNotApply: Boolean) {
+        pixelGridView.setNotApplyIfPixelBlackColor(isNotApply)
+    }
+
     override fun clearSelection() {
         selectionManager.clearSelection()
     }

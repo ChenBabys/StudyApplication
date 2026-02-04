@@ -26,6 +26,7 @@ class PixelGridView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr), CommonViewImpl,DisabledViewImpl {
     private val TAG = "PixelGridView"
     private var isTouchDrawEnable = false
+    private var isNotApplyIfPixelBlackColor = false
     private var currentColor: Int = Color.BLACK
     private var isErasing: Boolean = false
     private var isDrawing: Boolean = false
@@ -452,7 +453,12 @@ class PixelGridView @JvmOverloads constructor(
 
             val rgb = colors[index]
             if (rgb.size >= 3) {
-                pixelColors[index] = Color.rgb(rgb[0], rgb[1], rgb[2])
+                val color = Color.rgb(rgb[0], rgb[1], rgb[2])
+                pixelColors[index] = if (isNotApplyIfPixelBlackColor && color == Color.BLACK) {
+                    getGridBgColor()
+                } else {
+                    color
+                }
             }
         }
 
@@ -696,6 +702,10 @@ class PixelGridView @JvmOverloads constructor(
 
     override fun getGridBgColor(): Int {
         return currentGridBgColor
+    }
+
+    override fun setNotApplyIfPixelBlackColor(isNotApply: Boolean) {
+        isNotApplyIfPixelBlackColor = isNotApply
     }
 
     /**

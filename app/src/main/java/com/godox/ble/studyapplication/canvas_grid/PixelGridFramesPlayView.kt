@@ -275,6 +275,10 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         pixelGridView.setGridBgColor(color)
     }
 
+    override fun setNotApplyIfPixelBlackColor(isNotApply: Boolean) {
+        pixelGridView.setNotApplyIfPixelBlackColor(isNotApply)
+    }
+
     override fun getRow(): Int {
         return pixelGridView.getRow()
     }

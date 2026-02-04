@@ -7,11 +7,24 @@ package com.godox.ble.studyapplication.canvas_grid.impl
  */
 interface CommonConfigImpl {
     fun setRowAndCols(rows: Int, cols: Int, disabledPixels: Set<Int>?)
+
+    /**
+     * 设置行列和背景色以及不可用的格子设置
+     */
     fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int, disabledPixels: Set<Int>?)
     fun getRow(): Int
     fun getCols(): Int
     fun getPixelColors(): Array<IntArray>
     fun setPixelColors(colors: Array<IntArray>)
+
+    /**
+     * 背景色
+     */
     fun getGridBgColor(): Int
     fun setGridBgColor(color: Int)
+
+    /**
+     * 是否开启：如果应用的数据中有rgb=0,0,0的黑色，则不应用，直接使用目前背景色替代
+     */
+    fun setNotApplyIfPixelBlackColor(isNotApply: Boolean)
 }

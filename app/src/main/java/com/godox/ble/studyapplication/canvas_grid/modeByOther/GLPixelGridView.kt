@@ -59,6 +59,7 @@ class GLPixelGridView @JvmOverloads constructor(
     private var currentColor = Color.BLACK
     private var isErasing = false
     private var isDrawingEnabled = false
+    private var isNotApplyIfPixelBlackColor = false
     private var isDrawing = false
     private var pixelChangeListener: OnPixelChangeListener? = null
 
@@ -878,7 +879,12 @@ class GLPixelGridView @JvmOverloads constructor(
 
             val rgb = colors[index]
             if (rgb.size >= 3) {
-                pixelColors[index] = Color.rgb(rgb[0], rgb[1], rgb[2])
+                val color = Color.rgb(rgb[0], rgb[1], rgb[2])
+                pixelColors[index] = if (isNotApplyIfPixelBlackColor && color == Color.BLACK) {
+                    getGridBgColor()
+                } else {
+                    color
+                }
             }
         }
 
@@ -1097,6 +1103,10 @@ class GLPixelGridView @JvmOverloads constructor(
 
     fun getIsErasing(): Boolean {
         return isErasing
+    }
+
+    override fun setNotApplyIfPixelBlackColor(isNotApply: Boolean) {
+        isNotApplyIfPixelBlackColor = isNotApply
     }
 
     override fun savePixelState() {

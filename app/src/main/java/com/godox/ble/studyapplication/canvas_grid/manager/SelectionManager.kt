@@ -163,7 +163,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
 
                             DragScopeType.AREA -> {
                                 // 在选区内开始拖动
-                                if (this.hasSelection() && isInSelectionBeforeDrag(row, col)) {
+                                if (this.hasSelection() && isInSelection(row, col)) {
                                     this.startDrag(row, col)
                                 } else {
                                     // 开始新的选择
@@ -981,6 +981,7 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      * 检查是否在拖拽前的选区内
      * 这个方法用于ACTION_DOWN时判断是否点击在选区内
      */
+    @Deprecated("暂时不用，留下先")
     private fun isInSelectionBeforeDrag(row: Int, col: Int): Boolean {
         // 如果是正在拖拽中，使用拖拽前的边界检查
         if (isDragging) {

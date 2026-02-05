@@ -28,7 +28,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 ) : ViewGroup(context, attrs, defStyleAttr), PixelPlayViewImpl {
     private val TAG = "PixelGridFramesPlayView"
 
-    private val pixelGridView = GLPixelGridView(context)
+    private val pixelGridView = TexturePixelGridView(context)
     private var frames: List<Array<IntArray>> = emptyList()
     private var currentFrame = 0
     private var isPlaying = false

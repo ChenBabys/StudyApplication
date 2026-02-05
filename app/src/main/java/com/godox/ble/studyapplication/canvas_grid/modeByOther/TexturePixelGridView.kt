@@ -511,7 +511,7 @@ class TexturePixelGridView @JvmOverloads constructor(
             // 如果是不可用的格子，可以返回特殊颜色或抛异常
             if (index in disabledCellIndices) {
                 // 返回一个特殊颜色，比如透明黑色
-                return Color.argb(128, 0, 0, 0)
+                return Color.rgb(0, 0, 0)
             }
             pixelColors[index]
         } else {

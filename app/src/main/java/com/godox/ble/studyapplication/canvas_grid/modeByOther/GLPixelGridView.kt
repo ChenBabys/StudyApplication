@@ -519,19 +519,6 @@ class GLPixelGridView @JvmOverloads constructor(
         bitmap.recycle()
     }
 
-    // 创建禁用格子的图案
-    private fun createDisabledPattern(row: Int, col: Int, index: Int): Int {
-        //半透明背景 + 斜线
-        val baseColor = Color.argb(128, 240, 240, 240) // 半透明浅灰色
-
-        // 添加斜线效果（每2个像素画一个点）
-        if ((row + col) % 2 == 0) {
-            return Color.argb(180, 200, 200, 200) // 稍深的点
-        }
-
-        return baseColor
-    }
-
     private fun createProgram(vertexShaderCode: String, fragmentShaderCode: String): Int {
         val vertexShader = loadShader(GLES30.GL_VERTEX_SHADER, vertexShaderCode)
         val fragmentShader = loadShader(GLES30.GL_FRAGMENT_SHADER, fragmentShaderCode)

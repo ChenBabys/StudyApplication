@@ -206,14 +206,14 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                         //      return true
                         //  }
 
-                         this.isDragging && isValidPosition -> {
-                             // 拖拽结束，保持选择状态
-                             handleDragEndImmediate(row, col)
-                             // 不清理选择状态，保持框选
-                             this.isDragging = false
-                             pixelCanvasView.requestSelfInvalidate()
-                             return true
-                         }
+                        this.isDragging && isValidPosition -> {
+                            // 拖拽结束，保持选择状态
+                            handleDragEndImmediate(row, col)
+                            // 不清理选择状态，保持框选
+                            this.isDragging = false
+                            pixelCanvasView.requestSelfInvalidate()
+                            return true
+                        }
 
                         // 移除自动结束框选的逻辑
                         // this.isSelecting -> {
@@ -264,8 +264,6 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
      */
     private fun applyDragImmediate(newStartRow: Int, newStartCol: Int) {
         val selected = selectedPixels ?: return
-        applyImmediate(newStartRow, newStartCol, selected)
-
         when (dragMode) {
             DragMode.COPY, DragMode.MOVE -> {
                 // 复制和移动模式使用原有逻辑
@@ -277,9 +275,6 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                 applyTransformImmediate(newStartRow, newStartCol, selected)
             }
         }
-
-        //  最后保存当前拖拽位置，用于下次清除
-        // previousDragBounds = this.getSelectionBounds()
     }
 
     /**
@@ -315,35 +310,18 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                 val (targetRow, targetCol) = getLoopAdjustedPosition(startRowIndex, startColIndex)
 
                 if (targetRow in 0 until rows && targetCol in 0 until cols) {
-                    val targetIndex = targetRow * cols + targetCol
+                    // val targetIndex = targetRow * cols + targetCol
                     if (selectedIndex < selected.size) {
                         val selectedColor = selected[selectedIndex]
                         if (selectedColor.size >= 3) {
                             val currentTargetColor = pixelCanvasView.getPixelColor(targetRow, targetCol)
-                            val currentColorArray = intArrayOf(
-                                Color.red(currentTargetColor),
-                                Color.green(currentTargetColor),
-                                Color.blue(currentTargetColor)
-                            )
-
-                            val currentColor = if (currentColorArray.size >= 3) {
-                                Color.rgb(
-                                    currentColorArray[0],
-                                    currentColorArray[1],
-                                    currentColorArray[2]
-                                )
-                            } else {
-                                getGridBgColor()
-                            }
-
-                            val finalColor = blendPixelColors(selectedColor, currentColor)
+                            val finalColor = blendPixelColors(selectedColor, currentTargetColor)
                             pixelCanvasView.setPixelColor(targetRow, targetCol, finalColor)
                         }
                     }
                 }
             }
         }
-
     }
 
     /**
@@ -414,9 +392,9 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
         pixelCanvasView.savePixelState()
 
         // 保存拖拽前的选框尺寸（用于后续计算）
-       // val boundsBeforeDrag = getSelectionBounds()
-       // val originalWidth = boundsBeforeDrag.width() + 1
-       // val originalHeight = boundsBeforeDrag.height() + 1
+        // val boundsBeforeDrag = getSelectionBounds()
+        // val originalWidth = boundsBeforeDrag.width() + 1
+        // val originalHeight = boundsBeforeDrag.height() + 1
 
         val newStartRow = row - this.dragOffsetY
         val newStartCol = col - this.dragOffsetX
@@ -443,11 +421,11 @@ class SelectionManager(private val pixelCanvasView: PixelGridCanvasView) : Selec
                 // this.endRow = newStartRow + rows - 1
                 // this.endCol = newStartCol + cols - 1
 
-                // 可选：如果需要在拖拽后重新计算selectedPixels
-                if (dragMode == DragMode.TRANSFORM) {
-                    val currentPixels = pixelCanvasView.getPixelColors()
-                    selectedPixels = this.getSelectedPixels(currentPixels)
-                }
+                // 如果需要在拖拽后重新计算selectedPixels
+                // if (dragMode == DragMode.TRANSFORM) {
+                //     val currentPixels = pixelCanvasView.getPixelColors()
+                //     selectedPixels = this.getSelectedPixels(currentPixels)
+                // }
             }
         }
 

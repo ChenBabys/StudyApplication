@@ -30,6 +30,8 @@ import com.godox.ble.studyapplication.canvas_grid.manager.BreathEffectManager.Br
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessEffectManager
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessNormalManager
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessOrdinaryManager
+import com.godox.ble.studyapplication.canvas_grid.manager.CharDotMatrix14Builder
+import com.godox.ble.studyapplication.canvas_grid.manager.ChineseDotMatrix14Builder
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager.FlashMode
 import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager
@@ -58,7 +60,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
     /**
      * 选图片和拍照都是它
      */
-    protected var selectImageLauncher: ActivityResultLauncher<Intent>? = null
+    private var selectImageLauncher: ActivityResultLauncher<Intent>? = null
 
     // 浅天蓝色
     val lightSkyBlue = Color.rgb(135, 206, 250)  // #87CEFA
@@ -72,10 +74,11 @@ class CanvasGridRgbActivity : AppCompatActivity() {
     /**
      * 是否是选择了打开相机
      */
-    protected var selectOpenCamera: Boolean = false
+    private var selectOpenCamera: Boolean = false
 
     private lateinit var binding: ActivityCanvasGridRgbBinding
     private var currentColor: Int = deepSkyBlue
+    private var bgColor: Int = Color.DKGRAY
     private var showBorders = true
 
     private val rows = 14
@@ -111,7 +114,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         val disabledPixels = setOf(0, 1, 2, 11, 12, 13, 14, 27, 28, 41, 154, 167, 168, 181, 182, 183, 184, 193, 194, 195, 196)
 
         // 所以若使用Color.rgb构造颜色，则应该自始至终不要使用有透明度的默认颜色
-        binding.pixelGrid.setRowAndColsAndBgColor(rows, cols, Color.DKGRAY, disabledPixels)
+        binding.pixelGrid.setRowAndColsAndBgColor(rows, cols, bgColor, null)
 
         binding.pixelGrid.setDrawingColor(currentColor)
 
@@ -515,19 +518,27 @@ class CanvasGridRgbActivity : AppCompatActivity() {
             .show()
     }
 
+    /**
+     * 生成字幕
+     */
     private fun generateFrames(text: String) {
-        barrameManager.setGridSize(rows)
-        val currentFrames = barrameManager.generateFrames(
-            text, currentColor,
-            binding.pixelGrid.getGridBgColor()
-        )
-        // currentFrameIndex = 0
+        // barrameManager.setGridSize(rows)
+        // val currentFrames = barrameManager.generateFrames(
+        //     text, currentColor,
+        //     binding.pixelGrid.getGridBgColor()
+        // )
+        // // currentFrameIndex = 0
 
-        binding.pixelGrid.setPixelColors(currentFrames[0])
+        // binding.pixelGrid.setPixelColors(currentFrames[0])
 
         // showCurrentFrame()
 
-        Toast.makeText(this, "生成 ${currentFrames.size} 帧", Toast.LENGTH_SHORT).show()
+        val manager = CharDotMatrix14Builder(this)
+        val array = manager.build(text, currentColor, bgColor)
+        if (!array.isNullOrEmpty()) {
+            binding.pixelGrid.setPixelColors(array)
+            Toast.makeText(this, "生成 ${array.size} 帧", Toast.LENGTH_SHORT).show()
+        }
     }
 
 

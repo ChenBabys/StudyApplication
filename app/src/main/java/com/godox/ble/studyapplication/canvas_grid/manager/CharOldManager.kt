@@ -2,7 +2,7 @@ package com.godox.ble.studyapplication.canvas_grid.manager
 
 import android.content.Context
 
-class CharManager {
+class CharOldManager {
 
     fun getChineseDotMatrix14(context: Context, chinese: String): Array<BooleanArray>? {
         if (chinese.isEmpty() || chinese.first().code < 0x4E00) return null
@@ -55,73 +55,6 @@ class CharManager {
         }
         return matrix
     }
-
-
-    fun getChineseDotMatrix12Old(context: Context, chinese: String): Array<BooleanArray>? {
-        if (chinese.isEmpty() || chinese.first().code < 0x4E00) return null
-        val char = chinese.first()
-
-        return try {
-            // 1. 从Assets打开HZK12文件
-            val inputStream = context.assets.open("char/HZK12")
-
-            // 2. 计算GB2312内码和偏移量
-            val code = char.toString().toByteArray(charset("GB2312"))
-            if (code.size < 2) return null
-
-            val qh = code[0].toInt() and 0xFF // 区码
-            val wh = code[1].toInt() and 0xFF // 位码
-
-            // 3. 计算偏移量：关键参数改变！
-            // 公式：offset = [(区码-0xA1)*94 + (位码-0xA1)] * 每字符字节数
-            // 对于HZK12，常见存储为每字符 24 字节，而不是理论值的18字节
-            val bytesPerChar = 24 // 重要：这是HZK12字库的常见存储方式，需确认！
-            val offset = ((qh - 0xA1) * 94L + (wh - 0xA1)) * bytesPerChar
-
-            // 4. 读取该汉字的字节数据 (24字节)
-            inputStream.skip(offset)
-            val buffer = ByteArray(bytesPerChar)
-            val bytesRead = inputStream.read(buffer)
-            inputStream.close()
-
-            if (bytesRead != bytesPerChar) {
-                // 读取长度不对，可能偏移计算有误或文件格式不符
-                return null
-            }
-
-            // 5. 将字节数据转换为12x12布尔点阵
-            convertBytesTo12x12MatrixOld(buffer)
-        } catch (e: Exception) {
-            e.printStackTrace()
-            null
-        }
-    }
-
-    // 辅助函数：将24字节转换为12x12点阵
-    private fun convertBytesTo12x12MatrixOld(data: ByteArray): Array<BooleanArray> {
-        val matrix = Array(12) { BooleanArray(12) }
-        // 每行使用2个字节 (16位) 来存储12个像素点，有4位是填充
-        for (row in 0 until 12) {
-            val byte1 = data[row * 2].toInt() and 0xFF     // 该行的前8位（实际只用前6位？需确认格式）
-            val byte2 = data[row * 2 + 1].toInt() and 0xFF // 该行的后8位（实际只用前6位？需确认格式）
-
-            for (col in 0 until 12) {
-                val pixelOn = if (col < 8) {
-                    // 前8列从第一个字节读取，但通常只有前6位有效
-                    // 注意：具体有效位需要根据字库实际格式调整
-                    val bitPos = 7 - col // 假设高位在前
-                    ((byte1 ushr bitPos) and 0x01) == 1
-                } else {
-                    // 后4列从第二个字节读取，通常也是高4位有效
-                    val bitPos = 7 - (col - 8)
-                    ((byte2 ushr bitPos) and 0x01) == 1
-                }
-                matrix[row][col] = pixelOn
-            }
-        }
-        return matrix
-    }
-
 
     /**
      * 新的方式
@@ -260,57 +193,5 @@ class CharManager {
         return colors
     }
 
-
-    /**
-     * 实现到14*14的画布
-     */
-    fun getChineseDotMatrix14Centered(
-        context: Context,
-        chinese: String,
-        textColor: Int = 0xFF000000.toInt(),
-        backgroundColor: Int = 0xFFFFFFFF.toInt()
-    ): Array<IntArray>? {
-        // 先获取12x12的点阵数据
-        val colors12 = getChineseDotMatrix12(context, chinese, textColor, backgroundColor) ?: return null
-
-        // 创建14x14的颜色矩阵（14*14=196个像素）
-        val colors14 = Array(14 * 14) { IntArray(3) }
-
-        // 解析背景颜色
-        val bgR = (backgroundColor shr 16) and 0xFF
-        val bgG = (backgroundColor shr 8) and 0xFF
-        val bgB = backgroundColor and 0xFF
-
-        // 先用背景色填充整个14x14区域
-        for (i in 0 until 14 * 14) {
-            colors14[i][0] = bgR
-            colors14[i][1] = bgG
-            colors14[i][2] = bgB
-        }
-
-        // 将12x12内容居中放置（上下左右各留1像素边距）
-        val offsetX = 1  // 左边距
-        val offsetY = 1  // 上边距
-
-        for (row in 0 until 12) {
-            for (col in 0 until 12) {
-                // 目标位置索引
-                val targetRow = row + offsetY
-                val targetCol = col + offsetX
-
-                if (targetRow < 14 && targetCol < 14) {
-                    val targetIndex = targetRow * 14 + targetCol
-                    val sourceIndex = row * 12 + col
-
-                    // 复制颜色
-                    colors14[targetIndex][0] = colors12[sourceIndex][0]
-                    colors14[targetIndex][1] = colors12[sourceIndex][1]
-                    colors14[targetIndex][2] = colors12[sourceIndex][2]
-                }
-            }
-        }
-
-        return colors14
-    }
 
 }

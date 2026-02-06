@@ -30,8 +30,9 @@ import com.godox.ble.studyapplication.canvas_grid.manager.BreathEffectManager.Br
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessEffectManager
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessNormalManager
 import com.godox.ble.studyapplication.canvas_grid.brightness.BrightnessOrdinaryManager
+import com.godox.ble.studyapplication.canvas_grid.manager.CharDotMatrix12Builder
 import com.godox.ble.studyapplication.canvas_grid.manager.CharDotMatrix14Builder
-import com.godox.ble.studyapplication.canvas_grid.manager.ChineseDotMatrix14Builder
+import com.godox.ble.studyapplication.canvas_grid.manager.CharsDotMatrix14Builder
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager
 import com.godox.ble.studyapplication.canvas_grid.manager.FlashEffectManager.FlashMode
 import com.godox.ble.studyapplication.canvas_grid.manager.SelectionManager
@@ -81,8 +82,8 @@ class CanvasGridRgbActivity : AppCompatActivity() {
     private var bgColor: Int = Color.DKGRAY
     private var showBorders = true
 
-    private val rows = 14
-    private val cols = 14
+    private val rows = 12
+    private val cols = 12
 
     private lateinit var flashManager: FlashEffectManager
     private lateinit var breathManager: BreathEffectManager
@@ -533,8 +534,17 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
         // showCurrentFrame()
 
-        val manager = CharDotMatrix14Builder(this)
-        val array = manager.build(text, currentColor, bgColor)
+
+        //   val manager = CharDotMatrix14Builder(this)
+        //   val array = manager.build(text, currentColor, bgColor)
+        //   if (!array.isNullOrEmpty()) {
+        //       binding.pixelGrid.setPixelColors(array)
+        //       Toast.makeText(this, "生成 ${array.size} 帧", Toast.LENGTH_SHORT).show()
+        //   }
+
+
+        val manager = CharDotMatrix12Builder(this)
+        val array = manager.getAutoDotMatrix12(text, currentColor, bgColor)
         if (!array.isNullOrEmpty()) {
             binding.pixelGrid.setPixelColors(array)
             Toast.makeText(this, "生成 ${array.size} 帧", Toast.LENGTH_SHORT).show()

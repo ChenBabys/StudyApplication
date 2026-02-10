@@ -13,9 +13,11 @@ import com.godox.ble.studyapplication.canvas_grid.modeByOther.GLPixelGridView
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.PixelGridView
 import com.godox.ble.studyapplication.canvas_grid.modeByOther.TexturePixelGridView
 import com.godox.ble.studyapplication.canvas_grid.util.CharMatrixLoader
+import kotlin.compareTo
 import kotlin.div
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.text.compareTo
 import kotlin.times
 import kotlin.unaryMinus
 
@@ -50,15 +52,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     // 滚动相关参数
     private var scrollOffset = 0
     private var isScrollingLoop = true // 是否循环滚动
-    private var scrollFps = 6 // 滚动速度
-    private var fontHeight = 12 // 字体高度
     private var textSpacing = 2 // 文本之间的间距（列数）
-
-    // 每帧的固定尺寸
-    private val frameWidth = 12
-    private val frameHeight = 12
-    private val pixelsPerFrame = frameWidth * frameHeight // 144
-
 
     init {
         pixelGridView.setTouchDrawEnable(false)
@@ -97,30 +91,53 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         }
     }
 
-    private fun getFrameWidth(frameIndex: Int): Int {
-        return if (frameIndex in frames.indices) {
-            val frame = frames[frameIndex]
-            if (frame.isNotEmpty()) {
-                // 假设帧数据是矩形：总像素数 = 宽度 × 高度
-                frame.size / fontHeight
-            } else {
-                0
-            }
-        } else {
-            0
-        }
+    /**
+     * 获取当前画布尺寸下的每帧像素数
+     */
+    private fun getPixelsPerFrame(): Int {
+        val canvasRows = pixelGridView.getRow()
+        val canvasCols = pixelGridView.getCols()
+        return canvasRows * canvasCols
+    }
+
+    /**
+     * 获取当前画布的行数（帧高度）
+     */
+    private fun getFrameHeight(): Int {
+        return pixelGridView.getRow()
+    }
+
+    /**
+     * 获取当前画布的列数（帧宽度）
+     */
+    private fun getFrameWidth(): Int {
+        return pixelGridView.getCols()
     }
 
     /**
      * 设置帧数据
-     * 注意：在SCROLLING_TEXT模式下，frames中的每个Array<IntArray>代表一个完整的文本帧
      */
     override fun setFrames(newFrames: List<Array<IntArray>>) {
         frames = newFrames
         currentFrame = 0
 
+        // 验证帧尺寸
+        validateFrameSizes()
+
         // 重置滚动位置
         resetScrollPosition()
+    }
+
+    /**
+     * 验证帧尺寸是否匹配当前画布
+     */
+    private fun validateFrameSizes() {
+        val pixelsPerFrame = getPixelsPerFrame()
+        frames.forEachIndexed { index, frame ->
+            if (frame.size != pixelsPerFrame) {
+                Log.w(TAG, "Frame $index size mismatch: expected $pixelsPerFrame (${getFrameHeight()}x${getFrameWidth()}), got ${frame.size}")
+            }
+        }
     }
 
     /**
@@ -193,13 +210,10 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         }
     }
 
-    //***********************************字幕滚动相关（复用frames参数）******************************//
+    //***********************************字幕滚动相关******************************//
 
     /**
      * 切换到字幕滚动模式
-     * @param fps 滚动速度（每秒移动几列）
-     * @param loop 是否循环滚动
-     * @param fontHeight 字体高度，默认12
      */
     fun switchToScrollingMode(
         fps: Int = 12,
@@ -212,9 +226,6 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 
         isScrollingLoop = loop
         this.textSpacing = spacing
-
-        // 字体高度固定为12
-        this.fontHeight = 12
 
         // 重置滚动位置
         resetScrollPosition()
@@ -267,7 +278,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     }
 
     /**
-     * 多帧滚动绘制 - 更简单的方式
+     * 多帧滚动绘制 - 动态适配画布尺寸
      */
     private fun drawMultiFrameScrolling() {
         if (frames.isEmpty()) return
@@ -275,6 +286,9 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         val canvasRows = pixelGridView.getRow()
         val canvasCols = pixelGridView.getCols()
         val totalPixels = canvasRows * canvasCols
+        val frameWidth = canvasCols
+        val frameHeight = canvasRows
+        val pixelsPerFrame = frameWidth * frameHeight
 
         // 背景颜色
         val bgColor = pixelGridView.getGridBgColor()
@@ -288,8 +302,8 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         val frameBuffer = Array(totalPixels) { bgRGB.copyOf() }
 
         // 计算文本垂直居中位置
-        val topRow = max(0, (canvasRows - fontHeight) / 2)
-        val bottomRow = min(topRow + fontHeight, canvasRows)
+        val topRow = max(0, (canvasRows - frameHeight) / 2)
+        val bottomRow = min(topRow + frameHeight, canvasRows)
 
         // 计算每帧的宽度（包括间距）
         val frameTotalWidth = frameWidth + textSpacing
@@ -311,7 +325,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
             }
 
             // 绘制这一帧的可见部分
-            for (row in 0 until fontHeight) {
+            for (row in 0 until frameHeight) {
                 val screenRow = topRow + row
                 if (screenRow >= canvasRows) break
 
@@ -345,6 +359,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     private fun checkAndResetScroll() {
         val canvasWidth = pixelGridView.getCols()
         val totalFrames = frames.size
+        val frameWidth = canvasWidth
         val frameTotalWidth = frameWidth + textSpacing
 
         // 计算所有帧的总宽度（最后一帧没有右边的间距）
@@ -358,7 +373,6 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
                 isPlaying = false
             }
         }
-
     }
 
     /**
@@ -367,6 +381,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     private fun resetScrollPosition() {
         val canvasWidth = pixelGridView.getCols()
         val totalFrames = frames.size
+        val frameWidth = canvasWidth
         val totalContentWidth = totalFrames * frameWidth + (totalFrames - 1) * textSpacing
 
         scrollOffset = -canvasWidth  // 从左侧外开始
@@ -379,6 +394,8 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
      */
     fun getScrollingState(): ScrollingState {
         val totalFrames = frames.size
+        val frameWidth = pixelGridView.getCols()
+        val frameHeight = pixelGridView.getRow()
         val totalContentWidth = totalFrames * frameWidth + (totalFrames - 1) * textSpacing
 
         return ScrollingState(
@@ -401,6 +418,9 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     fun testScrollDisplay() {
         pause()
 
+        val frameWidth = pixelGridView.getCols()
+        val frameHeight = pixelGridView.getRow()
+
         Log.d(TAG, "=== Test Scroll Display ===")
         Log.d(TAG, "Frames count: ${frames.size}")
         Log.d(TAG, "Frame width: $frameWidth, height: $frameHeight")
@@ -417,15 +437,6 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     fun setScrollingLoop(loop: Boolean) {
         if (playMode == PlayMode.SCROLLING_TEXT) {
             isScrollingLoop = loop
-        }
-    }
-
-    /**
-     * 设置字体高度
-     */
-    fun setFontHeight(height: Int) {
-        if (playMode == PlayMode.SCROLLING_TEXT) {
-            this.fontHeight = height
         }
     }
 
@@ -507,7 +518,6 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
-
     fun getPlaybackState(): PlaybackState {
         return PlaybackState(
             isPlaying = isPlaying,
@@ -518,6 +528,11 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
             isScrollingLoop = isScrollingLoop,
         )
     }
+
+    /**
+     * 获取当前画布尺寸
+     */
+    fun getCanvasSize(): Pair<Int, Int> = Pair(getRow(), getCols())
 
     /**
      * 播放状态数据类

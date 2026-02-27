@@ -14,7 +14,19 @@ interface CommonConfigImpl {
     fun setRowAndColsAndBgColor(rows: Int, cols: Int, bgColor: Int, disabledPixels: Set<Int>?)
     fun getRow(): Int
     fun getCols(): Int
+    /**
+     * 获取数据
+     */
     fun getPixelColors(): Array<IntArray>
+
+    /**
+     * 获取数据，并且替换背景色
+     */
+    fun getPixelColorsReplaceNewBgColor(newBgColor: Int): Array<IntArray>
+
+    /**
+     * 设置数据
+     */
     fun setPixelColors(colors: Array<IntArray>)
 
     /**

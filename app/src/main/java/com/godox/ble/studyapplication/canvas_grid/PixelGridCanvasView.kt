@@ -245,6 +245,10 @@ class PixelGridCanvasView @JvmOverloads constructor(
         return pixelGridView.getPixelColors()
     }
 
+    override fun getPixelColorsReplaceNewBgColor(newBgColor: Int): Array<IntArray> {
+        return pixelGridView.getPixelColorsReplaceNewBgColor(newBgColor)
+    }
+
     override fun setPixelColors(colors: Array<IntArray>) {
         pixelGridView.setPixelColors(colors)
     }

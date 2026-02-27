@@ -25,7 +25,7 @@ import com.godox.ble.studyapplication.canvas_grid.util.isSameRgb
 class TexturePixelGridView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
-    defStyleAttr: Int = 0
+    defStyleAttr: Int = 0,
 ) : TextureView(context, attrs, defStyleAttr), TextureView.SurfaceTextureListener, CommonViewImpl, DisabledViewImpl {
 
     private var rows = 12
@@ -326,7 +326,7 @@ class TexturePixelGridView @JvmOverloads constructor(
             if (index < pixelColors.size) {
                 val colorArray = oldColors[index]
                 pixelColors[index] = Color.rgb(
-                    colorArray[0], colorArray[1], colorArray[2]
+                    colorArray[0], colorArray[1], colorArray[2],
                 )
             }
         }
@@ -375,7 +375,7 @@ class TexturePixelGridView @JvmOverloads constructor(
             if (index < pixelColors.size) {
                 val colorArray = oldColors[index]
                 val color = Color.rgb(
-                    colorArray[0], colorArray[1], colorArray[2]
+                    colorArray[0], colorArray[1], colorArray[2],
                 )
                 // 过滤掉旧的背景色填充
                 if (!color.isSameRgb(oldBgGridColor)) {
@@ -449,6 +449,27 @@ class TexturePixelGridView @JvmOverloads constructor(
                 pixelColors[index]
             } else {
                 getGridBgColor()
+            }
+            intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
+        }
+        return colors
+    }
+
+    /**
+     * 获取所有像素颜色，并且替换背景色返回（不影响当前的ui背景色，只是影响这份返回的数据）
+     */
+    override fun getPixelColorsReplaceNewBgColor(newBgColor: Int): Array<IntArray> {
+        val colors = Array(rows * cols) { index ->
+            val curBgColor = getGridBgColor()
+
+            var color = if (index < pixelColors.size) {
+                pixelColors[index]
+            } else {
+                curBgColor
+            }
+            // 替换背景色返回
+            if (color == curBgColor) {
+                color = newBgColor
             }
             intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
         }

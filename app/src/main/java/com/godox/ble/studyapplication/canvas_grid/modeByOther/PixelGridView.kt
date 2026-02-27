@@ -439,6 +439,27 @@ class PixelGridView @JvmOverloads constructor(
     }
 
     /**
+     * 获取所有像素颜色，并且替换背景色返回（不影响当前的ui背景色，只是影响这份返回的数据）
+     */
+    override fun getPixelColorsReplaceNewBgColor(newBgColor: Int): Array<IntArray> {
+        val colors = Array(rows * cols) { index ->
+            val curBgColor = getGridBgColor()
+
+            var color = if (index < pixelColors.size) {
+                pixelColors[index]
+            } else {
+                curBgColor
+            }
+            // 替换背景色返回
+            if (color == curBgColor) {
+                color = newBgColor
+            }
+            intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
+        }
+        return colors
+    }
+
+    /**
      * 设置所有像素颜色
      */
     override fun setPixelColors(colors: Array<IntArray>) {

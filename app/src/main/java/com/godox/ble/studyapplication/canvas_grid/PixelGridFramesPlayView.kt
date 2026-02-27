@@ -35,7 +35,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
     private val TAG = "PixelGridFramesPlayView"
 
     private val pixelGridView = TexturePixelGridView(context)
-    private var frames: List<Array<IntArray>> = emptyList()
+    private var frames: MutableList<Array<IntArray>> = mutableListOf()
     private var currentFrame = 0
     private var isPlaying = false
     private var isRepeatPlay = true
@@ -118,7 +118,9 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
      * 设置帧数据
      */
     override fun setFrames(newFrames: List<Array<IntArray>>) {
-        frames = newFrames
+        clearCanvas()
+        frames.clear()
+        frames.addAll(newFrames)
         currentFrame = 0
 
         // 验证帧尺寸
@@ -216,11 +218,9 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
      * 切换到字幕滚动模式
      */
     fun switchToScrollingMode(
-        fps: Int = 12,
         loop: Boolean = true,
-        spacing: Int = 2,
+        spacing: Int = 0,
     ) {
-        val wasPlaying = isPlaying
         pause()
         playMode = PlayMode.SCROLLING_TEXT
 
@@ -229,13 +229,10 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 
         // 重置滚动位置
         resetScrollPosition()
-
-        setFrameRate(fps)
         currentFrame = 0
-
-        // 如果之前是播放状态，重新开始播放
-        if (wasPlaying || frames.isNotEmpty()) {
-            play()
+        pixelGridView.clearPixelGrid()
+        if (frames.isNotEmpty()) {
+            showFrame(0)
         }
     }
 
@@ -288,7 +285,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         val totalPixels = canvasRows * canvasCols
         val frameWidth = canvasCols
         val frameHeight = canvasRows
-        val pixelsPerFrame = frameWidth * frameHeight
+        // val pixelsPerFrame = frameWidth * frameHeight
 
         // 背景颜色
         val bgColor = pixelGridView.getGridBgColor()
@@ -311,7 +308,9 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         // 遍历所有帧，绘制可见部分
         for (frameIndex in frames.indices) {
             val frame = frames[frameIndex]
-            if (frame.size != pixelsPerFrame) continue
+
+            // 不要这句，会影响小图的字幕播放
+            // if (frame.size != pixelsPerFrame) continue
 
             // 计算这一帧在合并坐标系中的起始列
             val frameStartCol = frameIndex * frameTotalWidth
@@ -483,6 +482,10 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         return pixelGridView.getPixelColors()
     }
 
+    override fun getPixelColorsReplaceNewBgColor(newBgColor: Int): Array<IntArray> {
+        return pixelGridView.getPixelColorsReplaceNewBgColor(newBgColor)
+    }
+
     override fun setPixelColors(colors: Array<IntArray>) {
         pixelGridView.setPixelColors(colors)
     }
@@ -502,7 +505,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
      */
     override fun release() {
         stop()
-        frames = emptyList()
+        frames.clear()
         handler.removeCallbacksAndMessages(null)
     }
 

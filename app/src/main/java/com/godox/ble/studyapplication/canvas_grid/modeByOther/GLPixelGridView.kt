@@ -192,46 +192,46 @@ class GLPixelGridView @JvmOverloads constructor(
         uniform float uBorderWidth;
         uniform float uRows;
         uniform float uCols;
-        
+
         void main() {
             vec4 pixelColor = texture(uTexture, vTexCoord);
-        
+
           // alpha接近0表示透明（不可用格子）
             if (pixelColor.a < 0.1) {
                 fragColor = pixelColor;
                 return;
             }
-        
+
             if (!uShowBorder) {
                 fragColor = pixelColor;
                 return;
             }
-        
+
             vec2 gridPos = vTexCoord * vec2(uCols, uRows);
             vec2 cellPos = fract(gridPos);
             vec2 cellIndex = floor(gridPos);
-        
+
             float col = cellIndex.x;
             float row = cellIndex.y;
-        
+
             float bw = uBorderWidth;
             bool isBorder = false;
-            
+
             // 计算到各边的距离
             float distToLeft = cellPos.x;
             float distToRight = 1.0 - cellPos.x;
             float distToTop = cellPos.y;
             float distToBottom = 1.0 - cellPos.y;
-            
+
             // ========== 新的分配策略：基于坐标的奇偶性 ==========
             // 核心思想：每个边框由固定的格子绘制，避免冲突
             // 垂直边框：由左侧格子绘制（col较小的绘制右边框）
             // 水平边框：由上方格子绘制（row较小的绘制下边框）
-            
+
             // 检查当前像素是否在垂直边框区域
             bool inVerticalBorder = distToRight < bw || distToLeft < bw;
             bool inHorizontalBorder = distToBottom < bw || distToTop < bw;
-            
+
             // 垂直边框分配：当前格子绘制自己的右边框
             // 但只有当当前格子是"负责人"时才绘制
             if (inVerticalBorder) {
@@ -259,7 +259,7 @@ class GLPixelGridView @JvmOverloads constructor(
                     }
                 }
             }
-            
+
             // 水平边框分配：当前格子绘制自己的下边框
             //    但只有当当前格子是"负责人"时才绘制
             if (inHorizontalBorder) {
@@ -287,18 +287,18 @@ class GLPixelGridView @JvmOverloads constructor(
                     }
                 }
             }
-            
+
             //  处理最右侧和最下侧的外边框
             if (col == uCols - 1.0 && distToRight < bw) {
                 // 最右侧外边框
                 isBorder = true;
             }
-            
+
             if (row == uRows - 1.0 && distToBottom < bw) {
                 // 最下侧外边框
                 isBorder = true;
             }
-        
+
             if (isBorder) {
                 fragColor = mix(pixelColor, uBorderColor, 0.5);
             } else {
@@ -848,6 +848,27 @@ class GLPixelGridView @JvmOverloads constructor(
                 pixelColors[index]
             } else {
                 getGridBgColor()
+            }
+            intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
+        }
+        return colors
+    }
+
+    /**
+     * 获取所有像素颜色，并且替换背景色返回（不影响当前的ui背景色，只是影响这份返回的数据）
+     */
+    override fun getPixelColorsReplaceNewBgColor(newBgColor: Int): Array<IntArray> {
+        val colors = Array(rows * cols) { index ->
+            val curBgColor = getGridBgColor()
+
+            var color = if (index < pixelColors.size) {
+                pixelColors[index]
+            } else {
+                curBgColor
+            }
+            // 替换背景色返回
+            if (color == curBgColor) {
+                color = newBgColor
             }
             intArrayOf(Color.red(color), Color.green(color), Color.blue(color))
         }

@@ -156,6 +156,7 @@ class PixelGridCanvasView @JvmOverloads constructor(
      */
     override fun savePixelState() {
         stackHistoryManager.savePixelState()
+        pixelCanvasChangeListener?.onSavePixelState()
     }
 
     override fun setSelectionMode(enabled: Boolean) {

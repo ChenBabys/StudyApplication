@@ -130,6 +130,10 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         resetScrollPosition()
     }
 
+    override fun getFrames(): List<Array<IntArray>> {
+        return frames
+    }
+
     /**
      * 验证帧尺寸是否匹配当前画布
      */
@@ -478,16 +482,19 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         return pixelGridView.getCols()
     }
 
+    @Deprecated("播放器这边这几个方法可以不用，这是单帧的")
     override fun getPixelColors(): Array<IntArray> {
         return pixelGridView.getPixelColors()
     }
 
+    @Deprecated("播放器这边这几个方法可以不用，这是单帧的")
     override fun getPixelColorsReplaceNewBgColor(newBgColor: Int): Array<IntArray> {
         return pixelGridView.getPixelColorsReplaceNewBgColor(newBgColor)
     }
 
+    @Deprecated("播放器这边这几个方法可以不用，这是单帧的")
     override fun setPixelColors(colors: Array<IntArray>) {
-        pixelGridView.setPixelColors(colors)
+        // pixelGridView.setPixelColors(colors)
     }
 
     /**

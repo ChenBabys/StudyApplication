@@ -35,14 +35,16 @@ class TexturePixelGridView @JvmOverloads constructor(
 
     // 不可用格子的相关变量，使用Set存储不可用格子的索引
     private var disabledCellIndices = mutableSetOf<Int>()
+    private var disabledCellColor: Int = Color.TRANSPARENT
 
+    // 背景色
     private var currentGridBgColor = Color.WHITE
     private var pixelColors = IntArray(rows * cols) { currentGridBgColor }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.LTGRAY
+        color = Color.parseColor("#312F2F")
         style = Paint.Style.STROKE
         strokeWidth = 1f
     }
@@ -60,7 +62,8 @@ class TexturePixelGridView @JvmOverloads constructor(
 
     init {
         surfaceTextureListener = this
-        isOpaque = false // 设置不透明为false
+        // 设置不透明为false,不定要设置false
+        isOpaque = false
     }
 
     override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
@@ -82,6 +85,9 @@ class TexturePixelGridView @JvmOverloads constructor(
 
     override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {}
 
+    /**
+     * 开始管控绘制内容
+     */
     private fun drawContent() {
         if (!isSurfaceAvailable) return
 
@@ -95,21 +101,21 @@ class TexturePixelGridView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * 绘制画布
+     */
     private fun drawToCanvas(canvas: Canvas) {
-        // 清除画布为白色
-        canvas.drawColor(getGridBgColor())
-
         // 绘制所有像素
-        for (i in 0 until rows) {
-            for (j in 0 until cols) {
-                // 检查格子是否可用（不可点击），如果格子被禁用，不进行任何操作
-                if (isCellDisabled(i, j)) {
-                    continue
-                }
-
-                val index = i * cols + j
+        for (row in 0 until rows) {
+            for (col in 0 until cols) {
+                val index = row * cols + col
                 if (index < pixelColors.size) {
-                    drawPixel(canvas, i, j, pixelColors[index])
+                    val color = if (index in disabledCellIndices) {
+                        disabledCellColor
+                    } else {
+                        pixelColors[index]
+                    }
+                    drawPixel(canvas, row, col, color)
                 }
             }
         }
@@ -120,11 +126,10 @@ class TexturePixelGridView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * 绘制像素不避任何格子
+     */
     private fun drawPixel(canvas: Canvas, row: Int, col: Int, color: Int) {
-        // 检查格子是否可用（不可点击），如果格子被禁用，不进行任何操作
-        if (isCellDisabled(row, col)) {
-            return
-        }
         val left = col * cellSize
         val top = row * cellSize
         val right = left + cellSize
@@ -170,13 +175,30 @@ class TexturePixelGridView @JvmOverloads constructor(
 
                 var shouldDrawSegment = false
 
-                when {
-                    col == 0 || col == cols -> shouldDrawSegment = true
-                    else -> {
-                        val leftDisabled = isCellDisabled(row, leftCol)
-                        val rightDisabled = isCellDisabled(row, rightCol)
+                // 旧的方式四个角是饱和绘制的
+                // when {
+                //     col == 0 || col == cols -> shouldDrawSegment = true
+                //     else -> {
+                //         val leftDisabled = isCellDisabled(row, leftCol)
+                //         val rightDisabled = isCellDisabled(row, rightCol)
+                //         if ((!leftDisabled && !rightDisabled) || (leftDisabled != rightDisabled)) {
+                //             shouldDrawSegment = true
+                //         }
+                //     }
+                // }
 
-                        if ((!leftDisabled && !rightDisabled) || (leftDisabled != rightDisabled)) {
+                // 新的方式比较准确适配当前需求
+                val leftDisabled = isCellDisabled(row, leftCol)
+                val rightDisabled = isCellDisabled(row, rightCol)
+                when {
+                    col == 0 || col == cols -> {
+                        if (!leftDisabled && !rightDisabled) {
+                            shouldDrawSegment = true
+                        }
+                    }
+
+                    else -> {
+                        if (!leftDisabled || !rightDisabled) {
                             shouldDrawSegment = true
                         }
                     }
@@ -202,13 +224,30 @@ class TexturePixelGridView @JvmOverloads constructor(
 
                 var shouldDrawSegment = false
 
-                when {
-                    row == 0 || row == rows -> shouldDrawSegment = true
-                    else -> {
-                        val topDisabled = isCellDisabled(topRow, col)
-                        val bottomDisabled = isCellDisabled(bottomRow, col)
+                // 旧的方式四个角是饱和绘制的
+                // when {
+                //     row == 0 || row == rows -> shouldDrawSegment = true
+                //     else -> {
+                //         val topDisabled = isCellDisabled(topRow, col)
+                //         val bottomDisabled = isCellDisabled(bottomRow, col)
+                //         if ((!topDisabled && !bottomDisabled) || (topDisabled != bottomDisabled)) {
+                //             shouldDrawSegment = true
+                //         }
+                //     }
+                // }
 
-                        if ((!topDisabled && !bottomDisabled) || (topDisabled != bottomDisabled)) {
+                // 新的方式比较准确适配当前需求
+                val topDisabled = isCellDisabled(topRow, col)
+                val bottomDisabled = isCellDisabled(bottomRow, col)
+                when {
+                    row == 0 || row == rows -> {
+                        if (!topDisabled && !bottomDisabled) {
+                            shouldDrawSegment = true
+                        }
+                    }
+
+                    else -> {
+                        if (!topDisabled || !bottomDisabled) {
                             shouldDrawSegment = true
                         }
                     }
@@ -318,16 +357,16 @@ class TexturePixelGridView @JvmOverloads constructor(
         // 重新初始化像素数据
         val copyCount = minOf(rows * cols, oldColors.size)
         for (index in 0 until copyCount) {
-            // 如果是不可用的格子，跳过
-            if (index in disabledCellIndices) {
-                continue
-            }
-
             if (index < pixelColors.size) {
                 val colorArray = oldColors[index]
-                pixelColors[index] = Color.rgb(
-                    colorArray[0], colorArray[1], colorArray[2],
-                )
+                // 如果是不可用的格子，用不可用色
+                pixelColors[index] = if (index in disabledCellIndices) {
+                    disabledCellColor
+                } else {
+                    Color.rgb(
+                        colorArray[0], colorArray[1], colorArray[2],
+                    )
+                }
             }
         }
 
@@ -367,16 +406,15 @@ class TexturePixelGridView @JvmOverloads constructor(
 
         val copyCount = minOf(rows * cols, oldColors.size)
         for (index in 0 until copyCount) {
-            // 如果是不可用的格子，跳过
-            if (index in disabledCellIndices) {
-                continue
-            }
-
             if (index < pixelColors.size) {
                 val colorArray = oldColors[index]
-                val color = Color.rgb(
-                    colorArray[0], colorArray[1], colorArray[2],
-                )
+                val color = if (index in disabledCellIndices) {
+                    disabledCellColor
+                } else {
+                    Color.rgb(
+                        colorArray[0], colorArray[1], colorArray[2],
+                    )
+                }
                 // 过滤掉旧的背景色填充
                 if (!color.isSameRgb(oldBgGridColor)) {
                     pixelColors[index] = color
@@ -384,7 +422,7 @@ class TexturePixelGridView @JvmOverloads constructor(
             }
         }
 
-        // 请求重新布局和绘制
+        // 请求重新布局和绘制（不再使用）
         // requestLayout()
         invalidate()
     }
@@ -396,14 +434,14 @@ class TexturePixelGridView @JvmOverloads constructor(
         for (row in 0 until rows) {
             for (col in 0 until cols) {
                 val index = row * cols + col
-
-                if (index in disabledCellIndices) {
-                    continue // 跳过不可用的格子
-                }
                 if (index < pixelColors.size) {
                     val currentColor = pixelColors[index]
                     if (currentColor == currentGridBgColor) {
                         pixelColors[index] = color
+                    }
+                    // 不可用则用这个色
+                    if (index in disabledCellIndices) {
+                        pixelColors[index] = disabledCellColor
                     }
                 }
             }
@@ -486,6 +524,7 @@ class TexturePixelGridView @JvmOverloads constructor(
         for (index in 0 until copyCount) {
             // 如果是不可用的格子，跳过不设置
             if (index in disabledCellIndices) {
+                pixelColors[index] = disabledCellColor
                 continue
             }
             val rgb = colors[index]
@@ -499,10 +538,10 @@ class TexturePixelGridView @JvmOverloads constructor(
             }
         }
 
-        // 如果有剩余格子，用背景色填充
-        for (index in copyCount until minOf(totalCells, pixelColors.size)) {
-            pixelColors[index] = getGridBgColor()
-        }
+        // // 如果有剩余格子，用背景色填充
+        // for (index in copyCount until minOf(totalCells, pixelColors.size)) {
+        //     pixelColors[index] = getGridBgColor()
+        // }
 
         requestSelfInvalidate()
     }
@@ -515,9 +554,9 @@ class TexturePixelGridView @JvmOverloads constructor(
             val index = row * cols + col
             // 如果是不可用的格子，不设置颜色
             if (index in disabledCellIndices) {
+                pixelColors[index] = disabledCellColor
                 return
             }
-
             pixelColors[index] = color
             invalidate()
         }
@@ -531,8 +570,7 @@ class TexturePixelGridView @JvmOverloads constructor(
             val index = row * cols + col
             // 如果是不可用的格子，可以返回特殊颜色或抛异常
             if (index in disabledCellIndices) {
-                // 返回一个特殊颜色，比如透明黑色
-                return Color.rgb(0, 0, 0)
+                return disabledCellColor
             }
             pixelColors[index]
         } else {
@@ -616,8 +654,13 @@ class TexturePixelGridView @JvmOverloads constructor(
         savePixelState()
 
         // 清空所有像素
-        for (i in pixelColors.indices) {
-            pixelColors[i] = getGridBgColor()
+        for (index in pixelColors.indices) {
+            // 如果是不可用的格子，保持原样
+            if (index in disabledCellIndices) {
+                pixelColors[index] = disabledCellColor
+                continue
+            }
+            pixelColors[index] = getGridBgColor()
         }
         invalidate()  // 要更新
 

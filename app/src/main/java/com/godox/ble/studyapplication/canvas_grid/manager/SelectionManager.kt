@@ -11,9 +11,11 @@ import com.godox.ble.studyapplication.canvas_grid.PixelGridCanvasView
 import com.godox.ble.studyapplication.canvas_grid.impl.SelectionCanvasImpl
 import com.godox.ble.studyapplication.canvas_grid.util.deepCopy
 import com.godox.ble.studyapplication.canvas_grid.util.normalize
+import kotlin.compareTo
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.times
 
 /**
  * 选择区域管理类

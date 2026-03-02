@@ -48,7 +48,7 @@ class PixelGridView @JvmOverloads constructor(
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.parseColor("#312F2F")
         style = Paint.Style.STROKE
-        strokeWidth = 1f
+        strokeWidth = 1.5f
     }
     private var cellSize = 0f
     private var pixelChangeListener: OnPixelChangeListener? = null

@@ -49,7 +49,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 
     private var playMode = PlayMode.FRAME_ANIMATION
 
-    // 滚动相关参数
+    // 滚动相关参数,初始滚动数值，是首帧居中开始
     private var scrollOffset = 0
     private var isScrollingLoop = true // 是否循环滚动
     private var textSpacing = 2 // 文本之间的间距（列数）
@@ -84,7 +84,6 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
 
                     // 检查是否需要重置
                     checkAndResetScroll()
-
                     handler.postDelayed(this, frameDelay)
                 }
             }
@@ -371,7 +370,7 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         // 从左到右：当第一帧完全移出屏幕时重置
         if (scrollOffset >= totalContentWidth) {
             if (isScrollingLoop) {
-                scrollOffset = -canvasWidth
+                scrollOffset = -canvasWidth / 2
             } else {
                 isPlaying = false
             }
@@ -387,7 +386,8 @@ class PixelGridFramesPlayView @JvmOverloads constructor(
         val frameWidth = canvasWidth
         val totalContentWidth = totalFrames * frameWidth + (totalFrames - 1) * textSpacing
 
-        scrollOffset = -canvasWidth  // 从左侧外开始
+        // scrollOffset = -canvasWidth  // 从左侧外开始
+        scrollOffset = -canvasWidth / 2  // 从左侧居中开始
 
         Log.d(TAG, "Reset scroll: offset=$scrollOffset, contentWidth=$totalContentWidth")
     }

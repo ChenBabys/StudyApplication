@@ -163,6 +163,10 @@ class CanvasGridRgbActivity : AppCompatActivity() {
 
                 }
 
+                override fun onSavePixelState() {
+
+                }
+
                 override fun onPixelsCleared() {
 
                 }

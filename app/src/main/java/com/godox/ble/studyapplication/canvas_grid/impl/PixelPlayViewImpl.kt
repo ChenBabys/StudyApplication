@@ -14,6 +14,7 @@ interface PixelPlayViewImpl : CommonConfigImpl {
     fun pause()
     fun stop()
     fun setFrames(newFrames: List<Array<IntArray>>)
+    fun getFrames(): List<Array<IntArray>>
     fun showFrame(frameIndex: Int)
     fun release()
 }

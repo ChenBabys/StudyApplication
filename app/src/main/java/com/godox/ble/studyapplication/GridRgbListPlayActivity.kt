@@ -115,7 +115,7 @@ class GridRgbListPlayActivity : AppCompatActivity() {
         // 若是外部做好的滚动字幕，还是用setFrames即可
         //binding.pgfView.setFrames(currentFrames)
 
-        binding.pgfView.startScrollingText(text, textColor = Color.CYAN, fps = fps) // 每秒左移 8 列
+        //binding.pgfView.startScrollingText(text, textColor = Color.CYAN, fps = fps) // 每秒左移 8 列
 
         //Toast.makeText(this, "生成 ${currentFrames.size} 帧", Toast.LENGTH_SHORT).show()
     }

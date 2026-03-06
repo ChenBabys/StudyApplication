@@ -298,6 +298,7 @@ class CanvasGridRgbActivity : AppCompatActivity() {
         //自由整体变动或者框选变动
         binding.boxFrameBtn.setOnClickListener {
             toggleSelectionMode()
+            binding.pixelGrid.endSelection()
         }
 
         // 整体或者区域框选

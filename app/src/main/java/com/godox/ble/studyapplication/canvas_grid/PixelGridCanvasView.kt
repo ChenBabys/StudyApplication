@@ -188,6 +188,14 @@ class PixelGridCanvasView @JvmOverloads constructor(
         selectionManager.drawSelection(canvas)
     }
 
+    fun endSelection(){
+        selectionManager.confirmEndSelection()
+    }
+
+    fun cancelSelection(){
+        selectionManager.cancelSelection()
+    }
+
     override fun getGridBgColor(): Int {
         return pixelGridView.getGridBgColor()
     }
